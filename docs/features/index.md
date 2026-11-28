@@ -21,7 +21,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 - [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`, in batches.
 - [Open a map from GitHub](open-from-github.md): open one straight from the splash.
-- [Recent maps](recent-maps.md): get back to maps you opened before.
+- [Recent maps](recent-maps.md): get back to maps you opened before, in their own column on wide screens.
 
 ## Installing and updating
 
