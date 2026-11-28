@@ -23,7 +23,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/`, with account choice and progress. It uses GraphQL to [fetch 50 tickets per query](pull.md#fast-on-large-maps) where upstream's script goes one ticket at a time, which speeds up pulls a lot |
 | [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer |
 | [Open from GitHub](open-from-github.md) | Find a map in a repo and open it from the splash, with account choice, no `pull` first |
-| [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash |
+| [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash, in a second column on wide screens |
 | [`install-skill`](install-skill.md) | Skills embedded in the binary, installed per harness |
 | [Homebrew](../install.md#homebrew) | `brew install` and `brew upgrade` from a tap, with the binary aware of it |
 | [`self-update`](self-update.md) | The binary upgrades itself, except under Homebrew, which hides and refuses it |

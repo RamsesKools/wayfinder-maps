@@ -21,16 +21,22 @@
 <div id="splash" data-server-only>
   <div class="splashcard">
     <div class="logo"><img src="favicon.svg" alt="">wayfinder</div>
-    <button id="openfolder">Open Folder&hellip;</button>
-    <div id="gh">
-      <div class="recent-h">GitHub</div>
-      <div id="ghstatus"></div>
-      <div id="ghrepobox"><input id="ghrepo" role="combobox" aria-controls="ghrepolist" aria-expanded="false" placeholder="owner/repo or GitHub URL" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub repository"><button id="ghrepobtn" type="button" tabindex="-1" aria-label="Show recent repositories" aria-expanded="false"></button><div id="ghrepolist" class="ghlist" role="listbox" hidden></div></div>
-      <div id="ghmap"><button id="ghmapbtn" type="button" aria-haspopup="listbox" aria-expanded="false" disabled>Choose a map&hellip;</button><div id="ghmaplist" class="ghlist" role="listbox" hidden></div></div>
-      <div class="ghrow"><button id="ghopen" disabled>Open from GitHub</button><span id="ghstat" hidden><i class="spin"></i><span class="txt"></span></span></div>
+    <div class="splashcols">
+      <div>
+        <button id="openfolder">Open Folder&hellip;</button>
+        <div id="gh">
+          <div class="recent-h">GitHub</div>
+          <div id="ghstatus"></div>
+          <div id="ghrepobox"><input id="ghrepo" role="combobox" aria-controls="ghrepolist" aria-expanded="false" placeholder="owner/repo or GitHub URL" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub repository"><button id="ghrepobtn" type="button" tabindex="-1" aria-label="Show recent repositories" aria-expanded="false"></button><div id="ghrepolist" class="ghlist" role="listbox" hidden></div></div>
+          <div id="ghmap"><button id="ghmapbtn" type="button" aria-haspopup="listbox" aria-expanded="false" disabled>Choose a map&hellip;</button><div id="ghmaplist" class="ghlist" role="listbox" hidden></div></div>
+          <div class="ghrow"><button id="ghopen" disabled>Open from GitHub</button><span id="ghstat" hidden><i class="spin"></i><span class="txt"></span></span></div>
+        </div>
+      </div>
+      <div class="splashrecent">
+        <div class="recent-h">Recent</div>
+        <div id="recents"></div>
+      </div>
     </div>
-    <div class="recent-h">Recent</div>
-    <div id="recents"></div>
   </div>
 </div>
 

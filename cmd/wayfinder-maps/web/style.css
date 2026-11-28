@@ -287,6 +287,13 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 #ghstat .spin{display:none;flex:none;width:11px;height:11px;border:2px solid #3a4356;border-top-color:#9db4ff;border-radius:50%;animation:pullspin .8s linear infinite}
 #ghstat.run .spin{display:block}
 #ghstat.err{color:#ff8a8a}
+/* Wide splash: Open Folder and GitHub on the left, Recent on the right. margin:auto keeps a card taller than the window scrollable to its top. */
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  .splashcard{width:min(900px,90vw);margin:auto}
+  .splashcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}
+  .splashrecent .recent-h{margin-top:0}
+  #recents{max-height:min(440px,calc(100vh - 180px))}
+}
 #maplist{flex-direction:column;padding:56px 40px 40px;overflow:auto}
 /* Title and the way out sit side by side at the top-left, so the escape hatch
    reads as attached to the project rather than floating in the corner. */
