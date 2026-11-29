@@ -8,7 +8,7 @@ import {setupEndpoints} from "./endpoints.js";
 import {buildHud} from "./hud.js";
 import {fillPanel, closePanel} from "./panel.js";
 import {startFade} from "./draw.js";
-import {readEvents, progressText} from "./sse.js";
+import {createPulls, schedule} from "./pulls.js";
 import {refreshGithub} from "./ghpicker.js";
 import {savePrefs, localStore} from "./static.js";
 
@@ -86,47 +86,45 @@ function setPullStat(kind, text) {
   st.querySelector(".txt").textContent = text || "";
 }
 
-function errText(m) { return (m || "Refresh failed").replace(/^wayfinder-pull: /, ""); }
+var pulls = createPulls({
+  fetch: function(url, opts) { return fetch(url, opts); },
+  status: setPullStat,
+  busy: function(b) { document.getElementById("pullbtn").disabled = b; },
+  live: function(effort) { return S.currentEffort === effort; },
+  refresh: refreshMap,
+  later: function(fn, ms) { setTimeout(fn, ms); }
+});
 
 // pullFromGithub re-pulls a GitHub-backed map into .plan/ on the server, which
 // streams progress as SSE (POST, so fetch rather than EventSource), then shows
 // the result.
 export function pullFromGithub() {
-  var btn = document.getElementById("pullbtn"), eff = S.currentEffort;
-  if (!eff || btn.disabled) return;
-  var live = function() { return S.currentEffort === eff; };
-  var failed = false, finished = false, total = 0;
-  btn.disabled = true; setPullStat("run", progressText(0, 0));
-  var onEvent = function(ev) {
-    if (ev.event === "progress") { total = ev.data.total; if (live()) setPullStat("run", progressText(ev.data.batch, ev.data.batches)); }
-    else if (ev.event === "error") { failed = true; if (live()) setPullStat("err", errText(ev.data.message)); }
-    else if (ev.event === "done") finished = true;
-  };
-  fetch("/api/pull?effort=" + encodeURIComponent(eff), {method: "POST", headers: {"X-Wayfinder": "1"}})
-    .then(function(r) {
-      if (!r.ok) return r.text().then(function(t) { throw new Error(t.trim()); });
-      return readEvents(r, onEvent);
-    })
-    .then(function() {
-      if (failed) return;
-      if (!finished) throw new Error("Refresh ended without finishing");
-      return refreshMap().then(function() {
-        if (!live()) return;
-        setPullStat("done", "Refreshed " + total + " items");
-        setTimeout(function() { if (live() && document.getElementById("pullstat").className === "done") setPullStat("", ""); }, 5000);
-      });
-    })
-    .catch(function(e) { if (live()) setPullStat("err", errText(e.message)); })
-    .then(function() { btn.disabled = false; });
+  if (!S.currentEffort || document.getElementById("pullbtn").disabled) return;
+  pulls.run(S.currentEffort, false);
+}
+
+// startAutoRefresh keeps an open GitHub-backed map current while the tab is
+// visible. The server pulls only when GitHub moved.
+export function startAutoRefresh() {
+  var tick = schedule({
+    now: Date.now,
+    target: function() {
+      var idle = S.autoRefresh && S.currentEffort && S.currentEffort === S.pullable && document.visibilityState === "visible" && !document.getElementById("pullbtn").disabled;
+      return idle ? S.currentEffort : null;
+    },
+    run: function(effort) { return pulls.run(effort, true); }
+  });
+  setInterval(tick, 1000);
 }
 
 // showPullButton reveals the button (and the gh account it pulls as) only for
 // maps mirrored by wayfinder-pull.
 function showPullButton(eff) {
   var btn = document.getElementById("pullbtn"), acct = document.getElementById("pullacct");
-  btn.hidden = true; acct.hidden = true; setPullStat("", "");
+  btn.hidden = true; acct.hidden = true; pulls.reset(); S.pullable = null;
   fetch("/api/source?effort=" + encodeURIComponent(eff)).then(function(r) { return r.json(); }).then(function(s) {
     if (S.currentEffort !== eff || !s.pullable) return;
+    S.pullable = eff;
     if (!document.getElementById("projtag").textContent) document.getElementById("projtag").textContent = s.repo;
     btn.hidden = false;
     btn.title = "Refresh " + s.repo + "#" + s.map + (s.account ? " as " + s.account : "");

@@ -213,14 +213,14 @@ func TestSettingsEndpoint(t *testing.T) {
 		return rec.Code
 	}
 
-	if c, b := get(); c != http.StatusOK || b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if c, b := get(); c != http.StatusOK || b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("default = %d %s", c, b)
 	}
 	for _, d := range []string{"N", "NE", "E", "SE", "S", "SW", "W", "NW", "none"} {
 		if c := post(`{"direction":"`+d+`"}`, true); c != http.StatusNoContent {
 			t.Errorf("post %s = %d", d, c)
 		}
-		if _, b := get(); b != `{"direction":"`+d+`","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+		if _, b := get(); b != `{"direction":"`+d+`","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 			t.Errorf("after post %s: %s", d, b)
 		}
 	}
@@ -230,7 +230,7 @@ func TestSettingsEndpoint(t *testing.T) {
 		rec := httptest.NewRecorder()
 		newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
 		return rec.Code, strings.TrimSpace(rec.Body.String())
-	}(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	}(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("after restart: %s", b)
 	}
 
@@ -248,7 +248,7 @@ func TestSettingsEndpoint(t *testing.T) {
 			t.Errorf("%s = %d, want 400", name, c)
 		}
 	}
-	if _, b := get(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("rejected posts changed the setting: %s", b)
 	}
 
@@ -256,18 +256,18 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"freezeNodes":true}`, true); c != http.StatusNoContent {
 		t.Errorf("post freezeNodes = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"none","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"none","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("freezeNodes kept no direction: %s", b)
 	}
 	if c := post(`{"direction":"W"}`, true); c != http.StatusNoContent {
 		t.Errorf("post direction = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("direction dropped freezeNodes: %s", b)
 	}
 	rec := httptest.NewRecorder()
 	newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
-	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("freezeNodes after restart: %s", b)
 	}
 	if c := post(`{"freezeNodes":false}`, true); c != http.StatusNoContent {
@@ -278,17 +278,17 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"updateCheck":false}`, true); c != http.StatusNoContent {
 		t.Errorf("post updateCheck = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("updateCheck off: %s", b)
 	}
 	rec = httptest.NewRecorder()
 	newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
-	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false}` {
+	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("updateCheck after restart: %s", b)
 	}
 	f0, _ := settingsFile()
 	os.WriteFile(f0, []byte(`{"direction":"S","freezeNodes":true}`), 0o644)
-	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("old file without updateCheck: %s", b)
 	}
 
@@ -296,13 +296,13 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"ghAccount":" alice "}`, true); c != http.StatusNoContent {
 		t.Errorf("post ghAccount = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"alice","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"alice","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("ghAccount set: %s", b)
 	}
-	if c := post(`{"ghAccount":"","zoomButtons":false}`, true); c != http.StatusNoContent {
+	if c := post(`{"ghAccount":"","zoomButtons":false,"autoRefresh":true}`, true); c != http.StatusNoContent {
 		t.Errorf("clear ghAccount = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("ghAccount cleared: %s", b)
 	}
 	os.WriteFile(f0, []byte(`{"ghAccount":"not a login"}`), 0o644)
@@ -312,16 +312,36 @@ func TestSettingsEndpoint(t *testing.T) {
 
 	// A hand-written file may hold just one key.
 	os.WriteFile(f0, []byte(`{"updateCheck":false}`), 0o644)
-	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("minimal file: %s", b)
+	}
+
+	// autoRefresh is on by default, merges, survives a restart, and rejects a non-bool.
+	os.WriteFile(f0, []byte(`{"direction":"E"}`), 0o644)
+	if _, b := get(); !strings.Contains(b, `"autoRefresh":true`) {
+		t.Errorf("old file without autoRefresh: %s", b)
+	}
+	if c := post(`{"autoRefresh":false}`, true); c != http.StatusNoContent {
+		t.Errorf("post autoRefresh = %d", c)
+	}
+	if c := post(`{"direction":"N"}`, true); c != http.StatusNoContent {
+		t.Errorf("post direction = %d", c)
+	}
+	rec = httptest.NewRecorder()
+	newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if b := strings.TrimSpace(rec.Body.String()); !strings.Contains(b, `"autoRefresh":false`) {
+		t.Errorf("autoRefresh after a restart and another post: %s", b)
+	}
+	if c := post(`{"autoRefresh":"yes"}`, true); c != http.StatusBadRequest {
+		t.Errorf("bad autoRefresh = %d, want 400", c)
 	}
 
 	// zoomButtons is off by default, merges, survives a restart, and rejects a non-bool.
 	os.WriteFile(f0, []byte(`{}`), 0o644)
-	if c := post(`{"zoomButtons":true}`, true); c != http.StatusNoContent {
+	if c := post(`{"zoomButtons":true,"autoRefresh":true}`, true); c != http.StatusNoContent {
 		t.Errorf("post zoomButtons = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":true}` {
+	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":true,"autoRefresh":true}` {
 		t.Errorf("zoomButtons on: %s", b)
 	}
 	rec = httptest.NewRecorder()
@@ -338,7 +358,7 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"zoomButtons":"yes"}`, true); c != http.StatusBadRequest {
 		t.Errorf("bad zoomButtons = %d, want 400", c)
 	}
-	if c := post(`{"zoomButtons":false}`, true); c != http.StatusNoContent {
+	if c := post(`{"zoomButtons":false,"autoRefresh":true}`, true); c != http.StatusNoContent {
 		t.Errorf("post zoomButtons false = %d", c)
 	}
 	if _, b := get(); !strings.Contains(b, `"zoomButtons":false`) {
@@ -348,7 +368,7 @@ func TestSettingsEndpoint(t *testing.T) {
 	// A corrupt or invalid file falls back to the default.
 	f, _ := settingsFile()
 	os.WriteFile(f, []byte(`{"direction":"sideways","freezeNodes":true}`), 0o644)
-	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false}` {
+	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true}` {
 		t.Errorf("invalid file: %s", b)
 	}
 }

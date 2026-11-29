@@ -34,6 +34,14 @@ var runPull = func(effort string, progress func(ghpull.Step)) error {
 	return newPuller(ghpull.GH, io.Discard, io.Discard).Pull(ghpull.Options{Out: effort, Refresh: true, Progress: progress})
 }
 
+// autoRefresh is runPull, skipped unless GitHub moved since the mirror was pulled.
+// The check shares the lock, so one queued behind a pull finds nothing new.
+func autoRefresh(effort string, progress func(ghpull.Step)) (bool, error) {
+	pullMu.Lock()
+	defer pullMu.Unlock()
+	return newPuller(ghRunner, io.Discard, io.Discard).PullIfChanged(ghpull.Options{Out: effort, Progress: progress})
+}
+
 // pullCmd is `wayfinder-maps pull`; it returns the exit code.
 func pullCmd(args []string, gh ghpull.Runner, stdout, stderr io.Writer) int {
 	var o ghpull.Options

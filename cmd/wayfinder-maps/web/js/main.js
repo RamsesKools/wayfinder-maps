@@ -4,7 +4,7 @@ import {S, canvas, dpr} from "./state.js";
 import {initStars, render} from "./draw.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
-import {startPolling, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection} from "./screens.js";
+import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection} from "./screens.js";
 import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
@@ -52,10 +52,11 @@ function bootStatic() {
 
 function bootServer() {
   startPolling();
+  startAutoRefresh();
   // The saved settings have to be known before the first layout runs.
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); setCompass(S.dir);
-    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; applyZoomMode(); S.updateCheck = st.updateCheck !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
+    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; applyZoomMode(); S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     if (init.effort) loadMap(init.effort);
     else if (init.project) openProject(init.project);

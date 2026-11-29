@@ -132,7 +132,7 @@ func newServer(initial string) http.Handler {
 		writeJSON(w, loadRecents())
 	})
 
-	// Viewer preferences (map flow direction, frozen nodes, update check); POSTs merge into the stored ones. POST with a custom header, like
+	// Viewer preferences (map flow direction, frozen nodes, update check, ...); POSTs merge into the stored ones. POST with a custom header, like
 	// the other writes, so a foreign page cannot change them.
 	mux.HandleFunc("/api/settings", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
@@ -146,7 +146,7 @@ func newServer(initial string) http.Handler {
 		var p settingsPatch
 		s := loadSettings()
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p); err != nil || !p.apply(&s) {
-			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck or ghAccount is required", http.StatusBadRequest)
+			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons or autoRefresh is required", http.StatusBadRequest)
 			return
 		}
 		if err := saveSettings(s); err != nil {
@@ -189,23 +189,30 @@ func newServer(initial string) http.Handler {
 		writeJSON(w, map[string]any{"pullable": ok, "repo": src.Repo, "map": src.Map, "account": src.Account})
 	})
 
-	// Re-pull a GitHub-backed effort into .plan/ and stream progress as SSE
-	// ("progress" {done,total,batch,batches}, then "done" or "error" {message}). POST with a
-	// custom header (forces a CORS preflight), since it pulls from GitHub and
-	// writes files; the viewer then refreshes the map.
-	mux.HandleFunc("/api/pull", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.Header.Get("X-Wayfinder") == "" {
-			http.Error(w, "POST with X-Wayfinder required", http.StatusBadRequest)
-			return
-		}
-		effort := r.URL.Query().Get("effort")
-		if _, ok := readPullSource(effort); !ok {
-			http.Error(w, "not a GitHub-backed map (no .source.json); run wayfinder-maps pull once", http.StatusBadRequest)
-			return
-		}
-		streamSSE(w, func(progress func(ghpull.Step)) (any, error) {
-			return map[string]string{}, runPull(effort, progress)
+	// pullStream runs a pull of a GitHub-backed effort and streams it as SSE
+	// ("progress" {done,total,batch,batches}, then "done" or "error" {message}).
+	// POST with a custom header (forces a CORS preflight), since it pulls from
+	// GitHub and writes files.
+	pullStream := func(path string, run func(effort string, progress func(ghpull.Step)) (any, error)) {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			if !needsHeader(w, r, http.MethodPost) {
+				return
+			}
+			effort := r.URL.Query().Get("effort")
+			if _, ok := readPullSource(effort); !ok {
+				http.Error(w, "not a GitHub-backed map (no .source.json); run wayfinder-maps pull once", http.StatusBadRequest)
+				return
+			}
+			streamSSE(w, func(progress func(ghpull.Step)) (any, error) { return run(effort, progress) })
 		})
+	}
+	pullStream("/api/pull", func(effort string, progress func(ghpull.Step)) (any, error) {
+		return map[string]string{}, runPull(effort, progress)
+	})
+	// The viewer's periodic refresh: "done" says whether anything was pulled.
+	pullStream("/api/autorefresh", func(effort string, progress func(ghpull.Step)) (any, error) {
+		pulled, err := autoRefresh(effort, progress)
+		return map[string]bool{"pulled": pulled}, err
 	})
 
 	// A cheap change token the client polls: the newest mtime across map.md +

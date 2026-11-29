@@ -43,6 +43,8 @@ type Source struct {
 	Map     int    `json:"map"`
 	Auth    string `json:"auth"`
 	Account string `json:"account"`
+	// Stamp is the change probe's answer the mirror was pulled at; empty if it failed.
+	Stamp string `json:"stamp,omitempty"`
 }
 
 // ReadSource reports whether dir is a GitHub mirror, and where from.
@@ -303,7 +305,17 @@ func graphql(gh Runner, token, subject string, v any, query string, vars ...stri
 // swapped in at the end, so a failed pull leaves the previous mirror intact.
 func (p *Puller) Pull(o Options) error {
 	var who string
-	return explainWith(p.pull(o, &who), &who)
+	_, err := p.pull(o, false, &who)
+	return explainWith(err, &who)
+}
+
+// PullIfChanged refreshes the mirror at o.Out only when GitHub moved since it
+// was pulled, and reports whether it did.
+func (p *Puller) PullIfChanged(o Options) (bool, error) {
+	var who string
+	o.Refresh = true
+	pulled, err := p.pull(o, true, &who)
+	return pulled, explainWith(err, &who)
 }
 
 func explainWith(err error, who *string) error {
@@ -313,9 +325,9 @@ func explainWith(err error, who *string) error {
 	return explain(err, *who)
 }
 
-func (p *Puller) pull(o Options, who *string) error {
+func (p *Puller) pull(o Options, ifChanged bool, who *string) (bool, error) {
 	repo, mapNum, out := o.Repo, o.Map, o.Out
-	var auth, account, token string
+	var auth, account, token, seen string
 	progress := o.Progress
 	if progress == nil {
 		progress = func(Step) {}
@@ -323,12 +335,13 @@ func (p *Puller) pull(o Options, who *string) error {
 	if o.Refresh {
 		src, ok := ReadSource(out)
 		if !ok {
-			return userErr("--refresh needs a pulled map dir containing .source.json")
+			return false, userErr("--refresh needs a pulled map dir containing .source.json")
 		}
 		repo, mapNum, auth, account = src.Repo, src.Map, src.Auth, src.Account
+		seen = src.Stamp
 	}
 	if repo == "" || mapNum == 0 {
-		return userErr("usage: wayfinder-maps pull [--account <gh-user>] <owner/repo> <map-issue-number> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] --refresh <out-dir>")
+		return false, userErr("usage: wayfinder-maps pull [--account <gh-user>] <owner/repo> <map-issue-number> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] --refresh <out-dir>")
 	}
 	switch {
 	case o.Account != "":
@@ -342,7 +355,7 @@ func (p *Puller) pull(o Options, who *string) error {
 		*who = fmt.Sprintf("gh account '%s'", account)
 		var err error
 		if token, err = AccountToken(p.GH, account); err != nil {
-			return err
+			return false, err
 		}
 	}
 
@@ -364,31 +377,39 @@ func (p *Puller) pull(o Options, who *string) error {
 		*who = fmt.Sprintf("gh account '%s'", account)
 	}
 
+	// Taken before the fetch, so a change landing during the pull shows next time.
+	stamp, err := p.stamp(token, repo, mapNum)
+	if ifChanged {
+		if err != nil || stamp == seen {
+			return false, err
+		}
+	}
+
 	progress(Step{Total: 1, Batches: 1})
 	m, err := p.fetchMap(token, repo, mapNum, "")
 	if err != nil {
-		return err
+		return false, err
 	}
 	if out == "" {
 		out = filepath.Join(".plan", Slugify(m.Title))
 	}
 	if len(m.SubIssues.Nodes) == 0 && !m.SubIssues.PageInfo.HasNextPage {
-		return userErr("issue #%d has no sub-issues", mapNum)
+		return false, userErr("issue #%d has no sub-issues", mapNum)
 	}
 
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
-		return err
+		return false, err
 	}
 	stage, err := os.MkdirTemp(filepath.Dir(out), ".wayfinder-pull-")
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer os.RemoveAll(stage)
 	if err := os.Chmod(stage, 0o755); err != nil {
-		return err
+		return false, err
 	}
 	if err := os.Mkdir(filepath.Join(stage, "tickets"), 0o755); err != nil {
-		return err
+		return false, err
 	}
 
 	var decisions, implemented, outOfScope strings.Builder
@@ -398,11 +419,11 @@ func (p *Puller) pull(o Options, who *string) error {
 	for page, batch := m, 1; ; batch++ {
 		for _, t := range page.SubIssues.Nodes {
 			if err := p.complete(token, repo, &t); err != nil {
-				return err
+				return false, err
 			}
 			link, err := p.writeTicket(repo, stage, t, &decisions, &implemented, &outOfScope)
 			if err != nil {
-				return err
+				return false, err
 			}
 			re := regexp.MustCompile(fmt.Sprintf(`(?m)https://github\.com/%s/issues/%d([^0-9]|$)`, regexp.QuoteMeta(repo), t.Number))
 			rewrites = append(rewrites, re)
@@ -417,7 +438,7 @@ func (p *Puller) pull(o Options, who *string) error {
 		progress(Step{Done: count + 1, Total: max(page.SubIssues.TotalCount, count+1) + 1,
 			Batch: batch, Batches: max((page.SubIssues.TotalCount+ticketBatch-1)/ticketBatch, batch+1)})
 		if page, err = p.fetchMap(token, repo, mapNum, next.EndCursor); err != nil {
-			return err
+			return false, err
 		}
 	}
 
@@ -445,28 +466,28 @@ func (p *Puller) pull(o Options, who *string) error {
 		fmt.Fprintf(&mb, "\n%s\n\n%s", s.heading, s.list)
 	}
 	if err := os.WriteFile(filepath.Join(stage, "map.md"), []byte(mb.String()), 0o644); err != nil {
-		return err
+		return false, err
 	}
 
 	var sb bytes.Buffer
 	enc := json.NewEncoder(&sb)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(Source{Repo: repo, Map: mapNum, Auth: auth, Account: account}); err != nil {
-		return err
+	if err := enc.Encode(Source{Repo: repo, Map: mapNum, Auth: auth, Account: account, Stamp: stamp}); err != nil {
+		return false, err
 	}
 	if err := os.WriteFile(filepath.Join(stage, ".source.json"), sb.Bytes(), 0o644); err != nil {
-		return err
+		return false, err
 	}
 	if err := os.RemoveAll(out); err != nil {
-		return err
+		return false, err
 	}
 	if err := os.Rename(stage, out); err != nil {
-		return err
+		return false, err
 	}
 
 	fmt.Fprintf(p.Stdout, "wayfinder-maps pull: %s#%d -> %s (%d tickets)\n", repo, mapNum, out, count)
-	return nil
+	return true, nil
 }
 
 // writeTicket writes one ticket file and returns its relative link. It also
