@@ -20,7 +20,11 @@ const (
 	// A failed lookup (offline, rate limit) is not retried on every run.
 	failureTTL = time.Hour
 	timeout    = 2 * time.Second
+	// Someone who asked for a check can wait longer than a command that never did.
+	refreshTimeout = 10 * time.Second
 )
+
+var errDevBuild = errors.New("dev builds have no release to compare with")
 
 // Result is what the check found; Current is without the leading v, Latest has it.
 type Result struct {
@@ -92,8 +96,8 @@ func (c *Checker) Cached() (Result, bool) {
 
 // Check answers from a fresh cache entry, else asks the release server once and caches the outcome.
 func (c *Checker) Check(ctx context.Context) (Result, error) {
-	if c.Method == installmethod.Dev || c.Current == "" || c.Current == "dev" {
-		return Result{}, errors.New("dev build")
+	if c.dev() {
+		return Result{}, errDevBuild
 	}
 	if e, ok := c.read(); ok {
 		age := c.now().Sub(e.CheckedAt)
@@ -104,19 +108,40 @@ func (c *Checker) Check(ctx context.Context) (Result, error) {
 			return Result{}, errors.New("latest release lookup failed recently")
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-	client := c.Client
-	if client == nil {
-		client = &http.Client{Timeout: timeout}
-	}
-	u := &selfupdate.Updater{ReleasesURL: c.ReleasesURL, Client: client}
-	latest, err := u.Latest(ctx)
+	latest, err := c.lookup(ctx, timeout)
 	c.write(cacheEntry{URL: c.ReleasesURL, CheckedAt: c.now(), Latest: latest})
 	if err != nil {
 		return Result{}, err
 	}
 	return c.result(latest), nil
+}
+
+// Refresh asks the release server now, whatever the cache holds; a failure leaves the cache as it was.
+func (c *Checker) Refresh(ctx context.Context) (Result, error) {
+	if c.dev() {
+		return Result{}, errDevBuild
+	}
+	latest, err := c.lookup(ctx, refreshTimeout)
+	if err != nil {
+		return Result{}, err
+	}
+	c.write(cacheEntry{URL: c.ReleasesURL, CheckedAt: c.now(), Latest: latest})
+	return c.result(latest), nil
+}
+
+func (c *Checker) dev() bool {
+	return c.Method == installmethod.Dev || c.Current == "" || c.Current == "dev"
+}
+
+func (c *Checker) lookup(ctx context.Context, limit time.Duration) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	client := c.Client
+	if client == nil {
+		client = &http.Client{Timeout: limit}
+	}
+	u := &selfupdate.Updater{ReleasesURL: c.ReleasesURL, Client: client}
+	return u.Latest(ctx)
 }
 
 func (c *Checker) result(latest string) Result {

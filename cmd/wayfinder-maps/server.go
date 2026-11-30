@@ -160,6 +160,13 @@ func newServer(initial string) http.Handler {
 	mux.HandleFunc("/api/update", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, currentUpdateInfo())
 	})
+	// A check on request. POST with a custom header, so a foreign page cannot make the server call out.
+	mux.HandleFunc("/api/update/check", func(w http.ResponseWriter, r *http.Request) {
+		if !needsHeader(w, r, http.MethodPost) {
+			return
+		}
+		writeJSON(w, checkUpdateNow(r.Context()))
+	})
 
 	// Maps in a chosen project; opening one records it in recents.
 	mux.HandleFunc("/api/maps", func(w http.ResponseWriter, r *http.Request) {

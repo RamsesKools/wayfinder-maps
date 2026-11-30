@@ -161,3 +161,54 @@ func TestShouldNotify(t *testing.T) {
 		}
 	}
 }
+
+func TestRefreshSkipsTheCacheAndUpdatesIt(t *testing.T) {
+	var hits atomic.Int32
+	now := time.Now()
+	url := fakeReleases(t, "v0.14.0", &hits)
+	c := newChecker(t, url, &now)
+	c.write(cacheEntry{URL: url, CheckedAt: now, Latest: "v0.13.0"})
+
+	r, err := c.Refresh(context.Background())
+	if err != nil || r.Latest != "v0.14.0" || !r.Outdated || r.Hint != "wayfinder-maps self-update" || hits.Load() != 1 {
+		t.Fatalf("Refresh = %+v, %v, hits %d", r, err, hits.Load())
+	}
+	if r, _ := c.Cached(); r.Latest != "v0.14.0" {
+		t.Errorf("cache after Refresh = %+v", r)
+	}
+}
+
+func TestRefreshIgnoresARecentFailure(t *testing.T) {
+	var hits atomic.Int32
+	now := time.Now()
+	url := fakeReleases(t, "v0.14.0", &hits)
+	c := newChecker(t, url, &now)
+	c.write(cacheEntry{URL: url, CheckedAt: now})
+	if r, err := c.Refresh(context.Background()); err != nil || r.Latest != "v0.14.0" {
+		t.Errorf("Refresh = %+v, %v", r, err)
+	}
+}
+
+func TestFailedRefreshKeepsTheCache(t *testing.T) {
+	var hits atomic.Int32
+	now := time.Now()
+	url := fakeReleases(t, "", &hits)
+	c := newChecker(t, url, &now)
+	c.write(cacheEntry{URL: url, CheckedAt: now, Latest: "v0.14.0"})
+	if _, err := c.Refresh(context.Background()); err == nil {
+		t.Fatal("want an error")
+	}
+	if r, ok := c.Cached(); !ok || r.Latest != "v0.14.0" {
+		t.Errorf("cache after a failed Refresh = %+v %v", r, ok)
+	}
+}
+
+func TestDevBuildNeverRefreshes(t *testing.T) {
+	var hits atomic.Int32
+	now := time.Now()
+	c := newChecker(t, fakeReleases(t, "v9.9.9", &hits), &now)
+	c.Method = installmethod.Dev
+	if _, err := c.Refresh(context.Background()); err == nil || hits.Load() != 0 {
+		t.Errorf("dev refresh: err %v, hits %d", err, hits.Load())
+	}
+}

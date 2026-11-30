@@ -28,7 +28,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 - [install-skill](install-skill.md): install the skills that match your binary.
 - [self-update](self-update.md): the binary upgrades itself.
-- [Outdated notice](update-notice.md): hear about a newer release, with the right update command.
+- [Outdated notice](update-notice.md): hear about a newer release, with the right update command, or [check right now](settings.md#update-check) from the viewer.
 
 ## Look and feel
 
