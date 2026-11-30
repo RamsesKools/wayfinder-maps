@@ -18,7 +18,15 @@ export function applyZoomMode() {
   document.getElementById("hint").textContent = S.zoomButtons ? HINT_BUTTONS : HINT;
 }
 
+// Auto-refresh makes the refresh button rarely needed, so it moves from the top bar into the popover.
+function placeRefresh() {
+  var ctl = document.getElementById("pullctl");
+  if (S.autoRefresh) document.getElementById("pullslot").appendChild(ctl);
+  else document.getElementById("topbar").insertBefore(ctl, document.getElementById("pullstat"));
+}
+
 export function mountSettings() {
+  placeRefresh();
   var m = menu(document.getElementById("settings"), document.getElementById("setbtn"), document.getElementById("setpop"));
   document.getElementById("setbtn").onclick = m.toggle;
   var freeze = document.getElementById("freezenodes");
@@ -26,7 +34,7 @@ export function mountSettings() {
   var zoom = document.getElementById("zoombuttons");
   zoom.onchange = function() { S.zoomPref = zoom.checked; save({zoomButtons: S.zoomPref}); applyZoomMode(); };
   var auto = document.getElementById("autorefresh");
-  auto.onchange = function() { S.autoRefresh = auto.checked; save({autoRefresh: S.autoRefresh}); };
+  auto.onchange = function() { S.autoRefresh = auto.checked; save({autoRefresh: S.autoRefresh}); placeRefresh(); };
   var upd = document.getElementById("updatecheck");
   upd.onchange = function() { S.updateCheck = upd.checked; save({updateCheck: S.updateCheck}).then(showUpdate); };
   var acct = document.getElementById("ghaccount");
@@ -39,7 +47,7 @@ export function mountSettings() {
   };
   return function() {
     zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null;
-    freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; acct.value = S.ghAccount; showUpdate();
+    freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; placeRefresh(); acct.value = S.ghAccount; showUpdate();
   };
 }
 

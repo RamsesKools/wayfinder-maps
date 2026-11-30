@@ -29,16 +29,27 @@ batched         tickets 1-50 -> tickets 51-100 -> tickets 101-120
 
 ## Refresh from the viewer
 
-A Refresh from GitHub button in the top bar re-pulls the map and streams progress from the server (server-sent events) as a spinner and `N/M batches`, then the number of items refreshed, or the error message.
-The account in use is shown next to the button.
+A Refresh from GitHub button re-pulls the map and streams progress from the server (server-sent events).
+Where it sits depends on the [Auto-refresh from GitHub](settings.md#auto-refresh-from-github) setting, and flipping the switch moves it right away.
 
-![The pull button with the gh account it pulls as](../images/pull-account.png)
+With auto-refresh on (the default) you rarely need it, so it waits in the gear popover under the switch, with the `repo#map` and the `gh` account it refreshes with.
 
-![Pull in progress: spinner and 1/3 batches](../images/pull-progress.png)
+![The Refresh from GitHub button in the settings popover, above acme/widgets#10 and @alice](../images/autorefresh-setting.png)
 
-![Pull finished](../images/pull-done.png)
+With auto-refresh off it sits in the top bar next to the account, and hovering either one shows the `repo#map`.
 
-![Pull failed: account not logged in](../images/pull-error.png)
+![The Refresh from GitHub button in the top bar with the gh account it pulls as](../images/pull-account.png)
+
+Wherever you click it, the status shows in the top bar, even with the popover closed: a spinner and `N/M batches`, then the number of items refreshed, or the error message.
+The button is greyed out while that refresh runs.
+
+![Refresh in progress: spinner and 1/3 batches](../images/pull-progress.png)
+
+![Refresh finished](../images/pull-done.png)
+
+![Refresh failed: account not logged in](../images/pull-error.png)
+
+Maps that aren't mirrored from GitHub, and static [exports](export.md), have no Refresh button at all.
 
 ## Auto-refresh
 
@@ -47,7 +58,8 @@ While a GitHub-backed map is open, the viewer also refreshes it by itself, see t
 ![The map before: ticket 2 is still open](../images/autorefresh-before.png)
 
 Ticket 2 is then closed and a sub-issue added on GitHub.
-Within a minute the same status line shows the pull, and the button stays clickable.
+Within a minute the same status line shows the pull.
+A background pull leaves the Refresh button clickable.
 
 ![A background pull in progress](../images/autorefresh-pulling.png)
 

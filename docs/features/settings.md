@@ -65,7 +65,14 @@ It is saved when you leave the field or press Enter, and a name that is not a Gi
 Keeps an open [GitHub-backed map](pull.md) current: close a ticket or add a sub-issue on GitHub, and the stars move without a click.
 It is on by default.
 
-![The Auto-refresh from GitHub switch on](../images/autorefresh-setting.png)
+![The Auto-refresh from GitHub switch on, with the Refresh from GitHub button under it](../images/autorefresh-setting.png)
+
+On a GitHub-backed map the switch also decides where the [Refresh from GitHub](pull.md#refresh-from-the-viewer) button lives, and moves it without a reload.
+
+| Auto-refresh | Refresh button |
+| --- | --- |
+| On | In this popover, under the switch, with the `repo#map` and `gh` account |
+| Off | In the top bar, with the `gh` account |
 
 Once a minute the viewer asks GitHub one cheap question, "did this map change?", and pulls only when it did.
 

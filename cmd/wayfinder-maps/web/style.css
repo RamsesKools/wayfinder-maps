@@ -177,7 +177,13 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
   background:rgba(14,18,26,.72);border:1px solid #262b36;border-radius:50%;color:#b7bdc9;backdrop-filter:blur(8px)}
 #zoombtns button:hover{color:#e6e9ef;border-color:#3a4356}
 #backbtn:hover,#pullbtn:hover{color:#e6e9ef;border-color:#3a4356}
-#pullbtn[hidden]{display:none}
+#pullctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+#pullctl[hidden]{display:none}
+/* In the popover there is room to spell out repo#map under the button; the top bar leaves it to the tooltips. */
+#pullsrc{display:none;min-width:0;overflow-wrap:anywhere;font-size:12px;color:#8a92a3}
+#pullslot #pullctl{gap:4px 6px;padding:2px 10px 8px}
+#pullslot #pullbtn{flex:1 0 100%;justify-content:center}
+#pullslot #pullsrc{display:block}
 #pullbtn:disabled{opacity:.5;cursor:default}
 #pullacct,#pullstat{font-size:12px;color:#8a92a3;white-space:nowrap}
 #pullacct[hidden],#pullstat[hidden]{display:none}

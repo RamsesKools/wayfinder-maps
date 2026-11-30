@@ -20,7 +20,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 ## Opening maps
 
 - [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`, in batches.
-  The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub.
+  The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
 - [Open a map from GitHub](open-from-github.md): open one straight from the splash.
 - [Recent maps](recent-maps.md): get back to maps you opened before, in their own column on wide screens.
 

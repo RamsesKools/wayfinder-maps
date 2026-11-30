@@ -89,7 +89,12 @@ function setPullStat(kind, text) {
 var pulls = createPulls({
   fetch: function(url, opts) { return fetch(url, opts); },
   status: setPullStat,
-  busy: function(b) { document.getElementById("pullbtn").disabled = b; },
+  busy: function(b) {
+    var btn = document.getElementById("pullbtn");
+    // A disabled button drops focus, and the popover only hears Escape while focus is inside it.
+    if (b && document.activeElement === btn && btn.closest("#setpop")) document.getElementById("setbtn").focus();
+    btn.disabled = b;
+  },
   live: function(effort) { return S.currentEffort === effort; },
   refresh: refreshMap,
   later: function(fn, ms) { setTimeout(fn, ms); }
@@ -117,18 +122,20 @@ export function startAutoRefresh() {
   setInterval(tick, 1000);
 }
 
-// showPullButton reveals the button (and the gh account it pulls as) only for
-// maps mirrored by wayfinder-pull.
+// showPullButton reveals the refresh control (button, source and gh account) only
+// for maps mirrored by wayfinder-pull.
 function showPullButton(eff) {
-  var btn = document.getElementById("pullbtn"), acct = document.getElementById("pullacct");
-  btn.hidden = true; acct.hidden = true; pulls.reset(); S.pullable = null;
+  var ctl = document.getElementById("pullctl"), acct = document.getElementById("pullacct");
+  ctl.hidden = true; acct.hidden = true; pulls.reset(); S.pullable = null;
   fetch("/api/source?effort=" + encodeURIComponent(eff)).then(function(r) { return r.json(); }).then(function(s) {
     if (S.currentEffort !== eff || !s.pullable) return;
     S.pullable = eff;
     if (!document.getElementById("projtag").textContent) document.getElementById("projtag").textContent = s.repo;
-    btn.hidden = false;
-    btn.title = "Refresh " + s.repo + "#" + s.map + (s.account ? " as " + s.account : "");
-    if (s.account) { acct.hidden = false; acct.textContent = "@" + s.account; acct.title = "gh account used to pull " + s.repo + "#" + s.map; }
+    var from = s.repo + "#" + s.map;
+    ctl.hidden = false;
+    document.getElementById("pullsrc").textContent = from;
+    document.getElementById("pullbtn").title = "Refresh " + from + (s.account ? " as " + s.account : "");
+    if (s.account) { acct.hidden = false; acct.textContent = "@" + s.account; acct.title = "gh account used to pull " + from; }
   }).catch(function() {});
 }
 
