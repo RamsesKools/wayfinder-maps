@@ -1,0 +1,64 @@
+package ghpull
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// The probe reads what moves when a mirror goes stale, and no bodies. Links and
+// comment edits are listed because they may leave the ticket's updatedAt alone.
+const probeQuery = `query WayfinderProbe($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      updatedAt
+      subIssues(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          number updatedAt
+          comments(last: 20) { totalCount nodes { updatedAt } }
+          blockedBy(first: 50) { totalCount nodes { number } }
+          closedByPullRequestsReferences(first: 20, includeClosedPrs: true) { totalCount nodes { url merged } }
+        }
+      }
+    }
+  }
+}`
+
+// stamp is a hash of the probe's answer: it moves when the map does.
+func (p *Puller) stamp(token, repo string, num int) (string, error) {
+	owner, name, _ := strings.Cut(repo, "/")
+	subject := fmt.Sprintf("%s#%d", repo, num)
+	h := sha256.New()
+	for after := ""; ; {
+		vars := []string{"-f", "owner=" + owner, "-f", "name=" + name, "-F", "number=" + strconv.Itoa(num)}
+		if after != "" {
+			vars = append(vars, "-f", "after="+after)
+		}
+		var res struct {
+			Repository struct {
+				Issue *struct {
+					UpdatedAt string                `json:"updatedAt"`
+					SubIssues conn[json.RawMessage] `json:"subIssues"`
+				} `json:"issue"`
+			} `json:"repository"`
+		}
+		if err := graphql(p.GH, token, subject, &res, probeQuery, vars...); err != nil {
+			return "", err
+		}
+		m := res.Repository.Issue
+		if m == nil {
+			return "", fmt.Errorf("gh %s: no issue in the response", subject)
+		}
+		fmt.Fprintln(h, m.UpdatedAt)
+		for _, n := range m.SubIssues.Nodes {
+			fmt.Fprintf(h, "%s\n", n)
+		}
+		if !m.SubIssues.PageInfo.HasNextPage {
+			return fmt.Sprintf("%x", h.Sum(nil)), nil
+		}
+		after = m.SubIssues.PageInfo.EndCursor
+	}
+}

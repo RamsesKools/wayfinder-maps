@@ -18,6 +18,8 @@ type settings struct {
 	GHAccount string `json:"ghAccount"`
 	// ZoomButtons zooms with the +/- buttons instead of the wheel.
 	ZoomButtons bool `json:"zoomButtons"`
+	// AutoRefresh re-pulls an open GitHub-backed map when it changes on GitHub.
+	AutoRefresh bool `json:"autoRefresh"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
@@ -27,11 +29,12 @@ type settingsPatch struct {
 	UpdateCheck *bool   `json:"updateCheck"`
 	GHAccount   *string `json:"ghAccount"`
 	ZoomButtons *bool   `json:"zoomButtons"`
+	AutoRefresh *bool   `json:"autoRefresh"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -48,6 +51,9 @@ func (p settingsPatch) apply(s *settings) bool {
 	}
 	if p.ZoomButtons != nil {
 		s.ZoomButtons = *p.ZoomButtons
+	}
+	if p.AutoRefresh != nil {
+		s.AutoRefresh = *p.AutoRefresh
 	}
 	if p.GHAccount != nil {
 		a := strings.TrimSpace(*p.GHAccount)
@@ -86,7 +92,7 @@ func settingsFile() (string, error) {
 // loadSettings reads the file, falling back to defaults for a missing,
 // unreadable or invalid one.
 func loadSettings() settings {
-	s := settings{Direction: defaultDirection, UpdateCheck: true}
+	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true}
 	f, err := settingsFile()
 	if err != nil {
 		return s
@@ -101,6 +107,7 @@ func loadSettings() settings {
 		s.FreezeNodes = got.FreezeNodes
 		s.UpdateCheck = got.UpdateCheck
 		s.ZoomButtons = got.ZoomButtons
+		s.AutoRefresh = got.AutoRefresh
 		if validAccount(got.GHAccount) {
 			s.GHAccount = got.GHAccount
 		}

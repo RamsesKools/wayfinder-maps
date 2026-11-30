@@ -60,6 +60,32 @@ Leave it empty to use the active `gh` account.
 It is saved when you leave the field or press Enter, and a name that is not a GitHub login turns the field red and is not saved.
 `--account`, the account stored in a pulled map and the `WAYFINDER_GH_ACCOUNT` environment variable all beat it, see [Configuration](../configuration.md).
 
+## Auto-refresh from GitHub
+
+Keeps an open [GitHub-backed map](pull.md) current: close a ticket or add a sub-issue on GitHub, and the stars move without a click.
+It is on by default.
+
+![The Auto-refresh from GitHub switch on](../images/autorefresh-setting.png)
+
+Once a minute the viewer asks GitHub one cheap question, "did this map change?", and pulls only when it did.
+
+```
+every 60s -> probe (1 request) -> unchanged: nothing happens
+                               -> changed:   pull -> the map glides to the new graph
+```
+
+- It runs only for a map mirrored from GitHub, while that map is open and the tab is visible.
+  Opening a map checks right away, and so does coming back to a tab after a minute or more.
+- The probe looks at the update times of the map issue and its sub-issues, plus each ticket's recent comments, blockers and linked PRs.
+- It costs 3 of GitHub's 5,000 hourly [GraphQL points](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api) for up to 100 tickets, so one open map uses under 4%.
+  Every open tab checks on its own.
+- A pull replaces the local copy, hand edits included, just like the [Refresh from GitHub](pull.md#refresh-from-the-viewer) button.
+  Switch this off to keep them.
+
+[Auto-refresh](pull.md#auto-refresh) shows what you see while it works.
+
+![The hover note for Auto-refresh from GitHub](../images/autorefresh-help.png)
+
 ## Update check
 
 The switch turns the [outdated notice](update-notice.md) on or off, for the CLI and the viewer alike.
@@ -109,7 +135,8 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "freezeNodes": false,
   "updateCheck": true,
   "ghAccount": "",
-  "zoomButtons": false
+  "zoomButtons": false,
+  "autoRefresh": true
 }
 ```
 

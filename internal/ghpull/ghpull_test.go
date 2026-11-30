@@ -78,25 +78,26 @@ func (f *fakeGH) run(token string, args ...string) ([]byte, error) {
 	return nil, classify(args, errors.New("exit status 1"), "gh: Not Found (HTTP 404)")
 }
 
-var operationRE = regexp.MustCompile(`^query Wayfinder(Map|More_(\w+))\(`)
+var operationRE = regexp.MustCompile(`^query Wayfinder(Map|Probe|More_(\w+))\(`)
 
-// fixtureName maps a query to map__<number>[__<cursor>].json or
+// fixtureName maps a query to map__ or probe__<number>[__<cursor>].json, or
 // more__<connection>__<issue id>__<cursor>.json.
 func fixtureName(t *testing.T, vars map[string]string) string {
 	m := operationRE.FindStringSubmatch(vars["query"])
 	if m == nil {
 		t.Fatalf("unknown query: %s", vars["query"])
 	}
-	if m[1] != "Map" {
+	if strings.HasPrefix(m[1], "More_") {
 		return "more__" + m[2] + "__" + vars["id"] + "__" + vars["after"] + ".json"
 	}
 	if vars["owner"] != "acme" || vars["name"] != "widgets" {
 		t.Errorf("wrong repo: %s/%s", vars["owner"], vars["name"])
 	}
+	name := strings.ToLower(m[1]) + "__" + vars["number"]
 	if vars["after"] != "" {
-		return "map__" + vars["number"] + "__" + vars["after"] + ".json"
+		name += "__" + vars["after"]
 	}
-	return "map__" + vars["number"] + ".json"
+	return name + ".json"
 }
 
 func (f *fakeGH) puller(env map[string]string) (*Puller, *bytes.Buffer, *bytes.Buffer) {

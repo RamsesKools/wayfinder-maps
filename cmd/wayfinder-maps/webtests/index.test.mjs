@@ -30,7 +30,7 @@ test("server-only UI is marked data-server-only", () => {
   for (const id of ["backbtn", "pullbtn", "pullacct", "pullstat", "updinfo", "splash", "maplist"]) {
     assert.match(html, new RegExp(`<[^>]*\\bid="${id}"[^>]*\\bdata-server-only\\b|<[^>]*\\bdata-server-only\\b[^>]*\\bid="${id}"`), `#${id} is not marked data-server-only`);
   }
-  for (const input of ["ghaccount", "updatecheck"]) {
+  for (const input of ["ghaccount", "autorefresh", "updatecheck"]) {
     assert.match(html, new RegExp(`<div class="setrow" data-server-only><label class="setname" for="${input}"`), `the ${input} settings row is not marked data-server-only`);
   }
 });

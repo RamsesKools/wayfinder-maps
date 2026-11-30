@@ -32,7 +32,7 @@ site/
    It writes that to `graph.json`.
 2. It copies the viewer files baked into the binary and adds a `<meta name="wayfinder-static">` flag to `index.html`.
 3. When the page opens and sees the flag, the viewer loads `graph.json` instead of asking a server, and never polls for changes.
-   It hides what needs a server: Open Folder, recent maps, Open from GitHub, Refresh from GitHub and the back to Maps button.
+   It hides what needs a server: Open Folder, recent maps, Open from GitHub, Refresh from GitHub, auto-refresh and the back to Maps button.
    The [compass](compass.md) direction, Freeze nodes and Zoom with buttons are kept in the browser's `localStorage`, and the gh account and update check rows of the [settings menu](settings.md) are hidden.
 
 The `serve` and `app` viewer is unchanged.

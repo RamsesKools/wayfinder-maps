@@ -61,7 +61,8 @@ $ cat .plan/billing-rewrite-phase-1/.source.json
   "repo": "acme/widgets",
   "map": 10,
   "auth": "gh",
-  "account": "alice"
+  "account": "alice",
+  "stamp": "370c1874475f418a8f048c565e0c66363498e55c917888beb038c9d0f02f0b36"
 }
 $ wayfinder-maps pull --refresh .plan/billing-rewrite-phase-1 | tail -1
 wayfinder-maps pull: acme/widgets#10 -> .plan/billing-rewrite-phase-1 (10 tickets)
@@ -74,7 +75,7 @@ By default a pull runs as the active `gh` account.
 To make an account the default, set `WAYFINDER_GH_ACCOUNT` or `ghAccount` in `settings.json`, or fill in gh account in the viewer's [settings menu](../features/settings.md#gh-account).
 An account that is not logged in stops the pull before it touches GitHub or the mirror (exit 2).
 
-Each pull writes `<out-dir>/.source.json` (repo, map issue, `gh` auth kind and account).
+Each pull writes `<out-dir>/.source.json` (repo, map issue, `gh` auth kind and account, plus the `stamp` the viewer's [auto-refresh](../features/pull.md#auto-refresh) compares against).
 `wayfinder-maps pull --refresh <out-dir>` re-pulls from it with the stored account, even if the active `gh` account has changed since; `--account` on a refresh switches the stored account.
 An explicit `--account` beats the stored one, which beats `WAYFINDER_GH_ACCOUNT`, which beats the `ghAccount` [setting](../configuration.md), the default for everything you pull.
 Maps pulled before `.source.json` existed need one manual pull to get the file.

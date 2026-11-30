@@ -4,6 +4,7 @@ Upstream ships a `wayfinder-pull` script that mirrors a map kept as GitHub issue
 Here it is a subcommand of the binary, with more on top:
 
 - the `wayfinder:implement` and `wayfinder:afk` labels and the linked PRs are imported;
+- the open map [refreshes itself](#auto-refresh) when it changes on GitHub;
 - `--account <gh-user>` pulls as another logged-in `gh` account, stored for later refreshes;
 - a progress bar on a terminal, plain `pulled N/M items` lines in CI;
 - tickets fetched [50 at a time](#fast-on-large-maps), so large maps pull in seconds.
@@ -38,5 +39,29 @@ The account in use is shown next to the button.
 ![Pull finished](../images/pull-done.png)
 
 ![Pull failed: account not logged in](../images/pull-error.png)
+
+## Auto-refresh
+
+While a GitHub-backed map is open, the viewer also refreshes it by itself, see the [Auto-refresh from GitHub](settings.md#auto-refresh-from-github) setting.
+
+![The map before: ticket 2 is still open](../images/autorefresh-before.png)
+
+Ticket 2 is then closed and a sub-issue added on GitHub.
+Within a minute the same status line shows the pull, and the button stays clickable.
+
+![A background pull in progress](../images/autorefresh-pulling.png)
+
+The map then glides to the new graph, without moving your camera.
+
+![The map after: ticket 2 is resolved and the new ticket 7 is on the map](../images/autorefresh-after.png)
+
+- A check that finds nothing new shows nothing.
+- A failing check shows its error once, then keeps trying quietly, and the error clears when a check works again.
+
+  ![A failed background check, reported in the status line](../images/autorefresh-error.png)
+
+- It never runs beside a Refresh you clicked: the server does one pull at a time.
+- Each pull, the CLI's too, saves a `stamp` of what GitHub looked like just before it in `.source.json`, which the next check compares against.
+  So a change that lands during a pull is picked up by the next check, and a map pulled by an older version is pulled once to get its stamp.
 
 To open a GitHub map without a `pull` first, see [Open a map from GitHub](open-from-github.md).

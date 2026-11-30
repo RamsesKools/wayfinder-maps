@@ -20,7 +20,7 @@ It needs the [GitHub CLI](https://cli.github.com), logged in.
 
 ![The splash without a gh login: a hint to run gh auth login, and the repo box, map dropdown and Open from GitHub button dimmed](../images/github-open-not-logged-in.png){ width="420" }
 
-The copy is a read-only mirror: nothing is written back to GitHub, and the `Refresh from GitHub` button refreshes it.
+The copy is a read-only mirror: nothing is written back to GitHub, and the `Refresh from GitHub` button or [auto-refresh](pull.md#auto-refresh) refreshes it.
 Cached maps carry a `clean up` button in Recent, next to the `x` that only forgets the entry.
 
 ![The Recent list with a GitHub map hovered, showing its clean up and forget buttons](../images/github-open-recents.png){ width="420" }
