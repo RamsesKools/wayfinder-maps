@@ -40,13 +40,22 @@ func selfUpdate(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
+	u, err := newUpdater()
+	if err != nil {
+		fmt.Fprintf(stderr, "wayfinder-maps: self-update: %v\n", err)
+		return 2
+	}
+	return runSelfUpdate(u, *pin, *check, *force, stdout, stderr)
+}
+
+// newUpdater targets the running binary; a seam for tests.
+var newUpdater = func() (*selfupdate.Updater, error) {
 	exe, err := os.Executable()
 	if err == nil {
 		exe, err = filepath.EvalSymlinks(exe)
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "wayfinder-maps: self-update: %v\n", err)
-		return 2
+		return nil, err
 	}
 	u := &selfupdate.Updater{
 		ReleasesURL: selfupdate.DefaultReleasesURL,
@@ -62,7 +71,7 @@ func selfUpdate(args []string, stdout, stderr io.Writer) int {
 	if v := os.Getenv(apiURLEnv); v != "" {
 		u.APIURL = v
 	}
-	return runSelfUpdate(u, *pin, *check, *force, stdout, stderr)
+	return u, nil
 }
 
 func runSelfUpdate(u *selfupdate.Updater, pin string, check, force bool, stdout, stderr io.Writer) int {

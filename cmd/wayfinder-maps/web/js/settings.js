@@ -40,6 +40,8 @@ export function mountSettings() {
   upd.onchange = function() { S.updateCheck = upd.checked; save({updateCheck: S.updateCheck}).then(showUpdate); };
   var now = document.getElementById("updnow");
   now.onclick = function() { checkNow(now); };
+  var install = document.getElementById("updinstall");
+  install.onclick = function() { installNow(install, now); };
   var acct = document.getElementById("ghaccount");
   acct.oninput = function() { acct.classList.remove("bad"); };
   acct.onchange = function() {
@@ -64,20 +66,45 @@ function showUpdate() {
   fetch("/api/update").then(function(r) { return r.json(); }).then(function(u) { if (mine === updateSeq) renderUpdate(describeUpdate(u)); }).catch(function() {});
 }
 
+var installing = false;
+
+// askUpdate posts to an update endpoint; a refused or unanswered request rejects.
+function askUpdate(url) {
+  return fetch(url, {method: "POST", headers: {"X-Wayfinder": "1"}}).then(function(r) {
+    if (!r.ok) return r.text().then(function(t) { throw new Error(t.trim()); });
+    return r.json();
+  });
+}
+
+// Busy buttons take aria-disabled rather than disabled, to keep focus and with it the popover's Escape.
+function setBusy(btn, busy) {
+  if (busy) btn.setAttribute("aria-disabled", "true"); else btn.removeAttribute("aria-disabled");
+}
+
+function isBusy(btn) { return btn.getAttribute("aria-disabled") === "true"; }
+
 function checkNow(btn) {
-  if (btn.getAttribute("aria-disabled") === "true") return;
-  // aria-disabled rather than disabled keeps focus, and with it the popover's Escape.
-  btn.setAttribute("aria-disabled", "true"); btn.textContent = "Checking\u2026";
+  if (isBusy(btn)) return;
+  setBusy(btn, true); btn.textContent = "Checking\u2026";
   document.getElementById("updnote").hidden = true;
   var mine = ++updateSeq;
-  fetch("/api/update/check", {method: "POST", headers: {"X-Wayfinder": "1"}})
-    .then(function(r) {
-      if (!r.ok) return r.text().then(function(t) { throw new Error(t.trim()); });
-      return r.json();
-    })
+  askUpdate("/api/update/check")
     .then(function(u) { if (mine === updateSeq) renderUpdate(describeUpdate(u, true)); })
     .catch(function(e) { if (mine === updateSeq) renderNote("Could not check: " + e.message, true); })
-    .then(function() { btn.removeAttribute("aria-disabled"); btn.textContent = "Check now"; });
+    .then(function() { setBusy(btn, false); btn.textContent = "Check now"; });
+}
+
+function installNow(btn, checkBtn) {
+  if (isBusy(btn) || isBusy(checkBtn)) return;
+  var label = btn.textContent;
+  installing = true; setBusy(btn, true); setBusy(checkBtn, true); btn.textContent = "Updating\u2026";
+  // A retry starts clean, without what the last failure left behind.
+  document.getElementById("updnote").hidden = true; document.getElementById("updhint").hidden = true;
+  // What an install did is news whatever else was asked meanwhile, so it always renders.
+  function finish() { installing = false; setBusy(btn, false); setBusy(checkBtn, false); btn.textContent = label; updateSeq++; }
+  askUpdate("/api/update/install")
+    .then(function(u) { finish(); renderUpdate(describeUpdate(u, true)); })
+    .catch(function(e) { finish(); renderNote("Update failed: " + e.message, true); });
 }
 
 function renderNote(text, failed) {
@@ -91,5 +118,15 @@ function renderUpdate(d) {
   document.getElementById("updver").textContent = d.version;
   document.getElementById("updinfo").classList.toggle("old", d.old);
   hint.textContent = d.hint; hint.hidden = !d.hint;
+  var restart = document.getElementById("updrestart");
+  restart.textContent = d.restart; restart.hidden = !d.restart;
+  if (!installing) showInstall(d.install);
   renderNote(d.note, d.failed);
+}
+
+function showInstall(label) {
+  var btn = document.getElementById("updinstall");
+  // A hidden button drops focus, and with it the popover's Escape.
+  if (!label && document.activeElement === btn) document.getElementById("updnow").focus();
+  btn.textContent = label; btn.hidden = !label;
 }
