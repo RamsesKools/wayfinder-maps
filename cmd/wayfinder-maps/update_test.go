@@ -59,7 +59,7 @@ func TestNotice(t *testing.T) {
 		if got := strings.Contains(out.String(), "is outdated, v0.14.0 is available."); got != tt.want {
 			t.Errorf("%s: printed %q", tt.name, out.String())
 		}
-		if tt.want && !strings.Contains(out.String(), "Update: brew upgrade wayfinder-maps\nSilence: set \"updateCheck\": false in /cfg/settings.json\n") {
+		if tt.want && !strings.Contains(out.String(), "Update: brew update && brew upgrade wayfinder-maps\nSilence: set \"updateCheck\": false in /cfg/settings.json\n") {
 			t.Errorf("%s: notice lacks hint lines: %q", tt.name, out.String())
 		}
 		if hits.Load() != tt.hits {
@@ -101,7 +101,7 @@ func TestUpdateEndpoint(t *testing.T) {
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/update", nil))
 		return strings.TrimSpace(rec.Body.String())
 	}
-	want := `{"enabled":true,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew upgrade wayfinder-maps"}`
+	want := `{"enabled":true,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew update \u0026\u0026 brew upgrade wayfinder-maps"}`
 	for i := 0; i < 3; i++ {
 		if b := get(); b != want {
 			t.Fatalf("get %d = %s", i, b)
@@ -155,7 +155,7 @@ func TestUpdateCheckNowEndpoint(t *testing.T) {
 		t.Fatalf("hits = %d after refused requests", hits.Load())
 	}
 
-	want := `{"enabled":true,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew upgrade wayfinder-maps"}`
+	want := `{"enabled":true,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew update \u0026\u0026 brew upgrade wayfinder-maps"}`
 	for i := int32(1); i <= 2; i++ {
 		if _, b := do(http.MethodPost, true); b != want || hits.Load() != i {
 			t.Fatalf("check %d = %s, hits %d, every click must ask the release server", i, b, hits.Load())
@@ -166,7 +166,7 @@ func TestUpdateCheckNowEndpoint(t *testing.T) {
 	s := loadSettings()
 	s.UpdateCheck = false
 	saveSettings(s)
-	if _, b := do(http.MethodPost, true); b != `{"enabled":false,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew upgrade wayfinder-maps"}` {
+	if _, b := do(http.MethodPost, true); b != `{"enabled":false,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew update \u0026\u0026 brew upgrade wayfinder-maps"}` {
 		t.Errorf("opted out = %s", b)
 	}
 

@@ -116,7 +116,8 @@ func Hint(m Method) string {
 	case Script:
 		return "wayfinder-maps self-update"
 	case Homebrew:
-		return "brew upgrade wayfinder-maps"
+		// A bare upgrade can miss a fresh release: brew refreshes taps only about once a day.
+		return "brew update && brew upgrade wayfinder-maps"
 	case GoInstall:
 		return "go install github.com/RamsesKools/wayfinder-maps/cmd/wayfinder-maps@latest"
 	case Manual:

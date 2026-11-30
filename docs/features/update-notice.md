@@ -6,7 +6,7 @@ When a newer release exists, the CLI ends with a short notice on stderr and the 
 
 ## In the terminal
 
-- The notice names the update command for the way you installed the binary: `wayfinder-maps self-update` for `install.sh`, `brew upgrade wayfinder-maps` for Homebrew, `go install ...@latest` for `go install`, and the Releases page for a manual download.
+- The notice names the update command for the way you installed the binary: `wayfinder-maps self-update` for `install.sh`, `brew update && brew upgrade wayfinder-maps` for Homebrew, `go install ...@latest` for `go install`, and the Releases page for a manual download.
 - A `dev` build never checks.
 - It goes to stderr, so piped or parsed stdout stays clean, and it never changes the command's exit code.
 - It shows only when stderr is a terminal and `CI` is unset, so agents calling `status` or `lint` stay quiet.

@@ -38,7 +38,7 @@ brew install RamsesKools/tap/wayfinder-maps
 - It installs a cask, so the binary and the two `.command` launchers land in the Caskroom and `wayfinder-maps` is linked into your Homebrew `bin`.
 - The binary is not signed or notarized yet, so the cask strips the quarantine flag after install, the same as `install.sh` does.
 - Every `release` run commits the new cask to the tap, using a short-lived GitHub App token scoped to that repo, so a release is installable as soon as it is published.
-- Upgrade with `brew upgrade wayfinder-maps`, see [Updating the binary](#updating-the-binary).
+- Upgrade with `brew update && brew upgrade wayfinder-maps`, see [Updating the binary](#updating-the-binary).
 - Then install the skills with [`wayfinder-maps install-skill`](#installing-the-skills).
 
 ![Installing with Homebrew: --version names the install, self-update is hidden from --help and refused with the brew hint](images/homebrew-install.png)
@@ -147,7 +147,7 @@ wayfinder-maps install-skill --force                # replace wayfinder dirs tha
 A new release carries new embedded skills, so updating is the same two steps as installing:
 
 ```sh
-wayfinder-maps self-update       # new binary, new embedded skills (brew upgrade wayfinder-maps on Homebrew)
+wayfinder-maps self-update       # new binary, new embedded skills (brew update && brew upgrade wayfinder-maps on Homebrew)
 wayfinder-maps install-skill     # skills dirs that follow the lock are upgraded in place
 ```
 
@@ -163,8 +163,10 @@ wayfinder-maps install-skill     # skills dirs that follow the lock are upgraded
 A Homebrew install is upgraded by Homebrew:
 
 ```sh
-brew upgrade wayfinder-maps
+brew update && brew upgrade wayfinder-maps
 ```
+
+`brew update` comes first because `brew upgrade` on its own [refreshes your taps only now and then](https://docs.brew.sh/Manpage#environment) (about once a day by default), so it can miss a fresh release.
 
 `self-update` is hidden from `--help` on a Homebrew install, and running it anyway refuses with exit 2 and that hint, without touching any file.
 Run `wayfinder-maps install-skill` afterwards to bring the skills along, see [Updating the skills](#updating-the-skills).
