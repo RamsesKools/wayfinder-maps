@@ -22,7 +22,7 @@ Click it again to expand the bar, and the choice is remembered.
 
 ## Top bar
 
-The Maps and Refresh buttons, the project name and the hint share a single bar that wraps onto extra rows instead of overlapping, and it gives way to the detail panel when that opens.
+The Maps button, the [Refresh button](pull.md#refresh-from-the-viewer) (when it is up there) and its status, the project name and the hint share a single bar that wraps onto extra rows instead of overlapping, and it gives way to the detail panel when that opens.
 
 ![The top bar at 360px wide: overlapping before, wrapped after](../images/topbar-narrow.png)
 

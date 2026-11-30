@@ -59,7 +59,7 @@ func TestNotice(t *testing.T) {
 		if got := strings.Contains(out.String(), "is outdated, v0.14.0 is available."); got != tt.want {
 			t.Errorf("%s: printed %q", tt.name, out.String())
 		}
-		if tt.want && !strings.Contains(out.String(), "Update: brew upgrade wayfinder-maps\nSilence: set \"updateCheck\": false in /cfg/settings.json\n") {
+		if tt.want && !strings.Contains(out.String(), "Update: brew update && brew upgrade wayfinder-maps\nSilence: set \"updateCheck\": false in /cfg/settings.json\n") {
 			t.Errorf("%s: notice lacks hint lines: %q", tt.name, out.String())
 		}
 		if hits.Load() != tt.hits {
@@ -101,7 +101,7 @@ func TestUpdateEndpoint(t *testing.T) {
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/update", nil))
 		return strings.TrimSpace(rec.Body.String())
 	}
-	want := `{"enabled":true,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew upgrade wayfinder-maps"}`
+	want := `{"enabled":true,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew update \u0026\u0026 brew upgrade wayfinder-maps"}`
 	for i := 0; i < 3; i++ {
 		if b := get(); b != want {
 			t.Fatalf("get %d = %s", i, b)
@@ -119,5 +119,59 @@ func TestUpdateEndpoint(t *testing.T) {
 	}
 	if hits.Load() != 1 {
 		t.Errorf("hits = %d after toggling, want 1", hits.Load())
+	}
+}
+
+func TestUpdateCheckNowEndpoint(t *testing.T) {
+	cfg := t.TempDir()
+	t.Setenv("HOME", cfg)
+	t.Setenv("XDG_CONFIG_HOME", cfg)
+	t.Setenv("AppData", cfg)
+
+	var hits atomic.Int32
+	c := testChecker(t, releaseServer(t, "v0.14.0", &hits))
+	old := updateChecker
+	updateChecker = func() *updatecheck.Checker { return c }
+	t.Cleanup(func() { updateChecker = old })
+	h := newServer("")
+
+	do := func(method string, header bool) (int, string) {
+		req := httptest.NewRequest(method, "/api/update/check", nil)
+		if header {
+			req.Header.Set("X-Wayfinder", "1")
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code, strings.TrimSpace(rec.Body.String())
+	}
+
+	if code, _ := do(http.MethodPost, false); code == http.StatusOK {
+		t.Error("a POST without X-Wayfinder was accepted")
+	}
+	if code, _ := do(http.MethodGet, true); code == http.StatusOK {
+		t.Error("a GET was accepted")
+	}
+	if hits.Load() != 0 {
+		t.Fatalf("hits = %d after refused requests", hits.Load())
+	}
+
+	want := `{"enabled":true,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew update \u0026\u0026 brew upgrade wayfinder-maps"}`
+	for i := int32(1); i <= 2; i++ {
+		if _, b := do(http.MethodPost, true); b != want || hits.Load() != i {
+			t.Fatalf("check %d = %s, hits %d, every click must ask the release server", i, b, hits.Load())
+		}
+	}
+
+	// Asking by hand works with the automatic check off.
+	s := loadSettings()
+	s.UpdateCheck = false
+	saveSettings(s)
+	if _, b := do(http.MethodPost, true); b != `{"enabled":false,"current":"0.13.0","latest":"v0.14.0","outdated":true,"hint":"brew update \u0026\u0026 brew upgrade wayfinder-maps"}` {
+		t.Errorf("opted out = %s", b)
+	}
+
+	c.ReleasesURL = releaseServer(t, "", &hits)
+	if code, b := do(http.MethodPost, true); code != http.StatusOK || !strings.Contains(b, `"error":"resolve latest release`) {
+		t.Errorf("failed lookup = %d %s", code, b)
 	}
 }

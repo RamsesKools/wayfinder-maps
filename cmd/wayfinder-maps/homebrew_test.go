@@ -33,7 +33,7 @@ func TestSelfUpdateRefusedOnHomebrew(t *testing.T) {
 		if code := selfUpdateFor(installmethod.Homebrew, args, &out, &errb); code != 2 {
 			t.Errorf("%v: code %d, want 2", args, code)
 		}
-		if !strings.Contains(errb.String(), "brew upgrade wayfinder-maps") || out.Len() != 0 {
+		if !strings.Contains(errb.String(), "brew update && brew upgrade wayfinder-maps") || out.Len() != 0 {
 			t.Errorf("%v: stderr %q, stdout %q", args, errb.String(), out.String())
 		}
 	}

@@ -63,13 +63,15 @@ func startUpdateNotice() (wait func()) {
 	return notifier{getenv: os.Getenv, tty: tty, settings: loadSettings(), checker: updateChecker(), out: os.Stderr, settingsFile: f}.start()
 }
 
-// updateInfo is the viewer's view of the check: only the current version while it is off.
+// updateInfo is the viewer's view of the check. Enabled is the automatic check: while it
+// is off, only a check asked for by hand reports more than the current version.
 type updateInfo struct {
 	Enabled  bool   `json:"enabled"`
 	Current  string `json:"current"`
 	Latest   string `json:"latest,omitempty"`
 	Outdated bool   `json:"outdated,omitempty"`
 	Hint     string `json:"hint,omitempty"`
+	Error    string `json:"error,omitempty"`
 }
 
 var updateMu sync.Mutex
@@ -87,5 +89,20 @@ func currentUpdateInfo() updateInfo {
 	if r, err := c.Check(context.Background()); err == nil {
 		info.Latest, info.Outdated, info.Hint = r.Latest, r.Outdated, r.Hint
 	}
+	return info
+}
+
+// checkUpdateNow asks the release server on request, even with the automatic check off.
+func checkUpdateNow(ctx context.Context) updateInfo {
+	c := updateChecker()
+	info := updateInfo{Enabled: loadSettings().UpdateCheck, Current: c.Current}
+	updateMu.Lock()
+	defer updateMu.Unlock()
+	r, err := c.Refresh(ctx)
+	if err != nil {
+		info.Error = err.Error()
+		return info
+	}
+	info.Latest, info.Outdated, info.Hint = r.Latest, r.Outdated, r.Hint
 	return info
 }

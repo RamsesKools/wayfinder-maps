@@ -65,7 +65,14 @@ It is saved when you leave the field or press Enter, and a name that is not a Gi
 Keeps an open [GitHub-backed map](pull.md) current: close a ticket or add a sub-issue on GitHub, and the stars move without a click.
 It is on by default.
 
-![The Auto-refresh from GitHub switch on](../images/autorefresh-setting.png)
+![The Auto-refresh from GitHub switch on, with the Refresh from GitHub button under it](../images/autorefresh-setting.png)
+
+On a GitHub-backed map the switch also decides where the [Refresh from GitHub](pull.md#refresh-from-the-viewer) button lives, and moves it without a reload.
+
+| Auto-refresh | Refresh button |
+| --- | --- |
+| On | In this popover, under the switch, with the `repo#map` and `gh` account |
+| Off | In the top bar, with the `gh` account |
 
 Once a minute the viewer asks GitHub one cheap question, "did this map change?", and pulls only when it did.
 
@@ -88,18 +95,24 @@ every 60s -> probe (1 request) -> unchanged: nothing happens
 
 ## Update check
 
-The switch turns the [outdated notice](update-notice.md) on or off, for the CLI and the viewer alike.
+The switch turns the automatic [outdated notice](update-notice.md) on or off, for the CLI and the viewer alike.
 Below it the menu shows the running version and the latest release, plus the update command when you are behind.
 
-![The settings menu on an outdated install, with the latest version and the update command](../images/update-outdated.png)
+The Check now button next to the switch asks for the latest release right away, whether the switch is on or off.
+On an outdated install it shows how to update, with the command that matches [how you installed](update-notice.md#in-the-terminal).
 
-![The same menu when up to date](../images/update-current.png)
+![The settings menu after Check now on an outdated install, with the latest version and the update command](../images/update-outdated.png)
 
-With the check off, the menu shows only the running version.
+![The same menu after Check now when up to date](../images/update-current.png)
+
+If the lookup fails, the menu says why, and a `dev` build says it has no release to compare with.
+
+With the check off, the menu shows only the running version until you click Check now.
 
 ![The Update check switch off](../images/update-off.png)
 
-The latest version comes from the server's cached lookup, so opening the menu, flipping the switch or reloading the page makes no new request to GitHub.
+Opening the menu, flipping the switch or reloading the page reads the server's [cached lookup](update-notice.md#how-it-checks), so none of them makes a new request to GitHub.
+Check now skips that cache, and what it finds is saved there for the CLI too.
 
 ## Overrides from the address
 

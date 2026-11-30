@@ -160,9 +160,20 @@ body.panelopen #topbar{right:calc(min(420px,86vw) + 16px)}
 #updinfo{padding:2px 10px 8px;color:#8b93a3;font-size:12px;line-height:1.4}
 #updinfo[hidden]{display:none}
 #updinfo.old #updver{color:#f0b35a}
+#updnote{margin-top:2px;color:#7fd6a0;overflow-wrap:anywhere}
+#updnote[hidden]{display:none}
+#updinfo.old #updnote{color:#f0b35a}
+#updinfo.failed #updnote{color:#ff8a8a}
 #updhint{margin-top:2px;color:#b7bdc9;user-select:all;overflow-wrap:anywhere}
 #updhint[hidden]{display:none}
 .swl{position:relative;display:flex;margin-left:auto;cursor:pointer}
+/* A small action in a settings row, riding right beside its switch. */
+.rowbtn{flex:none;min-width:80px;margin-left:auto;padding:0 9px;height:22px;font:inherit;font-size:11px;color:#b7bdc9;cursor:pointer;
+  background:#0b0e14;border:1px solid #3a4356;border-radius:999px}
+.rowbtn:hover{color:#e6e9ef;border-color:#8b93a3}
+.rowbtn:focus-visible{outline:2px solid #4f8cff;outline-offset:2px}
+.rowbtn[aria-disabled=true]{opacity:.5;cursor:default}
+.rowbtn+.swl{margin-left:0}
 .swl input{position:absolute;opacity:0;pointer-events:none}
 .sw{position:relative;flex:none;width:30px;height:17px;border-radius:999px;background:#2a303d;transition:background .15s}
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#b7bdc9;transition:transform .15s,background .15s}
@@ -177,7 +188,13 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
   background:rgba(14,18,26,.72);border:1px solid #262b36;border-radius:50%;color:#b7bdc9;backdrop-filter:blur(8px)}
 #zoombtns button:hover{color:#e6e9ef;border-color:#3a4356}
 #backbtn:hover,#pullbtn:hover{color:#e6e9ef;border-color:#3a4356}
-#pullbtn[hidden]{display:none}
+#pullctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+#pullctl[hidden]{display:none}
+/* In the popover there is room to spell out repo#map under the button; the top bar leaves it to the tooltips. */
+#pullsrc{display:none;min-width:0;overflow-wrap:anywhere;font-size:12px;color:#8a92a3}
+#pullslot #pullctl{gap:4px 6px;padding:2px 10px 8px}
+#pullslot #pullbtn{flex:1 0 100%;justify-content:center}
+#pullslot #pullsrc{display:block}
 #pullbtn:disabled{opacity:.5;cursor:default}
 #pullacct,#pullstat{font-size:12px;color:#8a92a3;white-space:nowrap}
 #pullacct[hidden],#pullstat[hidden]{display:none}
