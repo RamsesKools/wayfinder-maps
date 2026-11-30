@@ -33,6 +33,23 @@ To add a setting to the gear popover:
 - Link upstream issues without closing keywords (`Refs rengwu/wayfinder-maps#N`) so merging in the fork does not close them.
 - Add visual proof to every PR that touches the viewer: screenshots of the change working, embedded in the PR body.
 
+### Stacked PRs
+
+A PR that builds on another open PR must be part of a [GitHub stack](https://docs.github.com/en/pull-requests/get-started/about-stacked-prs).
+Only setting its base branch is not enough: after the lower PR is squash-merged, the upper one can end up in conflict.
+
+- Base the branch on the lower one, open the PR as usual, then link the two before either merges, bottom first:
+
+  ```sh
+  GH_REPO=RamsesKools/wayfinder-maps gh stack link <bottom-pr> <top-pr>
+  ```
+
+- Always set `GH_REPO`: without it `gh stack` picks the `upstream` remote over `origin`.
+- Pass PR numbers, not branch names: for branches, `gh stack` pushes and opens PRs itself.
+- To add a PR to an existing stack, pass the stack number first: `gh stack link <stack> <pr>`.
+- It needs the `github/gh-stack` extension: if it is missing, ask the user to install it.
+- [Merging the bottom PR](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests) makes GitHub rebase the ones above it, so update your local branch before committing again: `git fetch origin`, then `git reset --keep origin/<branch>` if it had nothing unpushed.
+
 ## Docs
 
 The docs site is MkDocs Material (`mkdocs.yml`, pages in `docs/`, images in `docs/images/`), deployed to GitHub Pages by the `release` workflow.
