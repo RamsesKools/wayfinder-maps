@@ -182,6 +182,7 @@ wayfinder-maps self-update --force            # reinstall the same version
 
 ![self-update --check, update, pin and refusal](images/self-update.png)
 
+- The viewer's settings menu has an [Update button](features/settings.md#update-from-the-viewer) that does the same.
 - It downloads the release archive and `checksums.txt`, verifies the sha256, then renames each file over the old one. A running `serve` or `app` keeps its old binary until restarted.
 - It reads and rewrites `.install.json` next to the binary (same fields as `install.sh` writes), and refuses (exit 2, with the reason) for a `dev` build, a `go install` build, or any binary without that receipt.
 - Windows is not supported yet.

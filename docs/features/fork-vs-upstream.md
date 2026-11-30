@@ -27,7 +27,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash, in a second column on wide screens |
 | [`install-skill`](install-skill.md) | Skills embedded in the binary, installed per harness |
 | [Homebrew](../install.md#homebrew) | `brew install` and `brew upgrade` from a tap, with the binary aware of it |
-| [`self-update`](self-update.md) | The binary upgrades itself, except under Homebrew, which hides and refuses it |
+| [`self-update`](self-update.md) | The binary upgrades itself, except under Homebrew, which hides and refuses it. The viewer has an [Update button](settings.md#update-from-the-viewer) for it |
 | [Outdated notice](update-notice.md) | A short stderr notice with the right update command when a newer release exists, and the latest version in the settings menu, where [Check now](settings.md#update-check) asks on the spot; cached for a day and easy to silence |
 | [Logo](logo.md) | A small constellation as the favicon, the splash logo and the mark on the map |
 | [Compass logo](compass-logo.md) | A compass in the docs header that turns the logo and the favicon to any of 8 directions or a radial one, remembered across pages and visits |

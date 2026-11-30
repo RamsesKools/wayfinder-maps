@@ -47,7 +47,7 @@ test("the refresh control can move to the popover, and the pull status stays in 
 test("the check-now button sits in the update check row, with room for its answer below", () => {
   const row = html.slice(html.indexOf('for="updatecheck"'), html.indexOf('id="updinfo"'));
   assert.match(row, /<button id="updnow"[^>]*type="button"[^>]*>Check now<\/button><label class="swl"><input id="updatecheck"/);
-  assert.match(html, /<div id="updver"><\/div><div id="updnote" role="status" hidden><\/div><div id="updhint" hidden><\/div>/);
+  assert.match(html, /<div id="updver"><\/div><div id="updnote" role="status" hidden><\/div><div id="updrestart" role="status" hidden><\/div><button id="updinstall"[^>]*type="button"[^>]*hidden><\/button><div id="updhint" hidden><\/div>/);
 });
 
 test("the zoom setting and its buttons work without a server", () => {

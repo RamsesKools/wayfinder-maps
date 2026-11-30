@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -167,6 +168,18 @@ func newServer(initial string) http.Handler {
 		}
 		writeJSON(w, checkUpdateNow(r.Context()))
 	})
+	// Replaces the installed binary, so a DNS-rebound page must not get through either. It takes no
+	// version: only the latest release. Closing the tab does not cancel a started install.
+	mux.HandleFunc("/api/update/install", func(w http.ResponseWriter, r *http.Request) {
+		if !localHost(r.Host) {
+			http.Error(w, "only requests addressed to localhost may install", http.StatusForbidden)
+			return
+		}
+		if !needsHeader(w, r, http.MethodPost) {
+			return
+		}
+		writeJSON(w, installUpdate(context.WithoutCancel(r.Context())))
+	})
 
 	// Maps in a chosen project; opening one records it in recents.
 	mux.HandleFunc("/api/maps", func(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +243,16 @@ func newServer(initial string) http.Handler {
 	})
 
 	return mux
+}
+
+// localHost reports whether a Host header names this machine. A page that rebinds its own
+// DNS name to 127.0.0.1 passes the same-origin checks but still sends that name.
+func localHost(hostport string) bool {
+	host, _, err := net.SplitHostPort(hostport)
+	if err != nil {
+		host = strings.Trim(hostport, "[]")
+	}
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
 // effortVersion is the newest mtime across map.md and tickets/*.md, plus the

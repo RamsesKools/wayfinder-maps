@@ -99,9 +99,9 @@ The switch turns the automatic [outdated notice](update-notice.md) on or off, fo
 Below it the menu shows the running version and the latest release, plus the update command when you are behind.
 
 The Check now button next to the switch asks for the latest release right away, whether the switch is on or off.
-On an outdated install it shows how to update, with the command that matches [how you installed](update-notice.md#in-the-terminal).
+On an outdated install it offers an [Update button](#update-from-the-viewer), or else shows the command that matches [how you installed](update-notice.md#in-the-terminal).
 
-![The settings menu after Check now on an outdated install, with the latest version and the update command](../images/update-outdated.png)
+![The settings menu after Check now on an outdated Homebrew install, with the latest version and the brew command](../images/update-outdated.png)
 
 ![The same menu after Check now when up to date](../images/update-current.png)
 
@@ -113,6 +113,30 @@ With the check off, the menu shows only the running version until you click Chec
 
 Opening the menu, flipping the switch or reloading the page reads the server's [cached lookup](update-notice.md#how-it-checks), so none of them makes a new request to GitHub.
 Check now skips that cache, and what it finds is saved there for the CLI too.
+
+### Update from the viewer
+
+On an [`install.sh` install](../install.md#install-script) (macOS and Linux), an Update button takes the place of the command.
+
+![The settings menu on an outdated install.sh install, with an Update to v0.29.0 button](../images/update-button.png)
+
+It runs the same update as [`self-update`](self-update.md), sha256 check included.
+When it is done, restart wayfinder-maps: stop `serve` and start it again, or close and reopen the `app` window.
+Until then the old version keeps running, and the menu says a restart is due, after Check now and reloads too, with the switch on or off.
+It says so after a `self-update` from a terminal as well.
+
+![The settings menu after updating: v0.29.0 is installed, restart wayfinder-maps to use it](../images/update-restart.png)
+
+```
+Check now -> Update to vX -> Updating... -> installed, restart wayfinder-maps
+                                        -> failed: the reason, a retry button and the command
+```
+
+- It only ever installs the latest release, and never downgrades.
+- A failed update leaves your install as it was.
+- Run `wayfinder-maps install-skill` after restarting to [bring the skills along](../install.md#updating-the-skills).
+- Homebrew, `go install` and manual installs get the command or link instead, and a `dev` build has nothing to update.
+- The server takes this request only when it is addressed to `localhost`, so a website that points its own domain at your machine cannot trigger it.
 
 ## Overrides from the address
 
