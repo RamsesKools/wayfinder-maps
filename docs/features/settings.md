@@ -69,6 +69,14 @@ The start and the goal always stay lit, so the journey still reads.
 The choice is saved like the other toggles, and an exported site keeps it in the browser.
 See [focus mode](focus-mode.md) for the chain itself.
 
+## Focus on Category
+
+Clicking a status chip or legend item in the bottom bar lights the tickets in that category.
+This switch turns that on or off, and it is on by default.
+Off makes nothing in the bar clickable and clears any category that is lit.
+The choice is saved like the other toggles, and an exported site keeps it in the browser.
+See [focus on category](focus-on-category.md) for what each element lights.
+
 ## gh account
 
 The default `gh` account for [`pull`](pull.md) and [Open from GitHub](open-from-github.md).

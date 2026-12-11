@@ -47,7 +47,7 @@ function ov(override, saved) { return override === null ? saved : override; }
 
 function bootStatic() {
   var prefs = loadPrefs(localStore());
-  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; setCompass(S.dir); applyZoomMode(); syncSettings();
+  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; setCompass(S.dir); applyZoomMode(); syncSettings();
   loadStaticMap().catch(function(e) { console.error("wayfinder-maps: could not load graph.json", e); });
 }
 
@@ -57,7 +57,7 @@ function bootServer() {
   // The saved settings have to be known before the first layout runs.
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); setCompass(S.dir);
-    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; applyZoomMode(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
+    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; applyZoomMode(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     if (init.effort) loadMap(init.effort);
     else if (init.project) openProject(init.project);

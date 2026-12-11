@@ -17,6 +17,7 @@ function sortNodes(g) { return (g.nodes || []).slice().sort(function(a, b) { ret
 // applyGraph loads a graph cold: fresh node objects (no px) so layout runs from
 // scratch, then fit the camera. Used when a map is first opened or switched to.
 function applyGraph(g) {
+  S.category = null;
   S.graph = g; S.nodes = sortNodes(g); S.edges = g.edges || []; S.byNum = {}; S.nodes.forEach(function(n) { S.byNum[n.num] = n; });
   layoutFresh(); buildHud();
 }

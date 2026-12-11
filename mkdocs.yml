@@ -84,6 +84,7 @@ nav:
       - AFK or HITL frontier: features/afk-hitl.md
       - Start and goal: features/start-and-goal.md
       - Focus mode: features/focus-mode.md
+      - Focus on category: features/focus-on-category.md
       - Compass: features/compass.md
       - How tickets are placed: features/ticket-placement.md
       - Settings menu: features/settings.md

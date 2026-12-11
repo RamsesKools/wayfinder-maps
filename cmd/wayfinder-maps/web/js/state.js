@@ -37,6 +37,10 @@ export const S = {
   // Focus on the selected ticket: off, full, direct, up or down (see focus.js).
   focus: "full",
 
+  // Focus on Category: the setting, and the category lit from the status bar (see category.js).
+  categoryFocus: true,
+  category: null,
+
   // Update check: the opt-out switch (the stored setting).
   updateCheck: true,
 

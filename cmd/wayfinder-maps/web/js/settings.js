@@ -3,6 +3,7 @@ import {S} from "./state.js";
 import {menu} from "./menu.js";
 import {savePrefs, localStore} from "./static.js";
 import {describeUpdate} from "./update.js";
+import {buildHud} from "./hud.js";
 
 function save(patch) {
   if (S.static) { savePrefs(localStore(), patch); return Promise.resolve({ok: true}); }
@@ -36,6 +37,8 @@ export function mountSettings() {
   zoom.onchange = function() { S.zoomPref = zoom.checked; save({zoomButtons: S.zoomPref}); applyZoomMode(); };
   var focusSel = document.getElementById("focusmode");
   focusSel.onchange = function() { S.focus = focusSel.value; save({focus: S.focus}); };
+  var focusCat = document.getElementById("focuscat");
+  focusCat.onchange = function() { S.categoryFocus = focusCat.checked; save({focusCategory: S.categoryFocus}); if (S.graph) buildHud(); };
   var auto = document.getElementById("autorefresh");
   auto.onchange = function() { S.autoRefresh = auto.checked; save({autoRefresh: S.autoRefresh}); placeRefresh(); };
   var upd = document.getElementById("updatecheck");
@@ -53,7 +56,7 @@ export function mountSettings() {
     });
   };
   return function() {
-    zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus;
+    zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
     freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; placeRefresh(); acct.value = S.ghAccount; showUpdate();
   };
 }

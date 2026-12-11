@@ -39,5 +39,7 @@ The [Focus on Select setting](settings.md#focus-on-select) in the gear popover p
 ![Direct links: only the ticket's immediate blockers and dependents stay lit](../images/focus-mode-direct.png)
 
 The start and the goal always stay lit, and only the fog dims with the rest.
+
+The status bar can light a whole category instead of a chain, see [focus on category](focus-on-category.md).
 The dimming fades in and out over about half a second.
 Focus works in the server viewer and in [exported sites](export.md).
