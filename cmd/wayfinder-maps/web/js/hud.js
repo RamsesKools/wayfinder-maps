@@ -43,7 +43,7 @@ export function buildHud() {
   span.style.width = (c.total ? Math.round(c.resolved * 100 / c.total) : 0) + "%"; bar.appendChild(span); hud.appendChild(bar);
   var lg = el("div", "legend");
   [["frontier", "frontier"], ["claimed", "claimed"], ["blocked", "blocked"], ["resolved", "resolved"]].forEach(function(p) {
-    var b = catEl("b", "", {status: p[0]}); var d = el("span", "dot"); d.style.background = COL[p[0]].core; b.appendChild(d); b.appendChild(document.createTextNode(p[1])); lg.appendChild(b);
+    var b = catEl("", {status: p[0]}); var d = el("span", "dot"); d.style.background = COL[p[0]].core; b.appendChild(d); b.appendChild(document.createTextNode(p[1])); lg.appendChild(b);
   });
   if (impl) legendGlyph(lg, GLYPH.station, STATION, "implement", {kind: "implement"});
   hud.appendChild(lg);
@@ -72,11 +72,12 @@ function markCategory() {
   });
 }
 
-// catEl is the element plain when it cannot light anything, else a button that toggles its category.
-function catEl(tag, cls, cat) {
-  if (!cat || !S.categoryFocus || !countCategory(S.nodes, cat)) return el(tag, cls);
+// catEl is always a button, so the bar keeps its geometry: disabled when it cannot light anything.
+function catEl(cls, cat) {
   var b = el("button", (cls ? cls + " " : "") + "catbtn");
-  b.type = "button"; b.dataset.cat = catKey(cat);
+  b.type = "button";
+  if (!cat || !S.categoryFocus || !countCategory(S.nodes, cat)) { b.disabled = true; return b; }
+  b.dataset.cat = catKey(cat);
   b.onclick = function() { toggleCategory(cat); };
   return b;
 }
@@ -103,14 +104,14 @@ function foldButton(hud) {
 }
 
 function chip(parent, cls, txt, glyph, color, cat) {
-  var s = catEl("span", "c " + cls, cat);
+  var s = catEl("c " + cls, cat);
   if (glyph) s.appendChild(glyphSvg(glyph, color));
   s.appendChild(document.createTextNode(txt));
   parent.appendChild(s);
 }
 
 function legendGlyph(lg, path, color, txt, cat) {
-  var b = catEl("b", "", cat); b.appendChild(glyphSvg(path, color)); b.appendChild(document.createTextNode(txt)); lg.appendChild(b);
+  var b = catEl("", cat); b.appendChild(glyphSvg(path, color)); b.appendChild(document.createTextNode(txt)); lg.appendChild(b);
 }
 
 function frontierChips(parent, f) {
