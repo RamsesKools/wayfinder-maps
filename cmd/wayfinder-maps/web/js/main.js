@@ -37,6 +37,10 @@ mountGithub(function(path, refresh) { S.lastProject = null; loadMap(path); if (r
 var hudEl = document.getElementById("hud");
 new ResizeObserver(function() { document.documentElement.style.setProperty("--hudh", hudEl.offsetHeight + "px"); }).observe(hudEl);
 
+// The detail panel starts under the top bar, whose height changes as it wraps.
+var topbarEl = document.getElementById("topbar");
+new ResizeObserver(function() { document.documentElement.style.setProperty("--topbarb", topbarEl.getBoundingClientRect().bottom + "px"); }).observe(topbarEl);
+
 var setCompass = mountCompass(document.getElementById("compass"), function(d) { setDirection(d); setCompass(S.dir); });
 setCompass(S.dir);
 var syncSettings = mountSettings();
