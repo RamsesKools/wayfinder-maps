@@ -133,11 +133,19 @@ a.c.pr:hover{background:rgba(95,209,192,.12);border-color:#5fd1c0}
 #panel a.c.ghlink svg{width:12px;height:12px;fill:currentColor}
 #panel .clist{margin-top:18px;border-top:1px solid #262b36;padding-top:12px}
 #panel .ctitle{font-size:12px;color:#9aa2b1;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
-#panel .comment{border-bottom:1px solid #20242e;padding:10px 0}
+#panel .comment{border-bottom:1px solid #20242e;padding:0 0 10px}
 #panel .comment:last-child{border-bottom:none}
-#panel .chead{display:flex;align-items:center;gap:8px;font-size:12px;color:#8b93a3}
+/* Sticky respects the list's 14px padding-top, so lift the header into it. */
+#panel .chead{position:sticky;top:-14px;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:#8b93a3;background:#0c0f15;padding:10px 0 6px}
+#panel .ctoggle{margin-left:auto;background:none;border:0;padding:2px;margin-right:-2px;color:#8b93a3;cursor:pointer;display:inline-flex}
+#panel .ctoggle:hover{color:#e6e9ef}
+#panel .ctoggle svg{width:14px;height:14px;transition:transform .15s}
+#panel .comment.collapsed .ctoggle svg{transform:rotate(-90deg)}
+#panel .comment.collapsed .cbody{display:none}
+#panel .cpreview{display:none;flex-basis:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:#9aa2b1;margin-top:-2px}
+#panel .comment.collapsed .cpreview{display:block}
 #panel .cauthor{color:#e6e9ef;font-weight:600}
-#panel .comment a.cgh{margin-left:auto;display:inline-flex;color:#8b93a3}
+#panel .comment a.cgh{display:inline-flex;color:#8b93a3}
 #panel .comment a.cgh:hover{color:#e6e9ef}
 #panel .comment a.cgh svg{width:14px;height:14px;fill:currentColor}
 #panel .cbody{font-size:13px}
