@@ -1,11 +1,14 @@
 // The bottom HUD bar: map title, status count chips, progress bar and legend.
+// Chips and legend items light their category on click (see category.js).
 import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
 import {COL, GLYPH, AFKCOL, HITLCOL, STATION} from "./theme.js";
+import {catKey, countCategory} from "./category.js";
 
 const SHORT_TITLE = 24;
 
 export function buildHud() {
+  if (S.category && (!S.categoryFocus || !countCategory(S.nodes, S.category))) S.category = null;
   var hud = document.getElementById("hud"); hud.innerHTML = "";
   var title = el("div", "htitle");
   var h1 = el("h1"), name = S.graph.name;
@@ -29,22 +32,54 @@ export function buildHud() {
     kinds.appendChild(kindRow("implement", STATION, GLYPH.station, c.implement, "implement"));
     counts.appendChild(kinds);
   } else {
-    chip(counts, "resolved", c.resolved + " resolved");
+    chip(counts, "resolved", c.resolved + " resolved", null, null, {status: "resolved"});
     frontierChips(counts, f);
-    if (c.claimed) chip(counts, "claimed", c.claimed + " claimed");
-    chip(counts, "blocked", blockedCount() + " blocked");
-    if (c.outOfScope) chip(counts, "oos", c.outOfScope + " out of scope");
+    if (c.claimed) chip(counts, "claimed", c.claimed + " claimed", null, null, {status: "claimed"});
+    chip(counts, "blocked", blockedCount() + " blocked", null, null, {status: "blocked"});
+    if (c.outOfScope) chip(counts, "oos", c.outOfScope + " out of scope", null, null, {status: "out_of_scope"});
   }
   hud.appendChild(counts);
   var bar = el("div", "bar"); var span = document.createElement("span");
   span.style.width = (c.total ? Math.round(c.resolved * 100 / c.total) : 0) + "%"; bar.appendChild(span); hud.appendChild(bar);
   var lg = el("div", "legend");
   [["frontier", "frontier"], ["claimed", "claimed"], ["blocked", "blocked"], ["resolved", "resolved"]].forEach(function(p) {
-    var b = el("b"); var d = el("span", "dot"); d.style.background = COL[p[0]].core; b.appendChild(d); b.appendChild(document.createTextNode(p[1])); lg.appendChild(b);
+    var b = catEl("", {status: p[0]}); var d = el("span", "dot"); d.style.background = COL[p[0]].core; b.appendChild(d); b.appendChild(document.createTextNode(p[1])); lg.appendChild(b);
   });
-  if (impl) legendGlyph(lg, GLYPH.station, STATION, "implement");
+  if (impl) legendGlyph(lg, GLYPH.station, STATION, "implement", {kind: "implement"});
   hud.appendChild(lg);
   hud.appendChild(foldButton(hud));
+  markCategory();
+}
+
+// toggleCategory lights cat, or clears the light when cat is already the lit one.
+export function toggleCategory(cat) {
+  S.category = S.category && catKey(S.category) === catKey(cat) ? null : cat;
+  markCategory();
+}
+
+export function clearCategory() {
+  if (!S.category) return;
+  S.category = null;
+  markCategory();
+}
+
+function markCategory() {
+  var key = S.category ? catKey(S.category) : null;
+  document.querySelectorAll("#hud [data-cat]").forEach(function(b) {
+    var on = b.dataset.cat === key;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+// catEl is always a button, so the bar keeps its geometry: disabled when it cannot light anything.
+function catEl(cls, cat) {
+  var b = el("button", (cls ? cls + " " : "") + "catbtn");
+  b.type = "button";
+  if (!cat || !S.categoryFocus || !countCategory(S.nodes, cat)) { b.disabled = true; return b; }
+  b.dataset.cat = catKey(cat);
+  b.onclick = function() { toggleCategory(cat); };
+  return b;
 }
 
 function foldButton(hud) {
@@ -68,21 +103,21 @@ function foldButton(hud) {
   return b;
 }
 
-function chip(parent, cls, txt, glyph, color) {
-  var s = el("span", "c " + cls);
+function chip(parent, cls, txt, glyph, color, cat) {
+  var s = catEl("c " + cls, cat);
   if (glyph) s.appendChild(glyphSvg(glyph, color));
   s.appendChild(document.createTextNode(txt));
   parent.appendChild(s);
 }
 
-function legendGlyph(lg, path, color, txt) {
-  var b = el("b"); b.appendChild(glyphSvg(path, color)); b.appendChild(document.createTextNode(txt)); lg.appendChild(b);
+function legendGlyph(lg, path, color, txt, cat) {
+  var b = catEl("", cat); b.appendChild(glyphSvg(path, color)); b.appendChild(document.createTextNode(txt)); lg.appendChild(b);
 }
 
 function frontierChips(parent, f) {
   if (!f.total) { chip(parent, "frontier", "0 frontier"); return; }
-  if (f.afk) chip(parent, "frontier", f.afk + (f.afk === 1 ? " agent can take" : " agents can take"), GLYPH.afk, AFKCOL);
-  if (f.hitl) chip(parent, "frontier", f.hitl + " needs you", GLYPH.hitl, HITLCOL);
+  if (f.afk) chip(parent, "frontier", f.afk + (f.afk === 1 ? " agent can take" : " agents can take"), GLYPH.afk, AFKCOL, {status: "frontier", afk: true});
+  if (f.hitl) chip(parent, "frontier", f.hitl + " needs you", GLYPH.hitl, HITLCOL, {status: "frontier", afk: false});
 }
 
 function kindRow(label, color, glyph, k, kind) {
@@ -91,10 +126,10 @@ function kindRow(label, color, glyph, k, kind) {
   else { var d = el("span", "dot"); d.style.background = color; lab.appendChild(d); }
   lab.appendChild(document.createTextNode(label));
   row.appendChild(lab);
-  chip(row, "resolved", k.resolved + "/" + k.total + " resolved");
-  if (k.claimed) chip(row, "claimed", k.claimed + " claimed");
-  chip(row, "blocked", blockedCount(kind) + " blocked");
-  if (k.outOfScope) chip(row, "oos", k.outOfScope + " out of scope");
+  chip(row, "resolved", k.resolved + "/" + k.total + " resolved", null, null, {kind: kind, status: "resolved"});
+  if (k.claimed) chip(row, "claimed", k.claimed + " claimed", null, null, {kind: kind, status: "claimed"});
+  chip(row, "blocked", blockedCount(kind) + " blocked", null, null, {kind: kind, status: "blocked"});
+  if (k.outOfScope) chip(row, "oos", k.outOfScope + " out of scope", null, null, {kind: kind, status: "out_of_scope"});
   return row;
 }
 

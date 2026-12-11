@@ -22,22 +22,25 @@ type settings struct {
 	AutoRefresh bool `json:"autoRefresh"`
 	// Focus lights the dependency chain of the selected ticket: off, full, direct, up or down.
 	Focus string `json:"focus"`
+	// FocusCategory lights the tickets of a category clicked in the status bar.
+	FocusCategory bool `json:"focusCategory"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
 type settingsPatch struct {
-	Direction   *string `json:"direction"`
-	FreezeNodes *bool   `json:"freezeNodes"`
-	UpdateCheck *bool   `json:"updateCheck"`
-	GHAccount   *string `json:"ghAccount"`
-	ZoomButtons *bool   `json:"zoomButtons"`
-	AutoRefresh *bool   `json:"autoRefresh"`
-	Focus       *string `json:"focus"`
+	Direction     *string `json:"direction"`
+	FreezeNodes   *bool   `json:"freezeNodes"`
+	UpdateCheck   *bool   `json:"updateCheck"`
+	GHAccount     *string `json:"ghAccount"`
+	ZoomButtons   *bool   `json:"zoomButtons"`
+	AutoRefresh   *bool   `json:"autoRefresh"`
+	Focus         *string `json:"focus"`
+	FocusCategory *bool   `json:"focusCategory"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -63,6 +66,9 @@ func (p settingsPatch) apply(s *settings) bool {
 			return false
 		}
 		s.Focus = *p.Focus
+	}
+	if p.FocusCategory != nil {
+		s.FocusCategory = *p.FocusCategory
 	}
 	if p.GHAccount != nil {
 		a := strings.TrimSpace(*p.GHAccount)
@@ -112,7 +118,7 @@ func settingsFile() (string, error) {
 // loadSettings reads the file, falling back to defaults for a missing,
 // unreadable or invalid one.
 func loadSettings() settings {
-	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus}
+	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true}
 	f, err := settingsFile()
 	if err != nil {
 		return s
@@ -128,6 +134,7 @@ func loadSettings() settings {
 		s.UpdateCheck = got.UpdateCheck
 		s.ZoomButtons = got.ZoomButtons
 		s.AutoRefresh = got.AutoRefresh
+		s.FocusCategory = got.FocusCategory
 		if validFocus(got.Focus) {
 			s.Focus = got.Focus
 		}

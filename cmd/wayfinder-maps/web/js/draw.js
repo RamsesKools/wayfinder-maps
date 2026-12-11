@@ -7,6 +7,7 @@ import {LABELCOL, STATION, AFKCOL, HITLCOL, GLYPH, col} from "./theme.js";
 import {drawFog, drawFogLabels} from "./fog.js";
 import {drawEndpoints, drawEndpointLabels} from "./endpoints.js";
 import {chain} from "./focus.js";
+import {catKey, litCategory} from "./category.js";
 
 var EASE = 0.28;    // cam eases toward goal each frame
 var POSEASE = 0.12; // node position tweening after a live update
@@ -14,12 +15,20 @@ var FOCUS_DIM = 0.15, FOCUS_RATE = 6; // off-chain opacity; focus fade rate per 
 var T0 = (window.performance && performance.now ? performance.now() : Date.now());
 var focusEdges = null, focusNum = null, focusMode = null, focusSet = null, fogDim = 1;
 
-// focusOf returns the lit part of the graph for the selected ticket, or null when nothing dims.
+// focusOf returns the lit part of the graph for the lit category, else the selected ticket; null when nothing dims.
 function focusOf() {
+  if (S.category) return categoryOf();
   var n = S.selected;
   if (!n || !S.byNum[n.num] || S.focus === "off") return null;
   if (focusEdges !== S.edges || focusNum !== n.num || focusMode !== S.focus) { focusEdges = S.edges; focusNum = n.num; focusMode = S.focus; focusSet = chain(S.edges, n.num, S.focus); }
   return focusSet;
+}
+
+var catCache = {nodes: null, edges: null, key: null, set: null};
+function categoryOf() {
+  var key = catKey(S.category);
+  if (catCache.nodes !== S.nodes || catCache.edges !== S.edges || catCache.key !== key) catCache = {nodes: S.nodes, edges: S.edges, key: key, set: litCategory(S.nodes, S.edges, S.category)};
+  return catCache.set;
 }
 
 // easeFocus moves each node, edge and the fog/endpoints toward their focus opacity.
