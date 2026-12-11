@@ -35,6 +35,9 @@ func Load(dir string) (*Effort, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", ent.Name(), err)
 		}
+		if t.Comments, err = loadComments(dir, t.Num); err != nil {
+			return nil, err
+		}
 		e.Tickets = append(e.Tickets, t)
 	}
 	sort.Slice(e.Tickets, func(i, j int) bool { return e.Tickets[i].Num < e.Tickets[j].Num })

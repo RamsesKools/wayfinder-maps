@@ -13,19 +13,4 @@ See also #12.
 
 ## Answer
 
-### Outcome
-
-Invoices are immutable.
-
-#### Why
-
-Audit. See https://github.com/acme/widgets/issues/12.
-
-##### Deep
-
-###### Six stays
-
-
----
-
-Follow-up: confirmed with finance.
+Comments: [comments/11.json](../comments/11.json).

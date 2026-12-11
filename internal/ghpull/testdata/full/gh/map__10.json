@@ -35,18 +35,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": [
-                  {
-                    "body": "## Outcome\n\nInvoices are immutable.\n\n### Why\n\nAudit. See https://github.com/acme/widgets/issues/12.\n\n#### Deep\n\n###### Six stays\n"
-                  },
-                  {
-                    "body": "Follow-up: confirmed with finance.\n\n"
-                  }
-                ]
+                "totalCount": 2
               },
               "blockedBy": {
                 "pageInfo": {
@@ -91,11 +80,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -140,15 +125,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": [
-                  {
-                    "body": "Dropped, credit notes are out of scope."
-                  }
-                ]
+                "totalCount": 1
               },
               "blockedBy": {
                 "pageInfo": {
@@ -192,11 +169,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -244,11 +217,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -305,11 +274,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -351,11 +316,7 @@
                 "nodes": []
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -396,11 +357,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -420,7 +377,7 @@
             {
               "id": "I_19",
               "number": 19,
-              "title": "\u00c9pique: a rather long ticket title that goes past the fifty character slug limit & more!",
+              "title": "Épique: a rather long ticket title that goes past the fifty character slug limit & more!",
               "body": "",
               "state": "OPEN",
               "stateReason": null,
@@ -441,11 +398,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -486,15 +439,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": [
-                  {
-                    "body": "Done, see PR."
-                  }
-                ]
+                "totalCount": 1
               },
               "blockedBy": {
                 "pageInfo": {

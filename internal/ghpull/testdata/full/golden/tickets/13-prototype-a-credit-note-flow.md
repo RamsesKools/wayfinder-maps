@@ -10,4 +10,4 @@ Try it.
 
 ## Ruled out
 
-Dropped, credit notes are out of scope.
+Comments: [comments/13.json](../comments/13.json).

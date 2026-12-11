@@ -4,6 +4,9 @@ import {S} from "./state.js";
 import {el, pad2, glyphSvg} from "./util.js";
 import {GLYPH, AFKCOL, HITLCOL} from "./theme.js";
 import {mdToHtml} from "./markdown.js";
+import {commentCountLabel, commentDate} from "./comments.js";
+
+const GH_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 
 // edgeRow builds one "blocked by" / "blocks" line: a plain label, then one
 // pill per ticket number, coloured by that ticket's status, titled with its
@@ -23,6 +26,50 @@ function edgeRow(label, nums) {
     row.appendChild(a);
   });
   return row;
+}
+
+function issueChip(url) {
+  var a = el("a", "c ghlink");
+  a.innerHTML = GH_MARK + "<span>View on GitHub</span>";
+  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.title = url;
+  return a;
+}
+
+function commentChip(n) {
+  var clickable = (n.comments || []).length > 0;
+  var c = el("span", "c ccount" + (clickable ? " tl" : ""), commentCountLabel(n.commentCount));
+  if (clickable) c.onclick = scrollToComments;
+  return c;
+}
+
+// commentsList is the read-only list under the body: author, date, a link to
+// the comment on GitHub, and the body rendered as markdown.
+function commentsList(comments) {
+  var sec = el("section", "clist");
+  sec.appendChild(el("div", "ctitle", commentCountLabel(comments.length)));
+  comments.forEach(function(c) {
+    var item = el("div", "comment"), head = el("div", "chead");
+    head.appendChild(el("span", "cauthor", c.author));
+    head.appendChild(el("span", "cdate", commentDate(c.createdAt)));
+    var gh = el("a", "cgh");
+    gh.innerHTML = GH_MARK;
+    gh.href = c.url; gh.target = "_blank"; gh.rel = "noopener";
+    gh.title = "View comment on GitHub";
+    gh.setAttribute("aria-label", "View comment on GitHub");
+    head.appendChild(gh);
+    item.appendChild(head);
+    var body = el("div", "cbody");
+    body.innerHTML = mdToHtml(c.body);
+    item.appendChild(body);
+    sec.appendChild(item);
+  });
+  return sec;
+}
+
+function scrollToComments() {
+  var md = document.querySelector("#panel .md"), sec = md.querySelector(".clist");
+  if (!sec) return;
+  md.scrollTo({top: sec.getBoundingClientRect().top - md.getBoundingClientRect().top + md.scrollTop, behavior: "smooth"});
 }
 
 function prChip(url) {
@@ -45,12 +92,16 @@ export function fillPanel(n) {
     meta.appendChild(who);
   }
   if (n.pr) meta.appendChild(prChip(n.pr));
+  if (n.issueUrl) meta.appendChild(issueChip(n.issueUrl));
+  if (n.commentCount) meta.appendChild(commentChip(n));
   if (n.undermined) meta.appendChild(el("span", "c undermined", "undermined"));
   if ((n.blockers || []).length) meta.appendChild(edgeRow("blocked by", n.blockers));
   var blocks = S.nodes.filter(function(o) { return (o.blockers || []).indexOf(n.num) >= 0; })
                       .map(function(o) { return o.num; });
   if (blocks.length) meta.appendChild(edgeRow("blocks", blocks));
-  p.querySelector(".md").innerHTML = mdToHtml(n.body);
+  var md = p.querySelector(".md");
+  md.innerHTML = mdToHtml(n.body);
+  if ((n.comments || []).length) md.appendChild(commentsList(n.comments));
 }
 
 var panel = document.getElementById("panel"), pfold = document.getElementById("pfold");

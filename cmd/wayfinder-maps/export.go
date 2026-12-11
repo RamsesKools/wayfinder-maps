@@ -12,7 +12,7 @@ import (
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
-const exportUsage = "usage: wayfinder-maps export <map-dir> <out-dir>"
+const exportUsage = "usage: wayfinder-maps export [--no-comments] <map-dir> <out-dir>"
 
 // staticFlag is injected into the exported index.html; the viewer reads it to
 // load graph.json instead of talking to a server.
@@ -22,18 +22,23 @@ const staticFlag = `<meta name="wayfinder-static" content="1">`
 // a graph.json snapshot, servable by any plain file server.
 func exportCmd(args []string, stdout, stderr io.Writer) int {
 	var pos []string
+	withComments := true
 	for _, a := range args {
-		if strings.HasPrefix(a, "-") {
+		switch {
+		case a == "--no-comments":
+			withComments = false
+		case strings.HasPrefix(a, "-"):
 			fmt.Fprintf(stderr, "wayfinder-maps: unknown option %s\n%s\n", a, exportUsage)
 			return 2
+		default:
+			pos = append(pos, a)
 		}
-		pos = append(pos, a)
 	}
 	if len(pos) != 2 {
 		fmt.Fprintln(stderr, exportUsage)
 		return 2
 	}
-	n, err := exportSite(pos[0], pos[1])
+	n, err := exportSite(pos[0], pos[1], withComments)
 	if err != nil {
 		fmt.Fprintf(stderr, "wayfinder-maps: %v\n", err)
 		return 2
@@ -42,8 +47,9 @@ func exportCmd(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// exportSite returns the number of tickets exported.
-func exportSite(mapDir, outDir string) (int, error) {
+// exportSite returns the number of tickets exported. Without withComments the
+// comment bodies are left out, but their counts stay.
+func exportSite(mapDir, outDir string, withComments bool) (int, error) {
 	e, err := wayfinder.Load(mapDir)
 	if err != nil {
 		return 0, err
@@ -52,6 +58,11 @@ func exportSite(mapDir, outDir string) (int, error) {
 		return 0, fmt.Errorf("%s is inside the map %s", outDir, e.Dir)
 	}
 	g := buildGraph(e)
+	if !withComments {
+		for i := range g.Nodes {
+			g.Nodes[i].Comments = nil
+		}
+	}
 
 	web, err := embeddedWeb()
 	if err != nil {

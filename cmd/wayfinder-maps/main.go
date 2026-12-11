@@ -27,7 +27,7 @@ usage:
       -q, --quiet                      no progress bar or "pulled N/M items" lines
   wayfinder-maps serve  [path]         open in a browser (local web server)
   wayfinder-maps app    [path]         open in a native window
-  wayfinder-maps export <map-dir> <out-dir>
+  wayfinder-maps export [--no-comments] <map-dir> <out-dir>
                                        write a static site of a map (viewer + graph.json), for any file server
   wayfinder-maps self-update           upgrade a release install in place
                  [--version vX.Y.Z] [--check] [--force]

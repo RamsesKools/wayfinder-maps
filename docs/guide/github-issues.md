@@ -114,20 +114,27 @@ wayfinder-maps pull: acme/widgets#100 -> .plan/billing-rewrite (120 tickets)
 
 The viewer counts batches instead (`1/3 batches`), see [Pull from GitHub](../features/pull.md).
 
+## Comments
+
+Every ticket's comments are saved to `comments/<n>.json` beside `tickets/`, open or closed: a list of `author`, `created_at`, `html_url` and `body`, oldest first.
+A comment whose author has been deleted reads as `ghost`, as on GitHub.
+Only tickets GitHub counts comments on are read, one request each, and a file exists only where there were comments.
+
+A closed ticket with comments gets `Comments: [comments/<n>.json](../comments/<n>.json).` as its `## Answer` or `## Ruled out`, so its status still derives from the ticket file.
+The viewer shows the comments in the [ticket panel](../features/ticket-comments.md).
+
 ## How issues map to tickets
 
 The mapping follows the GitHub adapter in the skill's setup notes.
 Two adjustments make the round trip parse:
 
-- Headings inside a resolve comment are demoted, since a comment opening with its own `##` would otherwise end the `## Answer` or `## Ruled out` section before any prose landed and leave the ticket open.
-  They move down one level, or two in a comment with a `#` heading, so none lands above `###` and their hierarchy holds.
-  Code blocks are left as written.
 - The map body's ticket references (issue URLs) are rewritten to `./tickets/NN-<slug>.md`, which is the only form Decisions-so-far is scanned for.
   `## Decisions so far`, `## Implemented so far` and `## Out of scope` are generated only when the map body carries no section of that name.
 
 The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true` (meaningful on a task only).
 For an implement issue `pull` reads its linked pull requests and writes `pr: <url>`, preferring a merged one; more than one linked PR prints a warning, since an implement ticket usually ships one PR.
-A closed implement issue with no comment gets the answer `Shipped in <PR url>.` when a PR was found, else `_Closed on GitHub with no answer comment._`; either way it is listed under Implemented so far rather than Decisions so far.
+A closed issue with comments gets a pointer to them as its answer (see [Comments](#comments)).
+Without any, a closed implement issue gets `Shipped in <PR url>.` when a PR was found, else `_Closed on GitHub with no answer comment._`; either way it is listed under Implemented so far rather than Decisions so far.
 
 The mirror is one-directional and is a snapshot: claiming or resolving in the viewer changes nothing in the tracker, and a change made there shows up on the next pull.
 `undermined_by` has no GitHub representation, so a mirrored map never paints an undermined node.

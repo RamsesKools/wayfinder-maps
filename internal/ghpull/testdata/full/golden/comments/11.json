@@ -1,0 +1,14 @@
+[
+  {
+    "author": "alice",
+    "created_at": "2026-04-05T10:00:00Z",
+    "html_url": "https://github.com/acme/widgets/issues/11#issuecomment-1101",
+    "body": "## Outcome\n\nInvoices are immutable.\n\n### Why\n\nAudit. See https://github.com/acme/widgets/issues/12.\n\n#### Deep\n\n###### Six stays\n"
+  },
+  {
+    "author": "ghost",
+    "created_at": "2026-04-06T11:30:00Z",
+    "html_url": "https://github.com/acme/widgets/issues/11#issuecomment-1102",
+    "body": "Follow-up: confirmed with finance.\n\n"
+  }
+]

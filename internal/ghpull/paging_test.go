@@ -173,7 +173,6 @@ func TestOverflowingConnectionsArePaged(t *testing.T) {
 		field  string
 		sizes  []int
 	}{
-		{"comments", 11, "comments", []int{0, 1}},
 		{"blockers", 14, "blockedBy", []int{1}},
 		// #14 is a task on its second page of labels, #16 an implement ticket.
 		{"labels", 14, "labels", []int{0, 1}},
@@ -191,7 +190,6 @@ func TestOverflowingConnectionsArePaged(t *testing.T) {
 
 func TestUnusedOverflowIsNotFetched(t *testing.T) {
 	f := fixtures(t)
-	f.pageConn(12, "comments", 0)                       // open
 	f.pageConn(11, "closedByPullRequestsReferences", 0) // not an implement ticket
 	pullFull(t, f)
 	for _, c := range f.calls {
