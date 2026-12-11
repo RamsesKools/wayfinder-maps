@@ -53,21 +53,37 @@ export function fillPanel(n) {
   p.querySelector(".md").innerHTML = mdToHtml(n.body);
 }
 
+var panel = document.getElementById("panel"), pfold = document.getElementById("pfold");
+var folded = false;
+
+// place eases the camera so the star sits centred in the space the panel leaves free.
+function place(n) {
+  var pw = folded ? 0 : (panel.offsetWidth || 0), vx = (innerWidth - pw) / 2, vy = innerHeight / 2;
+  S.goal.x = vx - n.x * S.goal.s; S.goal.y = vy - n.y * S.goal.s;
+}
+
+// A folded panel keeps the ticket selected and its chain lit, but leaves only its tab on screen.
+function setFolded(f) {
+  folded = f;
+  panel.classList.toggle("folded", f);
+  document.body.classList.toggle("panelopen", !f && !!S.selected);
+  pfold.setAttribute("aria-expanded", String(!f));
+  pfold.setAttribute("aria-label", f ? "Unfold ticket panel" : "Fold ticket panel");
+}
+
 export function openPanel(n) {
   S.selected = n;
-  // Ease the camera so the star sits centred in the space left of the panel.
-  var p = document.getElementById("panel"), pw = p.offsetWidth || 0, vx = (innerWidth - pw) / 2, vy = innerHeight / 2;
-  S.goal.x = vx - n.x * S.goal.s; S.goal.y = vy - n.y * S.goal.s;
-  fillPanel(n); p.classList.add("open"); document.body.classList.add("panelopen");
+  fillPanel(n); panel.classList.add("open"); setFolded(false); place(n);
 }
 
 export function closePanel() {
   S.selected = null;
-  document.getElementById("panel").classList.remove("open");
-  document.body.classList.remove("panelopen");
+  setFolded(false);
+  panel.classList.remove("open");
 }
 
 document.querySelector("#panel .x").onclick = closePanel;
+pfold.onclick = function() { if (!S.selected) return; setFolded(!folded); place(S.selected); };
 
 // The native window drops target=_blank navigations (window.open yields null),
 // so hand the URL to the server, which opens the default browser.

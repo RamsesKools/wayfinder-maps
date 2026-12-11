@@ -16,6 +16,16 @@ An edge that skips over the selected ticket, from one of its blockers straight t
 
 ![The same map with nothing selected: every ticket and edge at full brightness](../images/focus-mode-off.png)
 
+## Fold the panel
+
+The tab on the panel's left edge folds it away to the right.
+The ticket stays selected and its chain stays lit, and the map gets the full width with the star re-centred in it.
+Click the tab again to bring the panel back.
+
+![The ticket panel folded to a tab on the right edge, with the chain still lit](../images/focus-panel-folded.png)
+
+Opening another ticket unfolds the panel, and closing it (close button, Esc or a click on the background) clears the selection as before.
+
 ## Choose what stays lit
 
 The [Focus on Select setting](settings.md#focus-on-select) in the gear popover picks the chain:
