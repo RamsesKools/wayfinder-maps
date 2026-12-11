@@ -12,7 +12,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070d;
   background:linear-gradient(0deg,rgba(7,10,16,.94),rgba(11,14,21,.55));
   border-top:1px solid #1b212e;backdrop-filter:blur(10px);
   transition:transform .24s cubic-bezier(.2,.7,.2,1),opacity .24s}
-body.panelopen #hud{transform:translateY(105%);opacity:0;pointer-events:none}
 #hud.folded>:not(.htitle):not(.hudfold){display:none}
 #hud .hudfold{position:absolute;left:68px;top:0;transform:translateY(-100%);width:34px;height:18px;padding:0;
   display:flex;align-items:center;justify-content:center;cursor:pointer;color:#8b93a3;
@@ -83,7 +82,7 @@ a.c.pr:hover{background:rgba(95,209,192,.12);border-color:#5fd1c0}
 #hud .legend .catbtn{font:inherit;color:inherit;padding:1px 4px;margin:-1px -4px;border:0;border-radius:999px;white-space:nowrap}
 #hud .legend .catbtn.on{background:rgba(255,255,255,.08);box-shadow:none}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
-#panel{position:fixed;top:calc(var(--topbarb,16px) + 12px);right:0;bottom:0;width:min(420px,86vw);z-index:6;
+#panel{position:fixed;top:calc(var(--topbarb,16px) + 12px);right:0;bottom:calc(var(--hudh,80px) + 12px);width:min(420px,86vw);z-index:6;
   background:rgba(12,15,21,.94);border-top:1px solid #262b36;border-left:1px solid #262b36;backdrop-filter:blur(10px);
   transform:translateX(102%);transition:transform .22s cubic-bezier(.2,.7,.2,1);
   display:flex;flex-direction:column;padding:20px 22px}
