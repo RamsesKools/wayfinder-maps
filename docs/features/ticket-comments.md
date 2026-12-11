@@ -19,7 +19,7 @@ The map itself shows no comment counts or badges.
 
 `pull`, and the viewer's Refresh or auto-refresh, save every ticket's comments, open or closed.
 Closed tickets no longer paste the comments into their `## Answer` or `## Ruled out` section.
-It points at the saved file instead, so the status is unchanged.
+They get a short note saying to see the comments, so the status is unchanged.
 See [Maps kept as GitHub issues](../guide/github-issues.md#comments).
 
 ## Export

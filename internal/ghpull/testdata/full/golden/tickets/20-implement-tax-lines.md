@@ -11,4 +11,4 @@ With words.
 
 ## Answer
 
-Comments: [comments/20.json](../comments/20.json).
+Shipped in https://github.com/acme/widgets/pull/70.

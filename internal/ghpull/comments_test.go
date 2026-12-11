@@ -96,8 +96,11 @@ func TestClosedTicketWithCommentsStillCloses(t *testing.T) {
 	if ticket.Status != wayfinder.StatusResolved {
 		t.Errorf("status = %s, want resolved:\n%s", ticket.Status, text)
 	}
-	if strings.Contains(text, "Invoices are immutable.") {
-		t.Errorf("comment body was pasted into the ticket:\n%s", text)
+	if strings.Contains(text, "Invoices are immutable.") || strings.Contains(text, "comments/11.json") {
+		t.Errorf("comments leaked into the ticket:\n%s", text)
+	}
+	if !strings.Contains(text, "## Answer\n\n_Closed on GitHub; see its comments._\n") {
+		t.Errorf("placeholder missing:\n%s", text)
 	}
 }
 

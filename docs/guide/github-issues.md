@@ -120,7 +120,7 @@ Every ticket's comments are saved to `comments/<n>.json` beside `tickets/`, open
 A comment whose author has been deleted reads as `ghost`, as on GitHub.
 Only tickets GitHub counts comments on are read, one request each, and a file exists only where there were comments.
 
-A closed ticket with comments gets `Comments: [comments/<n>.json](../comments/<n>.json).` as its `## Answer` or `## Ruled out`, so its status still derives from the ticket file.
+A closed ticket with comments gets `_Closed on GitHub; see its comments._` as its `## Answer` or `## Ruled out`, so its status still derives from the ticket file.
 The viewer shows the comments in the [ticket panel](../features/ticket-comments.md).
 
 ## How issues map to tickets
@@ -133,8 +133,9 @@ Two adjustments make the round trip parse:
 
 The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true` (meaningful on a task only).
 For an implement issue `pull` reads its linked pull requests and writes `pr: <url>`, preferring a merged one; more than one linked PR prints a warning, since an implement ticket usually ships one PR.
-A closed issue with comments gets a pointer to them as its answer (see [Comments](#comments)).
-Without any, a closed implement issue gets `Shipped in <PR url>.` when a PR was found, else `_Closed on GitHub with no answer comment._`; either way it is listed under Implemented so far rather than Decisions so far.
+A closed implement issue gets `Shipped in <PR url>.` when a PR was found.
+Otherwise a closed issue gets `_Closed on GitHub; see its comments._` when it has comments, else `_Closed on GitHub with no answer comment._`.
+Either way an implement issue is listed under Implemented so far rather than Decisions so far.
 
 The mirror is one-directional and is a snapshot: claiming or resolving in the viewer changes nothing in the tracker, and a change made there shows up on the next pull.
 `undermined_by` has no GitHub representation, so a mirrored map never paints an undermined node.

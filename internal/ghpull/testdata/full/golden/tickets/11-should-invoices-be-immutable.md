@@ -13,4 +13,4 @@ See also #12.
 
 ## Answer
 
-Comments: [comments/11.json](../comments/11.json).
+_Closed on GitHub; see its comments._

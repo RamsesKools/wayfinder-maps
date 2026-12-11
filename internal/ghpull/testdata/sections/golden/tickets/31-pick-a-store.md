@@ -9,4 +9,4 @@ blocked_by: []
 
 ## Answer
 
-Comments: [comments/31.json](../comments/31.json).
+_Closed on GitHub; see its comments._

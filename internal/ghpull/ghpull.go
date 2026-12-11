@@ -628,14 +628,13 @@ func (p *Puller) writeTicket(repo, out string, t issue, commented bool, decision
 	return link, nil
 }
 
-// closedAnswer points at the ticket's saved comments. Without any, it falls
-// back to a shipped note or a placeholder.
+// closedAnswer is the answer of a closed ticket, which needs prose to count as closed.
 func closedAnswer(t issue, typ, pr string, commented bool) string {
-	if commented {
-		return fmt.Sprintf("Comments: [comments/%d.json](../comments/%d.json).", t.Number, t.Number)
-	}
 	if typ == "implement" && t.StateReason != "not_planned" && pr != "" {
 		return "Shipped in " + pr + "."
+	}
+	if commented {
+		return "_Closed on GitHub; see its comments._"
 	}
 	return "_Closed on GitHub with no answer comment._"
 }

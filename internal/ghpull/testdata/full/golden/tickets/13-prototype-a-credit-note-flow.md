@@ -10,4 +10,4 @@ Try it.
 
 ## Ruled out
 
-Comments: [comments/13.json](../comments/13.json).
+_Closed on GitHub; see its comments._
