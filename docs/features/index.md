@@ -18,6 +18,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Settings menu](settings.md): the gear popover with the viewer's toggles.
 - [Export to a static site](export.md): share or embed a map, no install needed to view it.
 - [Narrow screens](narrow-screens.md): stays usable in a narrow window or side panel.
+- [Custom scrollbars](custom-scrollbars.md): slim dark scrollbars in the viewer's palette, and long text in the ticket panel wraps.
 
 ## Opening maps
 

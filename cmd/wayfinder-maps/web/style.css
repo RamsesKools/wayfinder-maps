@@ -1,6 +1,15 @@
 *{box-sizing:border-box}
+:root{color-scheme:dark}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070d;
   font:14px/1.5 ui-sans-serif,-apple-system,Segoe UI,Roboto,sans-serif;color:#e6e9ef}
+/* Chromium and Safari read the ::-webkit-scrollbar parts; Firefox gets the standard pair. */
+@supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:#323a4b transparent}
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#323a4b;border:3px solid transparent;border-radius:999px;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#4a5366;background-clip:padding-box}
 /* touch-action:none — the canvas owns every touch gesture (pan, pinch, tap);
    without it the browser pans/zooms the page instead. */
 #sky{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
@@ -103,7 +112,7 @@ a.c.pr:hover{background:rgba(95,209,192,.12);border-color:#5fd1c0}
 /* Extend the scroll area to both panel edges — right so the scrollbar rides
    the far edge, left so the divider rule runs flush to the panel border — and
    re-add the 22px insets as inner padding so text keeps its margins. */
-#panel .md{flex:1;overflow:auto;border-top:1px solid #262b36;padding-top:14px;
+#panel .md{flex:1;overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;border-top:1px solid #262b36;padding-top:14px;
   margin-left:-22px;padding-left:22px;
   margin-right:-22px;padding-right:22px;font-size:13px;line-height:1.65;color:#cfd4de}
 #panel .md>*:first-child{margin-top:0}
