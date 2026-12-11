@@ -34,8 +34,19 @@ document.getElementById("pullbtn").onclick = pullFromGithub;
 mountGithub(function(path, refresh) { S.lastProject = null; loadMap(path); if (refresh) pullFromGithub(); });
 
 // The compass rides above the HUD bar, whose height changes with its content and width.
-var hudEl = document.getElementById("hud");
-new ResizeObserver(function() { document.documentElement.style.setProperty("--hudh", hudEl.offsetHeight + "px"); }).observe(hudEl);
+var hudEl = document.getElementById("hud"), panelEl = document.getElementById("panel");
+// The detail panel ends on the status bar's top edge where the bar spans under it, else at the screen bottom.
+function syncPanelBottom() {
+  var h = hudEl.getBoundingClientRect(), under = h.height > 0 && h.right > innerWidth - panelEl.offsetWidth;
+  document.documentElement.style.setProperty("--panelbottom", (under ? innerHeight - h.top : 0) + "px");
+}
+new ResizeObserver(function() { document.documentElement.style.setProperty("--hudh", hudEl.offsetHeight + "px"); syncPanelBottom(); }).observe(hudEl);
+addEventListener("resize", syncPanelBottom);
+syncPanelBottom();
+
+// The detail panel starts under the top bar, whose height changes as it wraps.
+var topbarEl = document.getElementById("topbar");
+new ResizeObserver(function() { document.documentElement.style.setProperty("--topbarb", topbarEl.getBoundingClientRect().bottom + "px"); }).observe(topbarEl);
 
 var setCompass = mountCompass(document.getElementById("compass"), function(d) { setDirection(d); setCompass(S.dir); });
 setCompass(S.dir);

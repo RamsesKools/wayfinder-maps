@@ -22,10 +22,14 @@ Click it again to expand the bar, and the choice is remembered.
 
 ## Top bar
 
-The Maps button, the [Refresh button](pull.md#refresh-from-the-viewer) (when it is up there) and its status, the project name and the hint share a single bar that wraps onto extra rows instead of overlapping, and it gives way to the detail panel when that opens.
+The Maps button, the [Refresh button](pull.md#refresh-from-the-viewer) (when it is up there) and its status, the project name and the hint share a single bar that wraps onto extra rows instead of overlapping. The bar stays put when the detail panel opens. The panel runs from under the top bar down to the status bar's top edge, or to the bottom of the screen when a folded status bar sits clear of it. The gear popover draws over the panel.
 
 ![The top bar at 360px wide: overlapping before, wrapped after](../images/topbar-narrow.png)
 
 ![The top bar at 720px wide: before and after](../images/topbar-medium.png)
+
+![The top bar at 1280px wide with the ticket panel open: the bar stays where it was and the panel starts underneath it](../images/topbar-panel.png)
+
+![The top bar at 360px wide with the panel and gear popover open: the popover draws over the panel](../images/topbar-settings-narrow.png)
 
 For a tall column, point the [compass](compass.md) south.
