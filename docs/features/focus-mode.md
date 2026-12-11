@@ -18,7 +18,7 @@ An edge that skips over the selected ticket, from one of its blockers straight t
 
 ## Choose what stays lit
 
-The [Focus setting](settings.md#focus) in the gear popover picks the chain:
+The [Focus on Select setting](settings.md#focus-on-select) in the gear popover picks the chain:
 
 - Full chain (the default): blockers and dependents, transitively.
 - Direct links: only the immediate blockers and dependents, and the links to them.

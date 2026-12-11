@@ -50,7 +50,7 @@ Freeze nodes and the compass have the same kind of override, see [Overrides from
 
 ![The switch greyed out under ?zoom=wheel](../images/zoom-override.png)
 
-## Focus
+## Focus on Select
 
 Selecting a ticket dims the parts of the map outside its chain.
 This drop-down picks which part stays lit.
