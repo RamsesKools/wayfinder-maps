@@ -19,16 +19,16 @@ test("isStatic follows the wayfinder-static meta", () => {
 });
 
 test("loadPrefs falls back to the defaults", () => {
-  assert.deepEqual(loadPrefs(memory()), {direction: "E", freeze: false, zoomButtons: false});
+  assert.deepEqual(loadPrefs(memory()), {direction: "E", freeze: false, zoomButtons: false, focus: "full"});
 });
 
 test("savePrefs round-trips and merges partial updates", () => {
   const s = memory();
   savePrefs(s, {direction: "SW"});
   savePrefs(s, {freezeNodes: true});
-  assert.deepEqual(loadPrefs(s), {direction: "SW", freeze: true, zoomButtons: false});
+  assert.deepEqual(loadPrefs(s), {direction: "SW", freeze: true, zoomButtons: false, focus: "full"});
   savePrefs(s, {direction: "none"});
-  assert.deepEqual(loadPrefs(s), {direction: "none", freeze: true, zoomButtons: false});
+  assert.deepEqual(loadPrefs(s), {direction: "none", freeze: true, zoomButtons: false, focus: "full"});
 });
 
 test("loadPrefs ignores an invalid stored direction", () => {
@@ -38,9 +38,9 @@ test("loadPrefs ignores an invalid stored direction", () => {
 });
 
 test("blocked storage is harmless", () => {
-  assert.deepEqual(loadPrefs(blocked), {direction: "E", freeze: false, zoomButtons: false});
+  assert.deepEqual(loadPrefs(blocked), {direction: "E", freeze: false, zoomButtons: false, focus: "full"});
   assert.doesNotThrow(() => savePrefs(blocked, {direction: "N"}));
-  assert.deepEqual(loadPrefs(null), {direction: "E", freeze: false, zoomButtons: false});
+  assert.deepEqual(loadPrefs(null), {direction: "E", freeze: false, zoomButtons: false, focus: "full"});
 });
 
 test("zoomButtons is saved and loaded", () => {
@@ -52,6 +52,14 @@ test("zoomButtons is saved and loaded", () => {
   assert.equal(loadPrefs(s).zoomButtons, true);
   savePrefs(s, {zoomButtons: false});
   assert.equal(loadPrefs(s).zoomButtons, false);
+});
+
+test("focus is saved, loaded, and an unknown value is ignored", () => {
+  const s = memory();
+  savePrefs(s, {focus: "up"});
+  assert.equal(loadPrefs(s).focus, "up");
+  s.setItem("wayfinder.focus", "sideways");
+  assert.equal(loadPrefs(s).focus, "full");
 });
 
 test("overrides reads zoom, freeze and compass from the address, anything else is no override", () => {

@@ -1,8 +1,9 @@
 // Static mode: an exported site has no server, so the map comes from graph.json
 // and the few viewer preferences that still apply live in localStorage. No DOM, no state.
 import {DEFAULT, isDir} from "./direction.js";
+import {FOCUS_MODES} from "./focus.js";
 
-var DIR_KEY = "wayfinder.direction", FREEZE_KEY = "wayfinder.freeze", ZOOM_KEY = "wayfinder.zoomButtons";
+var DIR_KEY = "wayfinder.direction", FREEZE_KEY = "wayfinder.freeze", ZOOM_KEY = "wayfinder.zoomButtons", FOCUS_KEY = "wayfinder.focus";
 
 export function localStore() {
   try { return localStorage; } catch (e) { return null; }
@@ -24,14 +25,16 @@ export function isStatic(doc) { return !!doc.querySelector('meta[name="wayfinder
 
 // Storage can throw (sandboxed iframes, blocked cookies); preferences then just do not persist.
 export function loadPrefs(storage) {
-  var dir = DEFAULT, freeze = false, zoomButtons = false;
+  var dir = DEFAULT, freeze = false, zoomButtons = false, focus = "full";
   try {
     var d = storage.getItem(DIR_KEY);
     if (isDir(d)) dir = d;
     freeze = storage.getItem(FREEZE_KEY) === "true";
     zoomButtons = storage.getItem(ZOOM_KEY) === "true";
+    var f = storage.getItem(FOCUS_KEY);
+    if (FOCUS_MODES.indexOf(f) >= 0) focus = f;
   } catch (e) {}
-  return {direction: dir, freeze: freeze, zoomButtons: zoomButtons};
+  return {direction: dir, freeze: freeze, zoomButtons: zoomButtons, focus: focus};
 }
 
 export function savePrefs(storage, patch) {
@@ -39,5 +42,6 @@ export function savePrefs(storage, patch) {
     if (patch.direction !== undefined) storage.setItem(DIR_KEY, patch.direction);
     if (patch.freezeNodes !== undefined) storage.setItem(FREEZE_KEY, patch.freezeNodes);
     if (patch.zoomButtons !== undefined) storage.setItem(ZOOM_KEY, patch.zoomButtons);
+    if (patch.focus !== undefined) storage.setItem(FOCUS_KEY, patch.focus);
   } catch (e) {}
 }

@@ -1,10 +1,9 @@
 # Focus mode
 
-Click a ticket and the map shows only its dependency chain.
-Everything that blocks it, directly or through other tickets, and everything it unblocks stays lit.
-The rest dims, so you can see what is in the way of a ticket and what it leads to.
+Click a ticket and the map dims everything outside its dependency chain.
+By default the chain is everything that blocks the ticket, directly or through other tickets, and everything it unblocks, so you can see what is in the way of a ticket and what it leads to.
 
-![A ticket selected in the viewer: its chain is lit, the other tickets and the goal cloud are dimmed](../images/focus-mode-on.png)
+![A ticket selected in the viewer: its chain is lit, the other tickets are dimmed](../images/focus-mode-on.png)
 
 Focus follows the ticket panel:
 
@@ -17,6 +16,18 @@ An edge that skips over the selected ticket, from one of its blockers straight t
 
 ![The same map with nothing selected: every ticket and edge at full brightness](../images/focus-mode-off.png)
 
-The fog and the start and goal markers dim with the rest, since none of them is part of a chain.
+## Choose what stays lit
+
+The [Focus setting](settings.md#focus) in the gear popover picks the chain:
+
+- Full chain (the default): blockers and dependents, transitively.
+- Direct links: only the immediate blockers and dependents, and the links to them.
+- Upstream: only what blocks the ticket, transitively.
+- Downstream: only what the ticket unblocks, transitively.
+- Off: nothing dims.
+
+![Direct links: only the ticket's immediate blockers and dependents stay lit](../images/focus-mode-direct.png)
+
+The start and the goal always stay lit, and only the fog dims with the rest.
 The dimming fades in and out over about half a second.
-There is no setting for it: focus mode is on whenever a ticket's panel is open, in the server viewer and in [exported sites](export.md).
+Focus works in the server viewer and in [exported sites](export.md).

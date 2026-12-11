@@ -50,6 +50,25 @@ Freeze nodes and the compass have the same kind of override, see [Overrides from
 
 ![The switch greyed out under ?zoom=wheel](../images/zoom-override.png)
 
+## Focus
+
+Selecting a ticket dims the parts of the map outside its chain.
+This drop-down picks which part stays lit.
+
+![The Focus drop-down in the settings popover](../images/focus-settings.png)
+
+| Choice | Lit when a ticket is selected |
+| --- | --- |
+| Off | Everything, nothing dims |
+| Full chain | Everything that blocks it or that it unblocks, transitively. The default |
+| Direct links | Its immediate blockers and dependents, and only the links to them |
+| Upstream | Everything that blocks it, transitively |
+| Downstream | Everything it unblocks, transitively |
+
+The start and the goal always stay lit, so the journey still reads.
+The choice is saved like the other toggles, and an exported site keeps it in the browser.
+See [focus mode](focus-mode.md) for the chain itself.
+
 ## gh account
 
 The default `gh` account for [`pull`](pull.md) and [Open from GitHub](open-from-github.md).

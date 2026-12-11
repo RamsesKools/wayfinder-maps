@@ -12,13 +12,13 @@ var EASE = 0.28;    // cam eases toward goal each frame
 var POSEASE = 0.12; // node position tweening after a live update
 var FOCUS_DIM = 0.15, FOCUS_RATE = 6; // off-chain opacity; focus fade rate per second
 var T0 = (window.performance && performance.now ? performance.now() : Date.now());
-var focusEdges = null, focusNum = null, focusSet = null, fogDim = 1;
+var focusEdges = null, focusNum = null, focusMode = null, focusSet = null, fogDim = 1;
 
-// focusOf returns the dependency chain of the selected ticket, or null when none is selected.
+// focusOf returns the lit part of the graph for the selected ticket, or null when nothing dims.
 function focusOf() {
   var n = S.selected;
-  if (!n || !S.byNum[n.num]) return null;
-  if (focusEdges !== S.edges || focusNum !== n.num) { focusEdges = S.edges; focusNum = n.num; focusSet = chain(S.edges, n.num); }
+  if (!n || !S.byNum[n.num] || S.focus === "off") return null;
+  if (focusEdges !== S.edges || focusNum !== n.num || focusMode !== S.focus) { focusEdges = S.edges; focusNum = n.num; focusMode = S.focus; focusSet = chain(S.edges, n.num, S.focus); }
   return focusSet;
 }
 
@@ -267,7 +267,8 @@ export function render() {
   ctx.fillStyle = "#05070d"; ctx.fillRect(0, 0, W, H);
   drawStars(W, H); // starfield backdrop never fades
   ctx.save(); ctx.globalAlpha = S.mapAlpha; ctx.translate(S.ec.x, S.ec.y); ctx.scale(S.ec.s, S.ec.s);
-  ctx.globalAlpha = S.mapAlpha * fogDim; drawEndpoints(); drawFog();
+  ctx.globalAlpha = S.mapAlpha; drawEndpoints();
+  ctx.globalAlpha = S.mapAlpha * fogDim; drawFog();
   S.edges.forEach(function(e) { ctx.globalAlpha = S.mapAlpha * e.fa; drawEdge(e); });
   // Dimmed nodes go first so the lit chain stays on top.
   S.nodes.forEach(function(n) { if (n.fa < 1) { ctx.globalAlpha = S.mapAlpha * n.fa; drawNode(n); } });
@@ -277,6 +278,6 @@ export function render() {
   // canvas ignores globalAlpha on fillText once a shadow is set, so text drawn that
   // way stays fully opaque while the constellation dissolves. Baking the alpha into
   // the text and shadow colours is honoured by every engine.
-  drawLabels(S.mapAlpha); drawEndpointLabels(S.mapAlpha * fogDim); drawFogLabels(S.mapAlpha * fogDim);
+  drawLabels(S.mapAlpha); drawEndpointLabels(S.mapAlpha); drawFogLabels(S.mapAlpha * fogDim);
   requestAnimationFrame(render);
 }
