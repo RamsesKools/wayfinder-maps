@@ -14,6 +14,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [AFK or HITL frontier](afk-hitl.md) | Each ready ticket says whether an agent can take it |
 | [Split `status`, lint, graph JSON](implement-tickets.md#status-lint-and-graph-json) | Decisions and implementation counted apart |
 | [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog |
+| [Focus mode](focus-mode.md) | Click a ticket to light its full dependency chain and dim the rest |
 | [Compass](compass.md) | The map flows in any of 8 directions or radially |
 | [Tickets placed by age](ticket-placement.md#age-nudges-it-forward) | Later tickets drift toward the goal without stretching the map |
 | [Narrower columns on deep maps](ticket-placement.md#columns-narrow-with-depth) | Column gaps shrink with depth, so long chains fit the screen at a larger zoom |

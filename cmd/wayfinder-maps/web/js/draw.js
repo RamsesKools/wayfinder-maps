@@ -6,10 +6,37 @@ import {mod, clamp, hexA, pad2, mulberry32} from "./util.js";
 import {LABELCOL, STATION, AFKCOL, HITLCOL, GLYPH, col} from "./theme.js";
 import {drawFog, drawFogLabels} from "./fog.js";
 import {drawEndpoints, drawEndpointLabels} from "./endpoints.js";
+import {chain} from "./focus.js";
 
 var EASE = 0.28;    // cam eases toward goal each frame
 var POSEASE = 0.12; // node position tweening after a live update
+var FOCUS_DIM = 0.15, FOCUS_RATE = 6; // off-chain opacity; focus fade rate per second
 var T0 = (window.performance && performance.now ? performance.now() : Date.now());
+var focusEdges = null, focusNum = null, focusSet = null, fogDim = 1;
+
+// focusOf returns the dependency chain of the selected ticket, or null when none is selected.
+function focusOf() {
+  var n = S.selected;
+  if (!n || !S.byNum[n.num]) return null;
+  if (focusEdges !== S.edges || focusNum !== n.num) { focusEdges = S.edges; focusNum = n.num; focusSet = chain(S.edges, n.num); }
+  return focusSet;
+}
+
+// easeFocus moves each node, edge and the fog/endpoints toward their focus opacity.
+// A new edge or node starts at its target so a live update does not flash it in.
+function easeFocus(F, dt) {
+  var k = 1 - Math.exp(-dt * FOCUS_RATE);
+  function step(v, tgt) { v += (tgt - v) * k; return Math.abs(tgt - v) < 0.002 ? tgt : v; }
+  S.nodes.forEach(function(n) {
+    if (n.fa == null) n.fa = F && !F.nodes.has(n.num) ? FOCUS_DIM : 1;
+    n.fa = step(n.fa, F && !F.nodes.has(n.num) ? FOCUS_DIM : 1);
+  });
+  S.edges.forEach(function(e) {
+    if (e.fa == null) e.fa = F && !F.edges.has(e) ? FOCUS_DIM : 1;
+    e.fa = step(e.fa, F && !F.edges.has(e) ? FOCUS_DIM : 1);
+  });
+  fogDim = step(fogDim, F ? FOCUS_DIM : 1);
+}
 
 export function startFade(from, to, dur, cb) {
   var f = S.fade;
@@ -177,7 +204,7 @@ function drawLabels(a) {
   var numOnly = S.cam.s < 0.42;             // far out: ticket number only
   var fs = clamp(11 * Math.pow(S.cam.s, 0.3), 8, 13); // subtle shrink as you zoom out
   ctx.textAlign = "center"; ctx.font = fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
-  ctx.shadowColor = "rgba(0,0,0," + (0.85 * a).toFixed(3) + ")"; ctx.shadowBlur = 4;
+  ctx.shadowBlur = 4;
   // Greedy declutter: each label prefers to sit just under its star, but if that
   // box would collide with one already placed it is nudged down (then up) until
   // it clears. Deterministic order (nodes are number-sorted) keeps it stable.
@@ -196,7 +223,10 @@ function drawLabels(a) {
       if (ok) { fy = ty; break; }
     }
     placed.push({x: cx, y: fy, w: w});
-    ctx.fillStyle = hexA(LABELCOL[n.status] || "#c8ccd6", a);
+    var la = a * n.fa;
+    if (la <= 0.002) return;
+    ctx.shadowColor = "rgba(0,0,0," + (0.85 * la).toFixed(3) + ")";
+    ctx.fillStyle = hexA(LABELCOL[n.status] || "#c8ccd6", la);
     ctx.fillText(label, cx, fy);
   });
   ctx.shadowBlur = 0;
@@ -231,16 +261,22 @@ export function render() {
   }
   var zt = 0.95 + 0.05 * S.mapAlpha, Cx = W / 2, Cy = H / 2;
   S.ec.s = S.cam.s * zt; S.ec.x = Cx + (S.cam.x - Cx) * zt; S.ec.y = Cy + (S.cam.y - Cy) * zt;
+  var F = focusOf();
+  easeFocus(F, dt);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#05070d"; ctx.fillRect(0, 0, W, H);
   drawStars(W, H); // starfield backdrop never fades
   ctx.save(); ctx.globalAlpha = S.mapAlpha; ctx.translate(S.ec.x, S.ec.y); ctx.scale(S.ec.s, S.ec.s);
-  drawEndpoints(); drawFog(); S.edges.forEach(drawEdge); S.nodes.forEach(drawNode);
+  ctx.globalAlpha = S.mapAlpha * fogDim; drawEndpoints(); drawFog();
+  S.edges.forEach(function(e) { ctx.globalAlpha = S.mapAlpha * e.fa; drawEdge(e); });
+  // Dimmed nodes go first so the lit chain stays on top.
+  S.nodes.forEach(function(n) { if (n.fa < 1) { ctx.globalAlpha = S.mapAlpha * n.fa; drawNode(n); } });
+  S.nodes.forEach(function(n) { if (n.fa >= 1) { ctx.globalAlpha = S.mapAlpha; drawNode(n); } });
   ctx.restore();
   // Labels take the fade as an argument rather than through globalAlpha: WebKit's
   // canvas ignores globalAlpha on fillText once a shadow is set, so text drawn that
   // way stays fully opaque while the constellation dissolves. Baking the alpha into
   // the text and shadow colours is honoured by every engine.
-  drawLabels(S.mapAlpha); drawEndpointLabels(S.mapAlpha); drawFogLabels(S.mapAlpha);
+  drawLabels(S.mapAlpha); drawEndpointLabels(S.mapAlpha * fogDim); drawFogLabels(S.mapAlpha * fogDim);
   requestAnimationFrame(render);
 }

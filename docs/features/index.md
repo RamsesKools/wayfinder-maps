@@ -11,6 +11,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 ## The star-map viewer
 
 - [Start and goal](start-and-goal.md): the map reads as a journey, with the fog gathered in the goal.
+- [Focus mode](focus-mode.md): click a ticket to light its dependency chain and dim the rest.
 - [Compass](compass.md): point the map in any of 8 directions, or go radial.
 - [How tickets are placed](ticket-placement.md): depth and age set the column, and physics spreads the rest.
 - [Settings menu](settings.md): the gear popover with the viewer's toggles.
