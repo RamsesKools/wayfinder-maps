@@ -11,4 +11,4 @@ With words.
 
 ## Answer
 
-Done, see PR.
+Shipped in https://github.com/acme/widgets/pull/70.

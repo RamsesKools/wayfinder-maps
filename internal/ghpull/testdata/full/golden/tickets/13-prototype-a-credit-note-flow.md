@@ -10,4 +10,4 @@ Try it.
 
 ## Ruled out
 
-Dropped, credit notes are out of scope.
+_Closed on GitHub; see its comments._

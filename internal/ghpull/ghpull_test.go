@@ -75,8 +75,17 @@ func (f *fakeGH) run(token string, args ...string) ([]byte, error) {
 		}
 		return b, nil
 	}
+	if m := restCommentsRE.FindStringSubmatch(endpoint); m != nil {
+		b, err := os.ReadFile(filepath.Join(f.dir, "comments__"+m[1]+".json"))
+		if err != nil {
+			return nil, classify(args, errors.New("exit status 1"), "gh: Not Found (HTTP 404)")
+		}
+		return b, nil
+	}
 	return nil, classify(args, errors.New("exit status 1"), "gh: Not Found (HTTP 404)")
 }
+
+var restCommentsRE = regexp.MustCompile(`^repos/acme/widgets/issues/(\d+)/comments\?per_page=100$`)
 
 var operationRE = regexp.MustCompile(`^query Wayfinder(Map|Probe|More_(\w+))\(`)
 

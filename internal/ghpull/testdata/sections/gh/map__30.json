@@ -34,15 +34,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": [
-                  {
-                    "body": "Use sqlite."
-                  }
-                ]
+                "totalCount": 1
               },
               "blockedBy": {
                 "pageInfo": {
@@ -82,11 +74,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {
@@ -126,11 +114,7 @@
                 ]
               },
               "comments": {
-                "pageInfo": {
-                  "hasNextPage": false,
-                  "endCursor": null
-                },
-                "nodes": []
+                "totalCount": 0
               },
               "blockedBy": {
                 "pageInfo": {

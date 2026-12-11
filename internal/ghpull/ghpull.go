@@ -121,8 +121,10 @@ type issue struct {
 			Login string `json:"login"`
 		} `json:"nodes"`
 	} `json:"assignees"`
-	Labels    conn[label]    `json:"labels"`
-	Comments  conn[comment]  `json:"comments"`
+	Labels   conn[label] `json:"labels"`
+	Comments struct {
+		TotalCount int `json:"totalCount"`
+	} `json:"comments"`
 	BlockedBy conn[blocker]  `json:"blockedBy"`
 	PRs       conn[linkedPR] `json:"closedByPullRequestsReferences"`
 }
@@ -137,10 +139,6 @@ type conn[T any] struct {
 
 type label struct {
 	Name string `json:"name"`
-}
-
-type comment struct {
-	Body string `json:"body"`
 }
 
 type blocker struct {
@@ -172,8 +170,7 @@ type nested struct {
 const ticketBatch = 50
 
 var (
-	labelConn   = nested{name: "labels", fields: "name", first: 20}
-	commentConn = nested{name: "comments", fields: "body", first: 30}
+	labelConn = nested{name: "labels", fields: "name", first: 20}
 	// The default order is newest first; this one matches REST.
 	blockerConn = nested{name: "blockedBy", args: ", orderBy: {field: DEPENDENCY_ADDED_AT, direction: ASC}", fields: "number", first: 50}
 	prConn      = nested{name: "closedByPullRequestsReferences", args: ", includeClosedPrs: true", fields: "url merged", first: 20}
@@ -195,14 +192,14 @@ var mapQuery = fmt.Sprintf(`query WayfinderMap($owner: String!, $name: String!, 
           id number title body state stateReason(enableDuplicate: true) createdAt updatedAt
           assignees(first: 1) { nodes { login } }
           %s
-          %s
+          comments { totalCount }
           %s
           %s
         }
       }
     }
   }
-}`, ticketBatch, pageInfoFields, labelConn.selection(), commentConn.selection(), blockerConn.selection(), prConn.selection())
+}`, ticketBatch, pageInfoFields, labelConn.selection(), blockerConn.selection(), prConn.selection())
 
 // fetchMap reads one batch of the map's sub-issues, along with the map itself.
 func (p *Puller) fetchMap(token, repo string, num int, after string) (*mapPage, error) {
@@ -274,9 +271,6 @@ func (p *Puller) complete(token, repo string, t *issue) error {
 		if err := drain(p, token, subject, t.ID, prConn, &t.PRs); err != nil {
 			return err
 		}
-	}
-	if t.State == "closed" {
-		return drain(p, token, subject, t.ID, commentConn, &t.Comments)
 	}
 	return nil
 }
@@ -421,7 +415,11 @@ func (p *Puller) pull(o Options, ifChanged bool, who *string) (bool, error) {
 			if err := p.complete(token, repo, &t); err != nil {
 				return false, err
 			}
-			link, err := p.writeTicket(repo, stage, t, &decisions, &implemented, &outOfScope)
+			commented, err := p.saveComments(token, repo, stage, t)
+			if err != nil {
+				return false, err
+			}
+			link, err := p.writeTicket(repo, stage, t, commented, &decisions, &implemented, &outOfScope)
 			if err != nil {
 				return false, err
 			}
@@ -490,9 +488,70 @@ func (p *Puller) pull(o Options, ifChanged bool, who *string) (bool, error) {
 	return true, nil
 }
 
+// restComment is the part of a GitHub issue comment the mirror keeps.
+type restComment struct {
+	Body      string `json:"body"`
+	HTMLURL   string `json:"html_url"`
+	CreatedAt string `json:"created_at"`
+	User      *struct {
+		Login string `json:"login"`
+	} `json:"user"`
+}
+
+// saveComments writes the ticket's comments to comments/<n>.json under out, and
+// reports whether it wrote any. Only tickets GitHub counts comments on are read.
+func (p *Puller) saveComments(token, repo, out string, t issue) (bool, error) {
+	if t.Comments.TotalCount == 0 {
+		return false, nil
+	}
+	cs, err := p.fetchComments(token, repo, t.Number)
+	if err != nil || len(cs) == 0 {
+		return false, err
+	}
+	if err := os.MkdirAll(filepath.Join(out, "comments"), 0o755); err != nil {
+		return false, err
+	}
+	var sb bytes.Buffer
+	enc := json.NewEncoder(&sb)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(cs); err != nil {
+		return false, err
+	}
+	if err := os.WriteFile(filepath.Join(out, "comments", strconv.Itoa(t.Number)+".json"), sb.Bytes(), 0o644); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// fetchComments reads every page of an issue's comments, oldest first. A comment
+// whose author is gone reads as "ghost", as GitHub shows it.
+func (p *Puller) fetchComments(token, repo string, num int) ([]wayfinder.Comment, error) {
+	b, err := p.GH(token, "api", "--paginate", fmt.Sprintf("repos/%s/issues/%d/comments?per_page=100", repo, num))
+	if err != nil {
+		return nil, err
+	}
+	var out []wayfinder.Comment
+	dec := json.NewDecoder(bytes.NewReader(b))
+	for dec.More() {
+		var page []restComment
+		if err := dec.Decode(&page); err != nil {
+			return nil, fmt.Errorf("gh %s#%d: bad JSON: %v", repo, num, err)
+		}
+		for _, c := range page {
+			author := "ghost"
+			if c.User != nil {
+				author = c.User.Login
+			}
+			out = append(out, wayfinder.Comment{Author: author, CreatedAt: c.CreatedAt, HTMLURL: c.HTMLURL, Body: c.Body})
+		}
+	}
+	return out, nil
+}
+
 // writeTicket writes one ticket file and returns its relative link. It also
 // files the ticket into the generated map sections.
-func (p *Puller) writeTicket(repo, out string, t issue, decisions, implemented, outOfScope *strings.Builder) (string, error) {
+func (p *Puller) writeTicket(repo, out string, t issue, commented bool, decisions, implemented, outOfScope *strings.Builder) (string, error) {
 	assignee := ""
 	if len(t.Assignees.Nodes) > 0 {
 		assignee = t.Assignees.Nodes[0].Login
@@ -543,7 +602,7 @@ func (p *Puller) writeTicket(repo, out string, t issue, decisions, implemented, 
 	fmt.Fprintf(&f, "---\n\n# %s\n\n%s\n", t.Title, t.Body)
 
 	if t.State == "closed" {
-		answer := closedAnswer(t, typ, pr)
+		answer := closedAnswer(t, typ, pr, commented)
 		item := fmt.Sprintf("- [%s](%s)\n", t.Title, link)
 		switch {
 		case t.StateReason == "not_planned":
@@ -569,40 +628,13 @@ func (p *Puller) writeTicket(repo, out string, t issue, decisions, implemented, 
 	return link, nil
 }
 
-var headingRE = regexp.MustCompile(`^#{1,6} `)
-
-// demoteHeadings moves a comment's headings to level 3 or lower, keeping their
-// hierarchy, since a "## " line ends the "## Answer" section. Code blocks stay
-// as written.
-func demoteHeadings(comment string) string {
-	raw, scan := wayfinder.SplitScan(comment)
-	by := 1
-	for _, l := range scan {
-		if strings.HasPrefix(l, "# ") {
-			by = 2
-		}
-	}
-	for i, l := range scan {
-		if m := headingRE.FindString(l); m != "" {
-			level := len(m) - 1
-			raw[i] = strings.Repeat("#", min(level+by, 6)) + raw[i][level:]
-		}
-	}
-	return strings.Join(raw, "\n")
-}
-
-// closedAnswer is the ticket's comments, joined, with their headings demoted.
-func closedAnswer(t issue, typ, pr string) string {
-	bodies := make([]string, len(t.Comments.Nodes))
-	for i, c := range t.Comments.Nodes {
-		bodies[i] = demoteHeadings(c.Body)
-	}
-	answer := strings.TrimRight(strings.Join(bodies, "\n\n---\n\n"), "\n")
-	if answer != "" {
-		return answer
-	}
+// closedAnswer is the answer of a closed ticket, which needs prose to count as closed.
+func closedAnswer(t issue, typ, pr string, commented bool) string {
 	if typ == "implement" && t.StateReason != "not_planned" && pr != "" {
 		return "Shipped in " + pr + "."
+	}
+	if commented {
+		return "_Closed on GitHub; see its comments._"
 	}
 	return "_Closed on GitHub with no answer comment._"
 }

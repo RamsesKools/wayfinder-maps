@@ -317,19 +317,29 @@ type frontierDoc struct {
 }
 
 type nodeDoc struct {
-	Num        int    `json:"num"`
-	Title      string `json:"title"`
-	Type       string `json:"type"`
-	Kind       string `json:"kind"` // decision|implement
-	PR         string `json:"pr,omitempty"`
-	AFK        bool   `json:"afk"`
-	Status     string `json:"status"` // resolved|claimed|frontier|blocked|out_of_scope
-	Rank       int    `json:"rank"`
-	Created    int64  `json:"created,omitempty"` // unix seconds
-	Undermined bool   `json:"undermined"`
-	ClaimedBy  string `json:"claimedBy,omitempty"`
-	Blockers   []int  `json:"blockers"`
-	Body       string `json:"body"`
+	Num          int          `json:"num"`
+	Title        string       `json:"title"`
+	Type         string       `json:"type"`
+	Kind         string       `json:"kind"` // decision|implement
+	PR           string       `json:"pr,omitempty"`
+	AFK          bool         `json:"afk"`
+	Status       string       `json:"status"` // resolved|claimed|frontier|blocked|out_of_scope
+	Rank         int          `json:"rank"`
+	Created      int64        `json:"created,omitempty"` // unix seconds
+	Undermined   bool         `json:"undermined"`
+	ClaimedBy    string       `json:"claimedBy,omitempty"`
+	Blockers     []int        `json:"blockers"`
+	Body         string       `json:"body"`
+	IssueURL     string       `json:"issueUrl,omitempty"` // GitHub mirrors only
+	CommentCount int          `json:"commentCount"`
+	Comments     []commentDoc `json:"comments,omitempty"`
+}
+
+type commentDoc struct {
+	Author    string `json:"author"`
+	CreatedAt string `json:"createdAt"`
+	URL       string `json:"url"`
+	Body      string `json:"body"`
 }
 
 type edgeDoc struct {
@@ -428,25 +438,37 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 	}
 
 	created := e.CreatedTimes()
+	src, mirrored := ghpull.ReadSource(e.Dir)
 	for _, t := range e.Tickets {
 		var at int64
 		if c, ok := created[t.Num]; ok {
 			at = c.Unix()
 		}
+		var comments []commentDoc
+		for _, c := range t.Comments {
+			comments = append(comments, commentDoc{Author: c.Author, CreatedAt: c.CreatedAt, URL: c.HTMLURL, Body: c.Body})
+		}
+		var issueURL string
+		if mirrored {
+			issueURL = fmt.Sprintf("https://github.com/%s/issues/%d", src.Repo, t.Num)
+		}
 		g.Nodes = append(g.Nodes, nodeDoc{
-			Num:        t.Num,
-			Title:      t.Title,
-			Type:       string(t.Type),
-			Kind:       kindOf(t),
-			PR:         t.PR,
-			AFK:        t.AFK(),
-			Status:     displayStatus(t, frontier),
-			Rank:       rank[t.Num],
-			Created:    at,
-			Undermined: len(t.UnderminedBy) > 0,
-			ClaimedBy:  t.ClaimedBy,
-			Blockers:   t.BlockedBy,
-			Body:       ticketBody(t.Path),
+			Num:          t.Num,
+			Title:        t.Title,
+			Type:         string(t.Type),
+			Kind:         kindOf(t),
+			PR:           t.PR,
+			AFK:          t.AFK(),
+			Status:       displayStatus(t, frontier),
+			Rank:         rank[t.Num],
+			Created:      at,
+			Undermined:   len(t.UnderminedBy) > 0,
+			ClaimedBy:    t.ClaimedBy,
+			Blockers:     t.BlockedBy,
+			Body:         ticketBody(t.Path),
+			IssueURL:     issueURL,
+			CommentCount: len(t.Comments),
+			Comments:     comments,
 		})
 		for _, b := range t.BlockedBy {
 			satisfied := false
