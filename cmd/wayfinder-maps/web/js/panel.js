@@ -68,7 +68,11 @@ function commentsList(comments) {
     body.innerHTML = mdToHtml(c.body);
     item.appendChild(body);
     setExpanded(item, toggle, true);
-    toggle.onclick = function() { setExpanded(item, toggle, item.classList.contains("collapsed")); };
+    toggle.onclick = function() {
+      var expanded = item.classList.contains("collapsed");
+      setExpanded(item, toggle, expanded);
+      if (!expanded) alignToTop(item);
+    };
     sec.appendChild(item);
   });
   return sec;
@@ -79,6 +83,13 @@ function setExpanded(item, toggle, expanded) {
   toggle.setAttribute("aria-expanded", String(expanded));
   toggle.setAttribute("aria-label", commentToggleLabel(expanded));
   toggle.title = commentToggleLabel(expanded);
+}
+
+// alignToTop scrolls the list back so a comment that was read past starts at the top.
+function alignToTop(item) {
+  var md = document.querySelector("#panel .md");
+  var top = item.getBoundingClientRect().top - md.getBoundingClientRect().top;
+  if (top < 0) md.scrollTop += top;
 }
 
 function scrollToComments() {
