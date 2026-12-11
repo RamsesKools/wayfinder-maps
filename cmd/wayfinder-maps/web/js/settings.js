@@ -34,6 +34,8 @@ export function mountSettings() {
   freeze.onchange = function() { S.freeze = freeze.checked; save({freezeNodes: S.freeze}); };
   var zoom = document.getElementById("zoombuttons");
   zoom.onchange = function() { S.zoomPref = zoom.checked; save({zoomButtons: S.zoomPref}); applyZoomMode(); };
+  var focusSel = document.getElementById("focusmode");
+  focusSel.onchange = function() { S.focus = focusSel.value; save({focus: S.focus}); };
   var auto = document.getElementById("autorefresh");
   auto.onchange = function() { S.autoRefresh = auto.checked; save({autoRefresh: S.autoRefresh}); placeRefresh(); };
   var upd = document.getElementById("updatecheck");
@@ -51,7 +53,7 @@ export function mountSettings() {
     });
   };
   return function() {
-    zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null;
+    zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus;
     freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; placeRefresh(); acct.value = S.ghAccount; showUpdate();
   };
 }

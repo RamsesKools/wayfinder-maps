@@ -34,6 +34,9 @@ export const S = {
   // Freeze nodes: no idle bob; layout, tweens and every other effect keep moving.
   freeze: false,
 
+  // Focus on the selected ticket: off, full, direct, up or down (see focus.js).
+  focus: "full",
+
   // Update check: the opt-out switch (the stored setting).
   updateCheck: true,
 
