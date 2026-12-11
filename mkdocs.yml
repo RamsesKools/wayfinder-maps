@@ -90,7 +90,6 @@ nav:
       - Settings menu: features/settings.md
       - Export to a static site: features/export.md
       - Narrow screens: features/narrow-screens.md
-      - Custom scrollbars: features/custom-scrollbars.md
       - Pull from GitHub: features/pull.md
       - Open a map from GitHub: features/open-from-github.md
       - GitHub comments: features/ticket-comments.md

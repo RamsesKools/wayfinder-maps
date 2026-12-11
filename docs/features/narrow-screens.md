@@ -33,3 +33,14 @@ The Maps button, the [Refresh button](pull.md#refresh-from-the-viewer) (when it 
 ![The top bar at 360px wide with the panel and gear popover open: the popover draws over the panel](../images/topbar-settings-narrow.png)
 
 For a tall column, point the [compass](compass.md) south.
+
+## Ticket panel
+
+Long links and unbroken words wrap inside the panel instead of pushing it sideways.
+A horizontal bar appears only for content that is still wider than the panel, such as a code block's own bar.
+
+## Scrollbars
+
+Scrollbars across the viewer are slim and dark, matching the palette, instead of the browser's white ones.
+
+![A ticket panel with a thin dark scrollbar on the right and a code block with its own bar at the bottom](../images/custom-scrollbars-live.png)
