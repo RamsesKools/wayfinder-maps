@@ -9,6 +9,11 @@ Every map you open with `serve`, `app` or the viewer is remembered on this machi
 
 ![The splash screen after serving a map from the CLI, listing it under Recent as a map](../images/recent-maps-splash.png)
 
-The list scrolls when it is long.
+Each entry is tagged `local` for a map on disk, a GitHub logo for a cached GitHub map, or a map count for a project.
+The list scrolls when it is long, and a long title is cut off with `...` instead of wrapping.
+![Recent entries at rest, with long titles cut off and local, GitHub and project tags](../images/recent-maps-long-titles.png){ width="420" }
+
+![The same list with the GitHub map hovered, its title shrunk to fit clean up and the forget button](../images/recent-maps-long-titles-hover.png){ width="420" }
+
 A map cached [from GitHub](open-from-github.md) also has a `clean up` button, which deletes the cached copy and the entry.
 The `x` only forgets an entry and never touches files.

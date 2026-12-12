@@ -218,7 +218,11 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 .recent{position:relative;display:flex;align-items:center;gap:10px;text-align:left;
   background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px;padding:11px 14px;cursor:pointer;color:#e6e9ef}
 .recent:hover{border-color:#3a4356;background:rgba(30,35,44,.9)}
-.recent .rname{flex:1;font-size:13px}
+.recent .rname{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:margin-right .14s cubic-bezier(.2,.7,.2,1)}
+.recent:hover .rname{margin-right:22px}
+.recent.cached:hover .rname{margin-right:82px}
+.recent .rmeta{flex:none;display:flex;align-items:center}
+.recent .rmeta svg{width:14px;height:14px;fill:currentColor}
 /* At rest the count sits flush against the right edge; on hover it slides aside
    and the dismiss moves into the space it vacates. The dismiss is taken out of
    flow so that while hidden it costs no layout and cannot hold that space open. */
