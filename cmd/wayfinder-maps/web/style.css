@@ -213,6 +213,9 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 #openfolder{display:inline-block;background:#2b62d6;border:none;color:#fff;font-size:14px;
   padding:11px 22px;border-radius:10px;cursor:pointer;box-shadow:0 4px 20px rgba(43,98,214,.35)}
 #openfolder:hover{background:#356fe6}
+.recent-hrow{position:relative;display:flex;align-items:center;gap:8px;margin:30px 0 10px}
+.recent-hrow .recent-h{margin:0}
+.recent-hrow .tip{left:0;right:auto;text-align:left}
 .recent-h{margin:30px 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280;text-align:left}
 #recents{display:flex;flex-direction:column;gap:8px;max-height:min(264px,26vh);overflow-y:auto;padding-right:2px}
 .recent{position:relative;display:flex;align-items:center;gap:10px;text-align:left;

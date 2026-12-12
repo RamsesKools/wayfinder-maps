@@ -16,4 +16,8 @@ The list scrolls when it is long, and a long title is cut off with `...` instead
 ![The same list with the GitHub map hovered, its title shrunk to fit clean up and the forget button](../images/recent-maps-long-titles-hover.png){ width="420" }
 
 A map cached [from GitHub](open-from-github.md) also has a `clean up` button, which deletes the cached copy and the entry.
+The `?` next to the heading explains both buttons.
+
+![The help bubble next to the Recent heading](../images/recent-maps-help.png){ width="420" }
+
 The `x` only forgets an entry and never touches files.
