@@ -41,6 +41,13 @@ body.hudfolded #hud .dest{display:none}
 body.hudfolded #hud .tshort{display:inline}
 body.hudfolded #compass{bottom:8px}
 #hud .htitle{min-width:110px;flex:1 1 180px}
+#hud .mhead{display:flex;align-items:center;gap:6px;min-width:0}
+#hud .mhead h1{min-width:0;flex:0 1 auto;cursor:pointer}
+#hud .mhead h1:hover{text-decoration:none;color:#fff}
+#hud .mgh,#hud .mcount{display:inline-flex;align-items:center;gap:4px;flex:none;height:20px;padding:0 7px;border:1px solid #262b36;border-radius:999px;background:none;color:#8b93a3;font:inherit;font-size:11px;line-height:1;text-decoration:none;cursor:pointer}
+#hud .mgh:hover,#hud .mcount:hover{color:#e6e9ef;border-color:#3a4150}
+#hud .mgh svg,#hud .mcount svg{width:11px;height:11px;fill:currentColor}
+#hud .mcount[hidden]{display:none}
 #hud h1{font-size:14px;font-weight:600;margin:0;line-height:1.25;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud .dest{font-size:11px;color:#8b93a3;line-height:1.35;margin-top:2px;

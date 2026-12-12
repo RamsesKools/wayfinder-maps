@@ -123,3 +123,46 @@ func TestFailedCommentReadFailsThePull(t *testing.T) {
 		t.Error("pull succeeded without the comments of #11")
 	}
 }
+
+// setMapCommentCount sets the count GraphQL reports for the map issue's comments.
+func (f *fakeGH) setMapCommentCount(count int) {
+	f.t.Helper()
+	doc := f.load("map__10.json")
+	at(doc, "data", "repository", "issue")["comments"] = object{"totalCount": count}
+	f.save("map__10.json", doc)
+}
+
+func TestMapIssueCommentsAreSaved(t *testing.T) {
+	f := fixtures(t)
+	f.setMapCommentCount(1)
+	if err := os.WriteFile(filepath.Join(f.dir, "comments__10.json"), []byte(`[{"user": {"login": "alice"}, "created_at": "2026-04-05T10:00:00Z", "html_url": "https://github.com/acme/widgets/issues/10#issuecomment-1", "body": "Map note."}]`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, _, _ := f.puller(nil)
+	out := filepath.Join(t.TempDir(), "out")
+	if err := p.Pull(Options{Repo: "acme/widgets", Map: 10, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "comments", "map.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"body": "Map note."`) || !strings.Contains(string(b), `"author": "alice"`) {
+		t.Errorf("map comments = %s", b)
+	}
+	if !slices.Contains(commentEndpoints(f), "repos/acme/widgets/issues/10/comments?per_page=100") {
+		t.Errorf("map comments were not read: %v", commentEndpoints(f))
+	}
+}
+
+func TestMapIssueWithoutCommentsWritesNoFile(t *testing.T) {
+	f := fixtures(t)
+	p, _, _ := f.puller(nil)
+	out := filepath.Join(t.TempDir(), "out")
+	if err := p.Pull(Options{Repo: "acme/widgets", Map: 10, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "comments", "map.json")); !os.IsNotExist(err) {
+		t.Errorf("map.json written for a map with no comments: %v", err)
+	}
+}

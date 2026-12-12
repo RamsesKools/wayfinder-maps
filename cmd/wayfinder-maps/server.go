@@ -284,10 +284,18 @@ func effortVersion(dir string) string {
 type graphDoc struct {
 	Name        string    `json:"name"`
 	Destination string    `json:"destination"`
+	Body        string    `json:"body"`            // the map's prose, for the panel
+	Issue       *issueDoc `json:"issue,omitempty"` // GitHub mirrors only
 	Counts      countsDoc `json:"counts"`
 	Nodes       []nodeDoc `json:"nodes"`
 	Edges       []edgeDoc `json:"edges"`
 	Fog         []fogDoc  `json:"fog"`
+}
+
+type issueDoc struct {
+	URL          string       `json:"url"`
+	CommentCount int          `json:"commentCount"`
+	Comments     []commentDoc `json:"comments,omitempty"`
 }
 
 type countsDoc struct {
@@ -439,14 +447,14 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 
 	created := e.CreatedTimes()
 	src, mirrored := ghpull.ReadSource(e.Dir)
+	g.Body = ticketBody(filepath.Join(e.Dir, "map.md"))
+	if mirrored {
+		g.Issue = &issueDoc{URL: fmt.Sprintf("https://github.com/%s/issues/%d", src.Repo, src.Map), CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}
+	}
 	for _, t := range e.Tickets {
 		var at int64
 		if c, ok := created[t.Num]; ok {
 			at = c.Unix()
-		}
-		var comments []commentDoc
-		for _, c := range t.Comments {
-			comments = append(comments, commentDoc{Author: c.Author, CreatedAt: c.CreatedAt, URL: c.HTMLURL, Body: c.Body})
 		}
 		var issueURL string
 		if mirrored {
@@ -468,7 +476,7 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 			Body:         ticketBody(t.Path),
 			IssueURL:     issueURL,
 			CommentCount: len(t.Comments),
-			Comments:     comments,
+			Comments:     commentDocs(t.Comments),
 		})
 		for _, b := range t.BlockedBy {
 			satisfied := false
@@ -483,6 +491,14 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 		g.Fog = append(g.Fog, fogDoc{Title: f.Title, ClearsWith: f.ClearsWith})
 	}
 	return g
+}
+
+func commentDocs(cs []wayfinder.Comment) []commentDoc {
+	var out []commentDoc
+	for _, c := range cs {
+		out = append(out, commentDoc{Author: c.Author, CreatedAt: c.CreatedAt, URL: c.HTMLURL, Body: c.Body})
+	}
+	return out
 }
 
 // ticketBody returns a ticket's prose with the YAML frontmatter stripped, for

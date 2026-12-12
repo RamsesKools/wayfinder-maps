@@ -4,6 +4,10 @@ import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
 import {COL, GLYPH, AFKCOL, HITLCOL, STATION} from "./theme.js";
 import {catKey, countCategory} from "./category.js";
+import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
+import {commentCountLabel} from "./comments.js";
+
+const BUBBLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H6.2L3.5 13.2V11H3.5A1.5 1.5 0 0 1 2 9.5z"/></svg>';
 
 const SHORT_TITLE = 24;
 
@@ -11,11 +15,15 @@ export function buildHud() {
   if (S.category && (!S.categoryFocus || !countCategory(S.nodes, S.category))) S.category = null;
   var hud = document.getElementById("hud"); hud.innerHTML = "";
   var title = el("div", "htitle");
-  var h1 = el("h1"), name = S.graph.name;
+  var head = el("div", "mhead");
+  var h1 = el("h1", "tl"), name = S.graph.name;
   h1.title = name;
+  h1.onclick = function() { openMapPanel(false); };
   h1.appendChild(el("span", "tfull", name));
   h1.appendChild(el("span", "tshort", name.length > SHORT_TITLE ? name.slice(0, SHORT_TITLE).trimEnd() + "..." : name));
-  title.appendChild(h1);
+  head.appendChild(h1);
+  if (S.graph.issue) mapIssueActions(head, S.graph.issue);
+  title.appendChild(head);
   if (S.graph.destination) title.appendChild(el("div", "dest", S.graph.destination));
   hud.appendChild(title);
   var c = S.graph.counts, impl = c.implement && c.implement.total > 0;
@@ -49,6 +57,23 @@ export function buildHud() {
   hud.appendChild(lg);
   hud.appendChild(foldButton(hud));
   markCategory();
+}
+
+// mapIssueActions adds the map issue's GitHub link and comment counter beside the title.
+function mapIssueActions(parent, iss) {
+  var gh = el("a", "mgh");
+  gh.innerHTML = GH_MARK;
+  gh.href = iss.url; gh.target = "_blank"; gh.rel = "noopener";
+  gh.title = "View map on GitHub"; gh.setAttribute("aria-label", gh.title);
+  gh.onclick = function(ev) { ev.preventDefault(); openExternal(iss.url); };
+  parent.appendChild(gh);
+  var cnt = el("button", "mcount");
+  cnt.type = "button";
+  cnt.innerHTML = BUBBLE + "<span>" + iss.commentCount + "</span>";
+  cnt.title = commentCountLabel(iss.commentCount); cnt.setAttribute("aria-label", cnt.title);
+  cnt.hidden = !iss.commentCount;
+  cnt.onclick = function() { openMapPanel(true); };
+  parent.appendChild(cnt);
 }
 
 // toggleCategory lights cat, or clears the light when cat is already the lit one.

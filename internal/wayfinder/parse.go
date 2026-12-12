@@ -123,6 +123,8 @@ type Effort struct {
 	Name    string
 	Map     *Map
 	Tickets []*Ticket
+	// MapComments are the map issue's GitHub comments; none for a local map.
+	MapComments []Comment
 }
 
 func (e *Effort) ByNum(n int) *Ticket {
