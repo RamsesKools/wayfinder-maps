@@ -287,12 +287,19 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 #openfolder{display:inline-block;background:#2b62d6;border:none;color:#fff;font-size:14px;
   padding:11px 22px;border-radius:10px;cursor:pointer;box-shadow:0 4px 20px rgba(43,98,214,.35)}
 #openfolder:hover{background:#356fe6}
+.recent-hrow{position:relative;display:flex;align-items:center;gap:8px;margin:30px 0 10px}
+.recent-hrow .recent-h{margin:0}
+.recent-hrow .tip{left:0;right:auto;text-align:left}
 .recent-h{margin:30px 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280;text-align:left}
 #recents{display:flex;flex-direction:column;gap:8px;max-height:min(264px,26vh);overflow-y:auto;padding-right:2px}
 .recent{position:relative;display:flex;align-items:center;gap:10px;text-align:left;
   background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px;padding:11px 14px;cursor:pointer;color:#e6e9ef}
 .recent:hover{border-color:#3a4356;background:rgba(30,35,44,.9)}
-.recent .rname{flex:1;font-size:13px}
+.recent .rname{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:margin-right .14s cubic-bezier(.2,.7,.2,1)}
+.recent:hover .rname{margin-right:22px}
+.recent.cached:hover .rname{margin-right:82px}
+.recent .rmeta{flex:none;display:flex;align-items:center}
+.recent .rmeta svg{width:14px;height:14px;fill:currentColor}
 /* At rest the count sits flush against the right edge; on hover it slides aside
    and the dismiss moves into the space it vacates. The dismiss is taken out of
    flow so that while hidden it costs no layout and cannot hold that space open. */
@@ -365,7 +372,7 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   .splashcard{width:min(900px,90vw);margin:auto}
   .splashcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}
-  .splashrecent .recent-h{margin-top:0}
+  .splashrecent .recent-hrow{margin-top:0}
   #recents{max-height:min(440px,calc(100vh - 180px))}
 }
 #maplist{flex-direction:column;padding:56px 40px 40px;overflow:auto}
