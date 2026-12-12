@@ -9,4 +9,4 @@ blocked_by: []
 
 ## Answer
 
-Use sqlite.
+_Closed on GitHub; see its comments._

@@ -85,7 +85,7 @@ type Status struct {
 
 // Check reports what an update would do without touching disk. pin may be empty for latest.
 func (u *Updater) Check(ctx context.Context, pin string) (Status, error) {
-	if err := u.preflight(); err != nil {
+	if _, err := u.preflight(); err != nil {
 		return Status{}, err
 	}
 	return u.plan(ctx, pin)
@@ -93,7 +93,7 @@ func (u *Updater) Check(ctx context.Context, pin string) (Status, error) {
 
 // Update installs pin (or latest) over the running install unless it is already current and force is unset.
 func (u *Updater) Update(ctx context.Context, pin string, force bool) (Status, error) {
-	if err := u.preflight(); err != nil {
+	if _, err := u.preflight(); err != nil {
 		return Status{}, err
 	}
 	st, err := u.plan(ctx, pin)
@@ -117,6 +117,10 @@ func (u *Updater) Latest(ctx context.Context) (string, error) {
 	return u.resolveTarget(ctx, "")
 }
 
+// Installed is the receipt of what is on disk now, which an update may have moved past the
+// running version. It refuses wherever Update would.
+func (u *Updater) Installed() (Receipt, error) { return u.preflight() }
+
 // Newer reports whether tag latest is a later release than tag current (both v-prefixed).
 func Newer(latest, current string) bool { return compare(current, latest) < 0 }
 
@@ -130,25 +134,25 @@ func (u *Updater) plan(ctx context.Context, pin string) (Status, error) {
 	return st, nil
 }
 
-func (u *Updater) preflight() error {
+func (u *Updater) preflight() (Receipt, error) {
+	var r Receipt
 	if u.Current == "" || u.Current == "dev" {
-		return &RefusalError{"this is a dev build (from source or go install), not a release; install a release with install.sh to enable self-update"}
+		return r, &RefusalError{"this is a dev build (from source or go install), not a release; install a release with install.sh to enable self-update"}
 	}
 	if u.GOOS != "darwin" && u.GOOS != "linux" {
-		return &RefusalError{fmt.Sprintf("self-update does not support %s yet; download the archive from Releases", u.GOOS)}
+		return r, &RefusalError{fmt.Sprintf("self-update does not support %s yet; download the archive from Releases", u.GOOS)}
 	}
 	data, err := os.ReadFile(filepath.Join(filepath.Dir(u.Exe), ReceiptName))
 	if errors.Is(err, os.ErrNotExist) {
-		return &RefusalError{fmt.Sprintf("no %s next to %s, so it was not installed by install.sh (go install or a manual download?); reinstall with install.sh or update the way you installed it", ReceiptName, u.Exe)}
+		return r, &RefusalError{fmt.Sprintf("no %s next to %s, so it was not installed by install.sh (go install or a manual download?); reinstall with install.sh or update the way you installed it", ReceiptName, u.Exe)}
 	}
 	if err != nil {
-		return err
+		return r, err
 	}
-	var r Receipt
 	if err := json.Unmarshal(data, &r); err != nil {
-		return &RefusalError{fmt.Sprintf("%s next to %s is not valid JSON (%v); reinstall with install.sh", ReceiptName, u.Exe, err)}
+		return r, &RefusalError{fmt.Sprintf("%s next to %s is not valid JSON (%v); reinstall with install.sh", ReceiptName, u.Exe, err)}
 	}
-	return nil
+	return r, nil
 }
 
 // resolveTarget returns a v-prefixed tag: the pin, or latest via the /releases/latest redirect (no API, no token).

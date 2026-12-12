@@ -11,23 +11,27 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 ## The star-map viewer
 
 - [Start and goal](start-and-goal.md): the map reads as a journey, with the fog gathered in the goal.
+- [Focus mode](focus-mode.md): click a ticket to light its dependency chain and dim the rest, with a choice of which part stays lit.
+- [Focus on category](focus-on-category.md): click a status chip or legend item in the bottom bar to light every ticket in that category.
 - [Compass](compass.md): point the map in any of 8 directions, or go radial.
-- [Tickets placed by age](age-layout.md): later tickets drift toward the goal.
+- [How tickets are placed](ticket-placement.md): depth and age set the column, and physics spreads the rest.
 - [Settings menu](settings.md): the gear popover with the viewer's toggles.
 - [Export to a static site](export.md): share or embed a map, no install needed to view it.
 - [Narrow screens](narrow-screens.md): stays usable in a narrow window or side panel.
 
 ## Opening maps
 
-- [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`.
+- [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`, in batches.
+  The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
 - [Open a map from GitHub](open-from-github.md): open one straight from the splash.
-- [Recent maps](recent-maps.md): get back to maps you opened before.
+- [GitHub comments](ticket-comments.md): read a ticket's or the map issue's comments in the panel, with links to GitHub.
+- [Recent maps](recent-maps.md): get back to maps you opened before, in their own column on wide screens.
 
 ## Installing and updating
 
 - [install-skill](install-skill.md): install the skills that match your binary.
-- [self-update](self-update.md): the binary upgrades itself.
-- [Outdated notice](update-notice.md): hear about a newer release, with the right update command.
+- [self-update](self-update.md): the binary upgrades itself, from the terminal or with the [Update button](settings.md#update-from-the-viewer) in the viewer.
+- [Outdated notice](update-notice.md): hear about a newer release, with the right update command, or [check right now](settings.md#update-check) from the viewer.
 
 ## Look and feel
 

@@ -39,7 +39,7 @@ func TestDetect(t *testing.T) {
 func TestHint(t *testing.T) {
 	want := map[Method]string{
 		Script:    "wayfinder-maps self-update",
-		Homebrew:  "brew upgrade wayfinder-maps",
+		Homebrew:  "brew update && brew upgrade wayfinder-maps",
 		GoInstall: "go install github.com/RamsesKools/wayfinder-maps/cmd/wayfinder-maps@latest",
 		Manual:    "https://github.com/RamsesKools/wayfinder-maps/releases/latest",
 		Dev:       "",

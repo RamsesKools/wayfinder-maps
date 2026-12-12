@@ -1,18 +1,26 @@
 *{box-sizing:border-box}
+:root{color-scheme:dark}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070d;
   font:14px/1.5 ui-sans-serif,-apple-system,Segoe UI,Roboto,sans-serif;color:#e6e9ef}
+/* Chromium and Safari read the ::-webkit-scrollbar parts; Firefox gets the standard pair. */
+@supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:#323a4b transparent}
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#323a4b;border:3px solid transparent;border-radius:999px;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#4a5366;background-clip:padding-box}
 /* touch-action:none — the canvas owns every touch gesture (pan, pinch, tap);
    without it the browser pans/zooms the page instead. */
 #sky{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
 #sky.drag{cursor:grabbing}
 /* HUD: a flat full-width bar along the bottom, out of the constellation's way.
    Slides down and fades when a detail panel opens so the reader sees only the map. */
-#hud{position:fixed;left:0;right:0;bottom:0;z-index:5;
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:7;
   display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:11px 22px;
   background:linear-gradient(0deg,rgba(7,10,16,.94),rgba(11,14,21,.55));
   border-top:1px solid #1b212e;backdrop-filter:blur(10px);
   transition:transform .24s cubic-bezier(.2,.7,.2,1),opacity .24s}
-body.panelopen #hud{transform:translateY(105%);opacity:0;pointer-events:none}
 #hud.folded>:not(.htitle):not(.hudfold){display:none}
 #hud .hudfold{position:absolute;left:68px;top:0;transform:translateY(-100%);width:34px;height:18px;padding:0;
   display:flex;align-items:center;justify-content:center;cursor:pointer;color:#8b93a3;
@@ -33,6 +41,13 @@ body.hudfolded #hud .dest{display:none}
 body.hudfolded #hud .tshort{display:inline}
 body.hudfolded #compass{bottom:8px}
 #hud .htitle{min-width:110px;flex:1 1 180px}
+#hud .mhead{display:flex;align-items:center;gap:6px;min-width:0}
+#hud .mhead h1{min-width:0;flex:0 1 auto;cursor:pointer}
+#hud .mhead h1:hover{text-decoration:none;color:#fff}
+#hud .mgh,#hud .mcount{display:inline-flex;align-items:center;gap:4px;flex:none;height:20px;padding:0 7px;border:1px solid #262b36;border-radius:999px;background:none;color:#8b93a3;font:inherit;font-size:11px;line-height:1;text-decoration:none;cursor:pointer}
+#hud .mgh:hover,#hud .mcount:hover{color:#e6e9ef;border-color:#3a4150}
+#hud .mgh svg,#hud .mcount svg{width:11px;height:11px;fill:currentColor}
+#hud .mcount[hidden]{display:none}
 #hud h1{font-size:14px;font-weight:600;margin:0;line-height:1.25;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud .dest{font-size:11px;color:#8b93a3;line-height:1.35;margin-top:2px;
@@ -75,12 +90,27 @@ a.c.pr:hover{background:rgba(95,209,192,.12);border-color:#5fd1c0}
 #hud .legend b{font-weight:400;white-space:nowrap}
 #hud .legend .glyph{margin-right:4px}
 #hud.hasimpl .legend{flex-wrap:wrap;gap:4px 12px;max-width:230px}
+#hud .catbtn{background:none;font-family:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;margin:0;transition:box-shadow .15s,filter .15s}
+#hud .catbtn:not(:disabled){cursor:pointer}
+#hud .catbtn:not(:disabled):hover{filter:brightness(1.3)}
+#hud .catbtn:focus-visible{outline:2px solid #4f8cff;outline-offset:2px}
+#hud .catbtn.on{box-shadow:0 0 0 1px currentColor,0 0 10px -2px currentColor}
+#hud .legend .catbtn{font:inherit;color:inherit;padding:1px 4px;margin:-1px -4px;border:0;border-radius:999px;white-space:nowrap}
+#hud .legend .catbtn.on{background:rgba(255,255,255,.08);box-shadow:none}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
-#panel{position:fixed;top:0;right:0;height:100%;width:min(420px,86vw);z-index:6;
-  background:rgba(12,15,21,.94);border-left:1px solid #262b36;backdrop-filter:blur(10px);
+#panel{position:fixed;top:calc(var(--topbarb,16px) + 12px);right:0;bottom:var(--panelbottom,0px);width:min(420px,86vw);z-index:6;
+  background:rgba(12,15,21,.94);border-top:1px solid #262b36;border-bottom:1px solid #262b36;border-left:1px solid #262b36;backdrop-filter:blur(10px);
   transform:translateX(102%);transition:transform .22s cubic-bezier(.2,.7,.2,1);
   display:flex;flex-direction:column;padding:20px 22px}
 #panel.open{transform:translateX(0)}
+#panel.folded{transform:translateX(100%)}
+#pfold{position:absolute;left:-22px;top:50%;transform:translateY(-50%);width:22px;height:56px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:rgba(12,15,21,.94);border:1px solid #262b36;border-right:none;border-radius:8px 0 0 8px;color:#8b93a3}
+#pfold:hover{color:#e6e9ef}
+#pfold:focus-visible{outline:2px solid #4f8cff;outline-offset:-2px}
+#pfold svg{width:10px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s}
+#panel.folded #pfold svg{transform:rotate(180deg)}
+#panel:not(.open) #pfold{visibility:hidden}
 #panel .x{position:absolute;top:14px;right:16px;cursor:pointer;color:#8b93a3;font-size:20px;line-height:1}
 #panel .x:hover{color:#e6e9ef}
 #panel h2{font-size:17px;margin:2px 0 10px;padding-right:24px}
@@ -89,7 +119,7 @@ a.c.pr:hover{background:rgba(95,209,192,.12);border-color:#5fd1c0}
 /* Extend the scroll area to both panel edges — right so the scrollbar rides
    the far edge, left so the divider rule runs flush to the panel border — and
    re-add the 22px insets as inner padding so text keeps its margins. */
-#panel .md{flex:1;overflow:auto;border-top:1px solid #262b36;padding-top:14px;
+#panel .md{flex:1;overflow:auto;overflow-wrap:anywhere;border-top:1px solid #262b36;padding-top:14px;
   margin-left:-22px;padding-left:22px;
   margin-right:-22px;padding-right:22px;font-size:13px;line-height:1.65;color:#cfd4de}
 #panel .md>*:first-child{margin-top:0}
@@ -113,13 +143,34 @@ a.c.pr:hover{background:rgba(95,209,192,.12);border-color:#5fd1c0}
 #panel .md em{color:#d3b98a;font-style:italic}
 #panel .md hr{border:none;border-top:1px solid #262b36;margin:14px 0}
 #panel .md blockquote{border-left:3px solid #3a4150;margin:9px 0;padding:2px 0 2px 12px;color:#9aa2b1}
+/* GitHub comments: a chip that opens the list, and the list under the body. */
+#panel a.c.ghlink{display:inline-flex;align-items:center;gap:5px;color:#cfd4de;border-color:#3a4150;text-decoration:none;cursor:pointer}
+#panel a.c.ghlink:hover{border-color:#8b93a3;color:#e6e9ef}
+#panel a.c.ghlink svg{width:12px;height:12px;fill:currentColor}
+#panel .clist{margin-top:18px;border-top:1px solid #262b36;padding-top:12px}
+#panel .ctitle{font-size:12px;color:#9aa2b1;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+#panel .comment{border-bottom:1px solid #20242e;padding:0 0 10px}
+#panel .comment:last-child{border-bottom:none}
+/* Sticky respects the list's 14px padding-top, so lift the header into it. */
+#panel .chead{position:sticky;top:-14px;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:#8b93a3;background:#0c0f15;padding:10px 0 6px}
+#panel .ctoggle{margin-left:auto;background:none;border:0;padding:2px;margin-right:-2px;color:#8b93a3;cursor:pointer;display:inline-flex}
+#panel .ctoggle:hover{color:#e6e9ef}
+#panel .ctoggle svg{width:14px;height:14px;transition:transform .15s}
+#panel .comment.collapsed .ctoggle svg{transform:rotate(-90deg)}
+#panel .comment.collapsed .cbody{display:none}
+#panel .cpreview{display:none;flex-basis:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:#9aa2b1;margin-top:-2px}
+#panel .comment.collapsed .cpreview{display:block}
+#panel .cauthor{color:#e6e9ef;font-weight:600}
+#panel .comment a.cgh{display:inline-flex;color:#8b93a3}
+#panel .comment a.cgh:hover{color:#e6e9ef}
+#panel .comment a.cgh svg{width:14px;height:14px;fill:currentColor}
+#panel .cbody{font-size:13px}
 /* Top bar: back, pull, project tag and the hint in one wrapping row, so items
    never overlap each other. Clicks fall through gaps to the canvas. */
-#topbar{position:fixed;top:16px;left:16px;right:16px;z-index:5;display:none;flex-wrap:wrap;align-items:center;gap:8px 10px;
-  pointer-events:none;transition:opacity .24s}
+/* Above the detail panel, so the gear popover draws over it. */
+#topbar{position:fixed;top:16px;left:16px;right:16px;z-index:8;display:none;flex-wrap:wrap;align-items:center;gap:8px 10px;
+  pointer-events:none}
 #topbar>*{pointer-events:auto}
-body.panelopen #topbar{right:calc(min(420px,86vw) + 16px)}
-@media (max-width:700px){body.panelopen #topbar{opacity:0;pointer-events:none}body.panelopen #topbar>*{pointer-events:none}}
 #brand{width:28px;height:28px;pointer-events:none}
 #hint{font-size:11px;color:#4b5261;flex:1 1 auto;text-align:right;pointer-events:none}
 #backbtn,#pullbtn{display:flex;align-items:center;
@@ -157,12 +208,29 @@ body.panelopen #topbar{right:calc(min(420px,86vw) + 16px)}
 .setinput::placeholder{color:#6b7385}
 .setinput:focus{outline:none;border-color:#4f8cff}
 .setinput.bad{border-color:#e5646a}
+.setselect{flex:none;margin-left:auto;box-sizing:border-box;height:26px;padding:0 6px;font:inherit;font-size:12px;color:#e6e9ef;background:#0b0e14;border:1px solid #3a4356;border-radius:6px}
+.setselect:focus{outline:none;border-color:#4f8cff}
 #updinfo{padding:2px 10px 8px;color:#8b93a3;font-size:12px;line-height:1.4}
 #updinfo[hidden]{display:none}
 #updinfo.old #updver{color:#f0b35a}
+#updnote{margin-top:2px;color:#7fd6a0;overflow-wrap:anywhere}
+#updnote[hidden]{display:none}
+#updinfo.old #updnote{color:#f0b35a}
+#updinfo.failed #updnote{color:#ff8a8a}
+#updrestart{margin-top:4px;color:#ffd873;font-weight:600}
+#updrestart[hidden],#updinstall[hidden]{display:none}
+#updinstall{display:block;margin:6px 0 2px;height:26px;padding:0 14px;font-size:12px;color:#fff;background:#2b62d6;border-color:#2b62d6}
+#updinstall:hover:not([aria-disabled=true]){color:#fff;background:#356fe6;border-color:#356fe6}
 #updhint{margin-top:2px;color:#b7bdc9;user-select:all;overflow-wrap:anywhere}
 #updhint[hidden]{display:none}
 .swl{position:relative;display:flex;margin-left:auto;cursor:pointer}
+/* A small action in a settings row, riding right beside its switch. */
+.rowbtn{flex:none;min-width:80px;margin-left:auto;padding:0 9px;height:22px;font:inherit;font-size:11px;color:#b7bdc9;cursor:pointer;
+  background:#0b0e14;border:1px solid #3a4356;border-radius:999px}
+.rowbtn:hover{color:#e6e9ef;border-color:#8b93a3}
+.rowbtn:focus-visible{outline:2px solid #4f8cff;outline-offset:2px}
+.rowbtn[aria-disabled=true]{opacity:.5;cursor:default}
+.rowbtn+.swl{margin-left:0}
 .swl input{position:absolute;opacity:0;pointer-events:none}
 .sw{position:relative;flex:none;width:30px;height:17px;border-radius:999px;background:#2a303d;transition:background .15s}
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#b7bdc9;transition:transform .15s,background .15s}
@@ -177,7 +245,13 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
   background:rgba(14,18,26,.72);border:1px solid #262b36;border-radius:50%;color:#b7bdc9;backdrop-filter:blur(8px)}
 #zoombtns button:hover{color:#e6e9ef;border-color:#3a4356}
 #backbtn:hover,#pullbtn:hover{color:#e6e9ef;border-color:#3a4356}
-#pullbtn[hidden]{display:none}
+#pullctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+#pullctl[hidden]{display:none}
+/* In the popover there is room to spell out repo#map under the button; the top bar leaves it to the tooltips. */
+#pullsrc{display:none;min-width:0;overflow-wrap:anywhere;font-size:12px;color:#8a92a3}
+#pullslot #pullctl{gap:4px 6px;padding:2px 10px 8px}
+#pullslot #pullbtn{flex:1 0 100%;justify-content:center}
+#pullslot #pullsrc{display:block}
 #pullbtn:disabled{opacity:.5;cursor:default}
 #pullacct,#pullstat{font-size:12px;color:#8a92a3;white-space:nowrap}
 #pullacct[hidden],#pullstat[hidden]{display:none}
@@ -294,6 +368,13 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 #ghstat .spin{display:none;flex:none;width:11px;height:11px;border:2px solid #3a4356;border-top-color:#9db4ff;border-radius:50%;animation:pullspin .8s linear infinite}
 #ghstat.run .spin{display:block}
 #ghstat.err{color:#ff8a8a}
+/* Wide splash: Open Folder and GitHub on the left, Recent on the right. margin:auto keeps a card taller than the window scrollable to its top. */
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  .splashcard{width:min(900px,90vw);margin:auto}
+  .splashcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}
+  .splashrecent .recent-hrow{margin-top:0}
+  #recents{max-height:min(440px,calc(100vh - 180px))}
+}
 #maplist{flex-direction:column;padding:56px 40px 40px;overflow:auto}
 /* Title and the way out sit side by side at the top-left, so the escape hatch
    reads as attached to the project rather than floating in the corner. */

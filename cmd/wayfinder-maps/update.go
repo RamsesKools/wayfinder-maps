@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/installmethod"
+	"github.com/RamsesKools/wayfinder-maps/internal/selfupdate"
 	"github.com/RamsesKools/wayfinder-maps/internal/updatecheck"
 	"github.com/RamsesKools/wayfinder-maps/internal/version"
 )
@@ -63,13 +64,45 @@ func startUpdateNotice() (wait func()) {
 	return notifier{getenv: os.Getenv, tty: tty, settings: loadSettings(), checker: updateChecker(), out: os.Stderr, settingsFile: f}.start()
 }
 
-// updateInfo is the viewer's view of the check: only the current version while it is off.
+// updateInfo is the viewer's view of the check. Enabled is the automatic check: while it
+// is off, only a check asked for by hand reports more than the current version.
 type updateInfo struct {
 	Enabled  bool   `json:"enabled"`
 	Current  string `json:"current"`
 	Latest   string `json:"latest,omitempty"`
 	Outdated bool   `json:"outdated,omitempty"`
 	Hint     string `json:"hint,omitempty"`
+	// CanUpdate means the viewer can install Latest itself.
+	CanUpdate bool `json:"canUpdate,omitempty"`
+	// Restart is the version installed on disk that this process is not running yet.
+	Restart string `json:"restart,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
+
+// addInstallState fills CanUpdate and Restart. Only install.sh installs can update themselves.
+func addInstallState(info *updateInfo, m installmethod.Method) {
+	if m != installmethod.Script {
+		return
+	}
+	u, err := newUpdater()
+	if err != nil {
+		return
+	}
+	rcpt, err := u.Installed()
+	if err != nil {
+		return
+	}
+	onDisk := "v" + info.Current
+	if rcpt.Version != "" && rcpt.Version != onDisk {
+		onDisk, info.Restart = rcpt.Version, rcpt.Version
+	}
+	if info.Latest == "" {
+		return
+	}
+	info.CanUpdate = info.Outdated && selfupdate.Newer(info.Latest, onDisk)
+	if info.Restart != "" && !info.CanUpdate {
+		info.Hint = ""
+	}
 }
 
 var updateMu sync.Mutex
@@ -79,6 +112,7 @@ func currentUpdateInfo() updateInfo {
 	c := updateChecker()
 	info := updateInfo{Current: c.Current}
 	if !loadSettings().UpdateCheck || c.Method == installmethod.Dev {
+		addInstallState(&info, c.Method)
 		return info
 	}
 	info.Enabled = true
@@ -87,5 +121,46 @@ func currentUpdateInfo() updateInfo {
 	if r, err := c.Check(context.Background()); err == nil {
 		info.Latest, info.Outdated, info.Hint = r.Latest, r.Outdated, r.Hint
 	}
+	addInstallState(&info, c.Method)
+	return info
+}
+
+// checkUpdateNow asks the release server on request, even with the automatic check off.
+func checkUpdateNow(ctx context.Context) updateInfo {
+	c := updateChecker()
+	info := updateInfo{Enabled: loadSettings().UpdateCheck, Current: c.Current}
+	updateMu.Lock()
+	defer updateMu.Unlock()
+	if r, err := c.Refresh(ctx); err != nil {
+		info.Error = err.Error()
+	} else {
+		info.Latest, info.Outdated, info.Hint = r.Latest, r.Outdated, r.Hint
+	}
+	addInstallState(&info, c.Method)
+	return info
+}
+
+// installMu allows one install at a time, however many tabs ask.
+var installMu sync.Mutex
+
+// installUpdate installs the latest release over this install, and only when that is an
+// upgrade. This process stays on the old version until it is restarted.
+func installUpdate(ctx context.Context) updateInfo {
+	installMu.Lock()
+	defer installMu.Unlock()
+	info := checkUpdateNow(ctx)
+	if !info.CanUpdate {
+		return info
+	}
+	u, err := newUpdater()
+	if err == nil {
+		_, err = u.Update(ctx, info.Latest, false)
+	}
+	if err != nil {
+		info.Error = err.Error()
+		return info
+	}
+	fmt.Fprintf(os.Stderr, "wayfinder-maps: installed %s from the viewer; restart to use it\n", info.Latest)
+	info.CanUpdate, info.Hint, info.Restart = false, "", info.Latest
 	return info
 }

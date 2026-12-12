@@ -4,7 +4,8 @@ import {S, canvas} from "./state.js";
 import {clamp} from "./util.js";
 import {col} from "./theme.js";
 import {w2s} from "./draw.js";
-import {openPanel, closePanel} from "./panel.js";
+import {openPanel, openMapPanel, closePanel} from "./panel.js";
+import {clearCategory} from "./hud.js";
 
 var down = false, moved = 0, last = {x: 0, y: 0};
 
@@ -27,7 +28,7 @@ canvas.addEventListener("wheel", function(ev) {
   zoomAt(ev.clientX, ev.clientY, clamp(S.goal.s * f, 0.15, 4));
 }, {passive: false});
 window.addEventListener("keydown", function(ev) {
-  if (ev.key === "Escape") closePanel();
+  if (ev.key === "Escape") { closePanel(); clearCategory(); }
   else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) {
     if (ev.key === "+" || ev.key === "=") zoomStep(1.4); else if (ev.key === "-" || ev.key === "_") zoomStep(1 / 1.4);
   }
@@ -115,5 +116,15 @@ function hitTest(mx, my, pad) {
     var hit = Math.max(minHit, col(n).r * S.cam.s + 8);
     if (d < hit && d < bd) { bd = d; best = n; }
   });
-  if (best) openPanel(best); else closePanel();
+  clearCategory();
+  if (best) openPanel(best);
+  else if (startHit(mx, my, pad)) openMapPanel(false);
+  else closePanel();
+}
+
+// startHit reports whether a click landed on the start node, which opens the map panel.
+function startHit(mx, my, pad) {
+  var s = S.startPt; if (!s) return false;
+  var p = w2s(s);
+  return Math.hypot(p.x - mx, p.y - my) < Math.max(pad || 15, s.r * S.cam.s + 8);
 }

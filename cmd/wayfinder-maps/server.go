@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
@@ -131,7 +133,7 @@ func newServer(initial string) http.Handler {
 		writeJSON(w, loadRecents())
 	})
 
-	// Viewer preferences (map flow direction, frozen nodes, update check); POSTs merge into the stored ones. POST with a custom header, like
+	// Viewer preferences (map flow direction, frozen nodes, update check, ...); POSTs merge into the stored ones. POST with a custom header, like
 	// the other writes, so a foreign page cannot change them.
 	mux.HandleFunc("/api/settings", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
@@ -145,7 +147,7 @@ func newServer(initial string) http.Handler {
 		var p settingsPatch
 		s := loadSettings()
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p); err != nil || !p.apply(&s) {
-			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck or ghAccount is required", http.StatusBadRequest)
+			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons or autoRefresh is required", http.StatusBadRequest)
 			return
 		}
 		if err := saveSettings(s); err != nil {
@@ -158,6 +160,25 @@ func newServer(initial string) http.Handler {
 	// The running version and the latest release, from the cache shared with the CLI.
 	mux.HandleFunc("/api/update", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, currentUpdateInfo())
+	})
+	// A check on request. POST with a custom header, so a foreign page cannot make the server call out.
+	mux.HandleFunc("/api/update/check", func(w http.ResponseWriter, r *http.Request) {
+		if !needsHeader(w, r, http.MethodPost) {
+			return
+		}
+		writeJSON(w, checkUpdateNow(r.Context()))
+	})
+	// Replaces the installed binary, so a DNS-rebound page must not get through either. It takes no
+	// version: only the latest release. Closing the tab does not cancel a started install.
+	mux.HandleFunc("/api/update/install", func(w http.ResponseWriter, r *http.Request) {
+		if !localHost(r.Host) {
+			http.Error(w, "only requests addressed to localhost may install", http.StatusForbidden)
+			return
+		}
+		if !needsHeader(w, r, http.MethodPost) {
+			return
+		}
+		writeJSON(w, installUpdate(context.WithoutCancel(r.Context())))
 	})
 
 	// Maps in a chosen project; opening one records it in recents.
@@ -188,23 +209,30 @@ func newServer(initial string) http.Handler {
 		writeJSON(w, map[string]any{"pullable": ok, "repo": src.Repo, "map": src.Map, "account": src.Account})
 	})
 
-	// Re-pull a GitHub-backed effort into .plan/ and stream progress as SSE
-	// ("progress" {done,total}, then "done" or "error" {message}). POST with a
-	// custom header (forces a CORS preflight), since it pulls from GitHub and
-	// writes files; the viewer then refreshes the map.
-	mux.HandleFunc("/api/pull", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.Header.Get("X-Wayfinder") == "" {
-			http.Error(w, "POST with X-Wayfinder required", http.StatusBadRequest)
-			return
-		}
-		effort := r.URL.Query().Get("effort")
-		if _, ok := readPullSource(effort); !ok {
-			http.Error(w, "not a GitHub-backed map (no .source.json); run wayfinder-maps pull once", http.StatusBadRequest)
-			return
-		}
-		streamSSE(w, func(progress func(done, total int)) (any, error) {
-			return map[string]string{}, runPull(effort, progress)
+	// pullStream runs a pull of a GitHub-backed effort and streams it as SSE
+	// ("progress" {done,total,batch,batches}, then "done" or "error" {message}).
+	// POST with a custom header (forces a CORS preflight), since it pulls from
+	// GitHub and writes files.
+	pullStream := func(path string, run func(effort string, progress func(ghpull.Step)) (any, error)) {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			if !needsHeader(w, r, http.MethodPost) {
+				return
+			}
+			effort := r.URL.Query().Get("effort")
+			if _, ok := readPullSource(effort); !ok {
+				http.Error(w, "not a GitHub-backed map (no .source.json); run wayfinder-maps pull once", http.StatusBadRequest)
+				return
+			}
+			streamSSE(w, func(progress func(ghpull.Step)) (any, error) { return run(effort, progress) })
 		})
+	}
+	pullStream("/api/pull", func(effort string, progress func(ghpull.Step)) (any, error) {
+		return map[string]string{}, runPull(effort, progress)
+	})
+	// The viewer's periodic refresh: "done" says whether anything was pulled.
+	pullStream("/api/autorefresh", func(effort string, progress func(ghpull.Step)) (any, error) {
+		pulled, err := autoRefresh(effort, progress)
+		return map[string]bool{"pulled": pulled}, err
 	})
 
 	// A cheap change token the client polls: the newest mtime across map.md +
@@ -215,6 +243,16 @@ func newServer(initial string) http.Handler {
 	})
 
 	return mux
+}
+
+// localHost reports whether a Host header names this machine. A page that rebinds its own
+// DNS name to 127.0.0.1 passes the same-origin checks but still sends that name.
+func localHost(hostport string) bool {
+	host, _, err := net.SplitHostPort(hostport)
+	if err != nil {
+		host = strings.Trim(hostport, "[]")
+	}
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
 // effortVersion is the newest mtime across map.md and tickets/*.md, plus the
@@ -246,10 +284,18 @@ func effortVersion(dir string) string {
 type graphDoc struct {
 	Name        string    `json:"name"`
 	Destination string    `json:"destination"`
+	Body        string    `json:"body"`            // the map's prose, for the panel
+	Issue       *issueDoc `json:"issue,omitempty"` // GitHub mirrors only
 	Counts      countsDoc `json:"counts"`
 	Nodes       []nodeDoc `json:"nodes"`
 	Edges       []edgeDoc `json:"edges"`
 	Fog         []fogDoc  `json:"fog"`
+}
+
+type issueDoc struct {
+	URL          string       `json:"url"`
+	CommentCount int          `json:"commentCount"`
+	Comments     []commentDoc `json:"comments,omitempty"`
 }
 
 type countsDoc struct {
@@ -279,19 +325,29 @@ type frontierDoc struct {
 }
 
 type nodeDoc struct {
-	Num        int    `json:"num"`
-	Title      string `json:"title"`
-	Type       string `json:"type"`
-	Kind       string `json:"kind"` // decision|implement
-	PR         string `json:"pr,omitempty"`
-	AFK        bool   `json:"afk"`
-	Status     string `json:"status"` // resolved|claimed|frontier|blocked|out_of_scope
-	Rank       int    `json:"rank"`
-	Created    int64  `json:"created,omitempty"` // unix seconds
-	Undermined bool   `json:"undermined"`
-	ClaimedBy  string `json:"claimedBy,omitempty"`
-	Blockers   []int  `json:"blockers"`
-	Body       string `json:"body"`
+	Num          int          `json:"num"`
+	Title        string       `json:"title"`
+	Type         string       `json:"type"`
+	Kind         string       `json:"kind"` // decision|implement
+	PR           string       `json:"pr,omitempty"`
+	AFK          bool         `json:"afk"`
+	Status       string       `json:"status"` // resolved|claimed|frontier|blocked|out_of_scope
+	Rank         int          `json:"rank"`
+	Created      int64        `json:"created,omitempty"` // unix seconds
+	Undermined   bool         `json:"undermined"`
+	ClaimedBy    string       `json:"claimedBy,omitempty"`
+	Blockers     []int        `json:"blockers"`
+	Body         string       `json:"body"`
+	IssueURL     string       `json:"issueUrl,omitempty"` // GitHub mirrors only
+	CommentCount int          `json:"commentCount"`
+	Comments     []commentDoc `json:"comments,omitempty"`
+}
+
+type commentDoc struct {
+	Author    string `json:"author"`
+	CreatedAt string `json:"createdAt"`
+	URL       string `json:"url"`
+	Body      string `json:"body"`
 }
 
 type edgeDoc struct {
@@ -390,25 +446,37 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 	}
 
 	created := e.CreatedTimes()
+	src, mirrored := ghpull.ReadSource(e.Dir)
+	g.Body = ticketBody(filepath.Join(e.Dir, "map.md"))
+	if mirrored {
+		g.Issue = &issueDoc{URL: fmt.Sprintf("https://github.com/%s/issues/%d", src.Repo, src.Map), CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}
+	}
 	for _, t := range e.Tickets {
 		var at int64
 		if c, ok := created[t.Num]; ok {
 			at = c.Unix()
 		}
+		var issueURL string
+		if mirrored {
+			issueURL = fmt.Sprintf("https://github.com/%s/issues/%d", src.Repo, t.Num)
+		}
 		g.Nodes = append(g.Nodes, nodeDoc{
-			Num:        t.Num,
-			Title:      t.Title,
-			Type:       string(t.Type),
-			Kind:       kindOf(t),
-			PR:         t.PR,
-			AFK:        t.AFK(),
-			Status:     displayStatus(t, frontier),
-			Rank:       rank[t.Num],
-			Created:    at,
-			Undermined: len(t.UnderminedBy) > 0,
-			ClaimedBy:  t.ClaimedBy,
-			Blockers:   t.BlockedBy,
-			Body:       ticketBody(t.Path),
+			Num:          t.Num,
+			Title:        t.Title,
+			Type:         string(t.Type),
+			Kind:         kindOf(t),
+			PR:           t.PR,
+			AFK:          t.AFK(),
+			Status:       displayStatus(t, frontier),
+			Rank:         rank[t.Num],
+			Created:      at,
+			Undermined:   len(t.UnderminedBy) > 0,
+			ClaimedBy:    t.ClaimedBy,
+			Blockers:     t.BlockedBy,
+			Body:         ticketBody(t.Path),
+			IssueURL:     issueURL,
+			CommentCount: len(t.Comments),
+			Comments:     commentDocs(t.Comments),
 		})
 		for _, b := range t.BlockedBy {
 			satisfied := false
@@ -423,6 +491,14 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 		g.Fog = append(g.Fog, fogDoc{Title: f.Title, ClearsWith: f.ClearsWith})
 	}
 	return g
+}
+
+func commentDocs(cs []wayfinder.Comment) []commentDoc {
+	var out []commentDoc
+	for _, c := range cs {
+		out = append(out, commentDoc{Author: c.Author, CreatedAt: c.CreatedAt, URL: c.HTMLURL, Body: c.Body})
+	}
+	return out
 }
 
 // ticketBody returns a ticket's prose with the YAML frontmatter stripped, for

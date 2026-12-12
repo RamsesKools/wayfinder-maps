@@ -50,6 +50,33 @@ Freeze nodes and the compass have the same kind of override, see [Overrides from
 
 ![The switch greyed out under ?zoom=wheel](../images/zoom-override.png)
 
+## Focus on Select
+
+Selecting a ticket dims the parts of the map outside its chain.
+This drop-down picks which part stays lit.
+
+![The Focus drop-down in the settings popover](../images/focus-settings.png)
+
+| Choice | Lit when a ticket is selected |
+| --- | --- |
+| Off | Everything, nothing dims |
+| Full chain | Everything that blocks it or that it unblocks, transitively. The default |
+| Direct links | Its immediate blockers and dependents, and only the links to them |
+| Upstream | Everything that blocks it, transitively |
+| Downstream | Everything it unblocks, transitively |
+
+The start and the goal always stay lit, so the journey still reads.
+The choice is saved like the other toggles, and an exported site keeps it in the browser.
+See [focus mode](focus-mode.md) for the chain itself.
+
+## Focus on Category
+
+Clicking a status chip or legend item in the bottom bar lights the tickets in that category.
+This switch turns that on or off, and it is on by default.
+Off makes nothing in the bar clickable and clears any category that is lit.
+The choice is saved like the other toggles, and an exported site keeps it in the browser.
+See [focus on category](focus-on-category.md) for what each element lights.
+
 ## gh account
 
 The default `gh` account for [`pull`](pull.md) and [Open from GitHub](open-from-github.md).
@@ -60,20 +87,83 @@ Leave it empty to use the active `gh` account.
 It is saved when you leave the field or press Enter, and a name that is not a GitHub login turns the field red and is not saved.
 `--account`, the account stored in a pulled map and the `WAYFINDER_GH_ACCOUNT` environment variable all beat it, see [Configuration](../configuration.md).
 
+## Auto-refresh from GitHub
+
+Keeps an open [GitHub-backed map](pull.md) current: close a ticket or add a sub-issue on GitHub, and the stars move without a click.
+It is on by default.
+
+![The Auto-refresh from GitHub switch on, with the Refresh from GitHub button under it](../images/autorefresh-setting.png)
+
+On a GitHub-backed map the switch also decides where the [Refresh from GitHub](pull.md#refresh-from-the-viewer) button lives, and moves it without a reload.
+
+| Auto-refresh | Refresh button |
+| --- | --- |
+| On | In this popover, under the switch, with the `repo#map` and `gh` account |
+| Off | In the top bar, with the `gh` account |
+
+Once a minute the viewer asks GitHub one cheap question, "did this map change?", and pulls only when it did.
+
+```
+every 60s -> probe (1 request) -> unchanged: nothing happens
+                               -> changed:   pull -> the map glides to the new graph
+```
+
+- It runs only for a map mirrored from GitHub, while that map is open and the tab is visible.
+  Opening a map checks right away, and so does coming back to a tab after a minute or more.
+- The probe looks at the update times of the map issue and its sub-issues, plus each ticket's recent comments, blockers and linked PRs.
+- It costs 3 of GitHub's 5,000 hourly [GraphQL points](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api) for up to 100 tickets, so one open map uses under 4%.
+  Every open tab checks on its own.
+- A pull replaces the local copy, hand edits included, just like the [Refresh from GitHub](pull.md#refresh-from-the-viewer) button.
+  Switch this off to keep them.
+
+[Auto-refresh](pull.md#auto-refresh) shows what you see while it works.
+
+![The hover note for Auto-refresh from GitHub](../images/autorefresh-help.png)
+
 ## Update check
 
-The switch turns the [outdated notice](update-notice.md) on or off, for the CLI and the viewer alike.
+The switch turns the automatic [outdated notice](update-notice.md) on or off, for the CLI and the viewer alike.
 Below it the menu shows the running version and the latest release, plus the update command when you are behind.
 
-![The settings menu on an outdated install, with the latest version and the update command](../images/update-outdated.png)
+The Check now button next to the switch asks for the latest release right away, whether the switch is on or off.
+On an outdated install it offers an [Update button](#update-from-the-viewer), or else shows the command that matches [how you installed](update-notice.md#in-the-terminal).
 
-![The same menu when up to date](../images/update-current.png)
+![The settings menu after Check now on an outdated Homebrew install, with the latest version and the brew command](../images/update-outdated.png)
 
-With the check off, the menu shows only the running version.
+![The same menu after Check now when up to date](../images/update-current.png)
+
+If the lookup fails, the menu says why, and a `dev` build says it has no release to compare with.
+
+With the check off, the menu shows only the running version until you click Check now.
 
 ![The Update check switch off](../images/update-off.png)
 
-The latest version comes from the server's cached lookup, so opening the menu, flipping the switch or reloading the page makes no new request to GitHub.
+Opening the menu, flipping the switch or reloading the page reads the server's [cached lookup](update-notice.md#how-it-checks), so none of them makes a new request to GitHub.
+Check now skips that cache, and what it finds is saved there for the CLI too.
+
+### Update from the viewer
+
+On an [`install.sh` install](../install.md#install-script) (macOS and Linux), an Update button takes the place of the command.
+
+![The settings menu on an outdated install.sh install, with an Update to v0.29.0 button](../images/update-button.png)
+
+It runs the same update as [`self-update`](self-update.md), sha256 check included.
+When it is done, restart wayfinder-maps: stop `serve` and start it again, or close and reopen the `app` window.
+Until then the old version keeps running, and the menu says a restart is due, after Check now and reloads too, with the switch on or off.
+It says so after a `self-update` from a terminal as well.
+
+![The settings menu after updating: v0.29.0 is installed, restart wayfinder-maps to use it](../images/update-restart.png)
+
+```
+Check now -> Update to vX -> Updating... -> installed, restart wayfinder-maps
+                                        -> failed: the reason, a retry button and the command
+```
+
+- It only ever installs the latest release, and never downgrades.
+- A failed update leaves your install as it was.
+- Run `wayfinder-maps install-skill` after restarting to [bring the skills along](../install.md#updating-the-skills).
+- Homebrew, `go install` and manual installs get the command or link instead, and a `dev` build has nothing to update.
+- The server takes this request only when it is addressed to `localhost`, so a website that points its own domain at your machine cannot trigger it.
 
 ## Overrides from the address
 
@@ -109,7 +199,8 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "freezeNodes": false,
   "updateCheck": true,
   "ghAccount": "",
-  "zoomButtons": false
+  "zoomButtons": false,
+  "autoRefresh": true
 }
 ```
 

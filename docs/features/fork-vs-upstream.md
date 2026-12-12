@@ -14,19 +14,25 @@ A map with no implement tickets reads exactly as it does upstream.
 | [AFK or HITL frontier](afk-hitl.md) | Each ready ticket says whether an agent can take it |
 | [Split `status`, lint, graph JSON](implement-tickets.md#status-lint-and-graph-json) | Decisions and implementation counted apart |
 | [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog |
+| [Focus mode](focus-mode.md) | Click a ticket to light its dependency chain and dim the rest, with a setting for full chain, direct links, upstream or downstream |
+| [Focus on category](focus-on-category.md) | Click a status chip or legend item in the bottom bar to light its tickets and dim the rest |
 | [Compass](compass.md) | The map flows in any of 8 directions or radially |
-| [Tickets placed by age](age-layout.md) | Later tickets drift toward the goal without stretching the map |
-| [Settings menu](settings.md) | A gear popover for viewer toggles with hover notes, saved across restarts; Freeze nodes stops the idle drift of the stars, Zoom with buttons swaps scroll-zoom for +/- buttons (handy in embeds), `?zoom=`, `?freeze=` and `?compass=` override the settings per embed, Update check turns the outdated notice on or off, gh account sets the default account for pulls |
+| [Tickets placed by age](ticket-placement.md#age-nudges-it-forward) | Later tickets drift toward the goal without stretching the map |
+| [Narrower columns on deep maps](ticket-placement.md#columns-narrow-with-depth) | Column gaps shrink with depth, so long chains fit the screen at a larger zoom |
+| [Settings menu](settings.md) | A gear popover for viewer toggles with hover notes, saved across restarts; Freeze nodes stops the idle drift of the stars, Zoom with buttons swaps scroll-zoom for +/- buttons (handy in embeds), `?zoom=`, `?freeze=` and `?compass=` override the settings per embed, Update check turns the outdated notice on or off and has a Check now button, gh account sets the default account for pulls |
 | [`export` to a static site](export.md) | A map as a static, still interactive website to host, share, or embed in a page or presentation, no install needed to view it; the [demo](../demo.md) is one |
 | [Narrow-screen layout](narrow-screens.md) | Wrapping top bar and a status bar that collapses to a corner, its fold tab always beside the compass |
-| [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/`, with account choice and progress |
-| [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer |
+| [Custom scrollbars](narrow-screens.md#scrollbars) | Slim dark scrollbars in the viewer's palette instead of the browser's white ones; long text in the ticket panel wraps |
+| [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/`, with account choice and progress. It uses GraphQL to [fetch 50 tickets per query](pull.md#fast-on-large-maps) where upstream's script goes one ticket at a time, which speeds up pulls a lot |
+| [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer, in the gear popover with auto-refresh on and in the top bar with it off |
+| [Auto-refresh](pull.md#auto-refresh) | An open GitHub-backed map updates itself within a minute of a change on GitHub, pulling only when something changed |
 | [Open from GitHub](open-from-github.md) | Find a map in a repo and open it from the splash, with account choice, no `pull` first |
-| [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash |
+| [GitHub comments in the ticket panel](ticket-comments.md) | A GitHub-backed ticket shows its comments under the body, with links to the issue and each comment; the map issue's body and comments open from the bottom bar; `export --no-comments` leaves the text out |
+| [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash, in a second column on wide screens |
 | [`install-skill`](install-skill.md) | Skills embedded in the binary, installed per harness |
 | [Homebrew](../install.md#homebrew) | `brew install` and `brew upgrade` from a tap, with the binary aware of it |
-| [`self-update`](self-update.md) | The binary upgrades itself, except under Homebrew, which hides and refuses it |
-| [Outdated notice](update-notice.md) | A short stderr notice with the right update command when a newer release exists, and the latest version in the settings menu; cached for a day and easy to silence |
+| [`self-update`](self-update.md) | The binary upgrades itself, except under Homebrew, which hides and refuses it. The viewer has an [Update button](settings.md#update-from-the-viewer) for it |
+| [Outdated notice](update-notice.md) | A short stderr notice with the right update command when a newer release exists, and the latest version in the settings menu, where [Check now](settings.md#update-check) asks on the spot; cached for a day and easy to silence |
 | [Logo](logo.md) | A small constellation as the favicon, the splash logo and the mark on the map |
 | [Compass logo](compass-logo.md) | A compass in the docs header that turns the logo and the favicon to any of 8 directions or a radial one, remembered across pages and visits |
 | [Light and dark mode](dark-mode.md) | A light star chart or a dark night sky behind a header toggle, with constellations and the odd shooting star |

@@ -34,8 +34,19 @@ export const S = {
   // Freeze nodes: no idle bob; layout, tweens and every other effect keep moving.
   freeze: false,
 
+  // Focus on the selected ticket: off, full, direct, up or down (see focus.js).
+  focus: "full",
+
+  // Focus on Category: the setting, and the category lit from the status bar (see category.js).
+  categoryFocus: true,
+  category: null,
+
   // Update check: the opt-out switch (the stored setting).
   updateCheck: true,
+
+  // Auto-refresh from GitHub (the stored setting), and the open effort once it is known to be pullable.
+  autoRefresh: true,
+  pullable: null,
 
   // Default gh account for pull and Open from GitHub; "" means the active one.
   ghAccount: "",

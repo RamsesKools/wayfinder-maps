@@ -83,13 +83,16 @@ nav:
       - Implement tickets: features/implement-tickets.md
       - AFK or HITL frontier: features/afk-hitl.md
       - Start and goal: features/start-and-goal.md
+      - Focus mode: features/focus-mode.md
+      - Focus on category: features/focus-on-category.md
       - Compass: features/compass.md
-      - Tickets placed by age: features/age-layout.md
+      - How tickets are placed: features/ticket-placement.md
       - Settings menu: features/settings.md
       - Export to a static site: features/export.md
       - Narrow screens: features/narrow-screens.md
       - Pull from GitHub: features/pull.md
       - Open a map from GitHub: features/open-from-github.md
+      - GitHub comments: features/ticket-comments.md
       - Recent maps: features/recent-maps.md
       - install-skill: features/install-skill.md
       - self-update: features/self-update.md

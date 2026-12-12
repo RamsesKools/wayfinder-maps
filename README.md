@@ -34,7 +34,7 @@ Or on macOS with Homebrew, which then also does the upgrading:
 
 ```sh
 brew install RamsesKools/tap/wayfinder-maps
-brew upgrade wayfinder-maps
+brew update && brew upgrade wayfinder-maps
 ```
 
 Windows is not supported yet: I will add it when I need it myself, or when others [let me know](https://github.com/RamsesKools/wayfinder-maps/issues) they would like it.

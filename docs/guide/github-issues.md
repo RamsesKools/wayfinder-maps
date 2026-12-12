@@ -34,8 +34,10 @@ wayfinder-maps pull: gh is not installed or not on PATH. Install it from https:/
 $ wayfinder-maps pull acme/widgets 10      # gh not logged in
 wayfinder-maps pull: gh is not logged in. Run: gh auth login (or set GH_TOKEN)
 $ wayfinder-maps pull acme/secret 10       # no access to the repo or issue
-wayfinder-maps pull: cannot read repos/acme/secret/issues/10 as gh account 'alice' (HTTP 404). Check the repo name and issue number, and that this account can see the repo; check with: gh auth status
+wayfinder-maps pull: cannot read acme/secret#10 as gh account 'alice': Could not resolve to a Repository with the name 'acme/secret'. Check the repo name and issue number, and that this account can see the repo; check with: gh auth status
 ```
+
+A GitHub [rate limit](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api) is reported as such, with GitHub's own message; wait and pull again.
 
 These exit with code 2.
 In the viewer the same message shows when a refresh fails.
@@ -59,7 +61,8 @@ $ cat .plan/billing-rewrite-phase-1/.source.json
   "repo": "acme/widgets",
   "map": 10,
   "auth": "gh",
-  "account": "alice"
+  "account": "alice",
+  "stamp": "370c1874475f418a8f048c565e0c66363498e55c917888beb038c9d0f02f0b36"
 }
 $ wayfinder-maps pull --refresh .plan/billing-rewrite-phase-1 | tail -1
 wayfinder-maps pull: acme/widgets#10 -> .plan/billing-rewrite-phase-1 (10 tickets)
@@ -72,7 +75,7 @@ By default a pull runs as the active `gh` account.
 To make an account the default, set `WAYFINDER_GH_ACCOUNT` or `ghAccount` in `settings.json`, or fill in gh account in the viewer's [settings menu](../features/settings.md#gh-account).
 An account that is not logged in stops the pull before it touches GitHub or the mirror (exit 2).
 
-Each pull writes `<out-dir>/.source.json` (repo, map issue, `gh` auth kind and account).
+Each pull writes `<out-dir>/.source.json` (repo, map issue, `gh` auth kind and account, plus the `stamp` the viewer's [auto-refresh](../features/pull.md#auto-refresh) compares against).
 `wayfinder-maps pull --refresh <out-dir>` re-pulls from it with the stored account, even if the active `gh` account has changed since; `--account` on a refresh switches the stored account.
 An explicit `--account` beats the stored one, which beats `WAYFINDER_GH_ACCOUNT`, which beats the `ghAccount` [setting](../configuration.md), the default for everything you pull.
 Maps pulled before `.source.json` existed need one manual pull to get the file.
@@ -80,7 +83,7 @@ Maps pulled before `.source.json` existed need one manual pull to get the file.
 ```
 $ gh auth status | grep -E "account|Active"      # bob is active, alice has access
 $ wayfinder-maps pull acme/secret 10
-wayfinder-maps pull: cannot read repos/acme/secret/issues/10 as gh account 'bob' (HTTP 404). ...
+wayfinder-maps pull: cannot read acme/secret#10 as gh account 'bob': Could not resolve to a Repository with the name 'acme/secret'. ...
 $ wayfinder-maps pull --account ghost acme/secret 10
 wayfinder-maps pull: gh account 'ghost' is not logged in. Run: gh auth login
 $ wayfinder-maps pull --account alice acme/secret 10
@@ -90,33 +93,49 @@ $ wayfinder-maps pull --account alice acme/secret 10
 
 On a terminal, `pull` draws a progress bar with `N/M items` below the per-ticket log.
 Off a terminal (CI, pipes), it prints plain `pulled N/M items` lines instead.
-The total moves: it is 1 until the sub-issues are listed, then the ticket count plus the map issue.
+Tickets are [fetched in batches of 50](../features/pull.md#fast-on-large-maps), and both the per-ticket log and the progress advance a batch at a time.
+The total moves: it is 1 until the first batch is in, then the ticket count plus the map issue.
 `-q`/`--quiet` silences the bar and the lines (the per-ticket log stays).
 
 ![The progress bar on a terminal](../images/pull-cli-tty.png)
 
 ```
-$ wayfinder-maps pull --account alice acme/secret 10 | cat
-  #11  grilling  closed
-pulled 1/6 items
-...
-pulled 6/6 items
+$ wayfinder-maps pull --account alice acme/widgets 100 | cat    # 120 tickets
+  #101  grilling  closed
+  ...
+  #150  implement  closed
+pulled 51/121 items
+  ...
+pulled 101/121 items
+  ...
+pulled 121/121 items
+wayfinder-maps pull: acme/widgets#100 -> .plan/billing-rewrite (120 tickets)
 ```
 
-The viewer shows the same progress, see [Pull from GitHub](../features/pull.md).
+The viewer counts batches instead (`1/3 batches`), see [Pull from GitHub](../features/pull.md).
+
+## Comments
+
+Every ticket's comments are saved to `comments/<n>.json` beside `tickets/`, open or closed: a list of `author`, `created_at`, `html_url` and `body`, oldest first.
+A comment whose author has been deleted reads as `ghost`, as on GitHub.
+Only tickets GitHub counts comments on are read, one request each, and a file exists only where there were comments.
+
+A closed ticket with comments gets `_Closed on GitHub; see its comments._` as its `## Answer` or `## Ruled out`, so its status still derives from the ticket file.
+The viewer shows the comments in the [ticket panel](../features/ticket-comments.md).
 
 ## How issues map to tickets
 
 The mapping follows the GitHub adapter in the skill's setup notes.
 Two adjustments make the round trip parse:
 
-- Headings inside a resolve comment are demoted one level, since a comment opening with its own `##` would otherwise end the `## Answer` section before any prose landed and leave the ticket unresolved.
 - The map body's ticket references (issue URLs) are rewritten to `./tickets/NN-<slug>.md`, which is the only form Decisions-so-far is scanned for.
   `## Decisions so far`, `## Implemented so far` and `## Out of scope` are generated only when the map body carries no section of that name.
 
 The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true` (meaningful on a task only).
 For an implement issue `pull` reads its linked pull requests and writes `pr: <url>`, preferring a merged one; more than one linked PR prints a warning, since an implement ticket usually ships one PR.
-A closed implement issue with no comment gets the answer `Shipped in <PR url>.` when a PR was found, else `_Closed on GitHub with no answer comment._`; either way it is listed under Implemented so far rather than Decisions so far.
+A closed implement issue gets `Shipped in <PR url>.` when a PR was found.
+Otherwise a closed issue gets `_Closed on GitHub; see its comments._` when it has comments, else `_Closed on GitHub with no answer comment._`.
+Either way an implement issue is listed under Implemented so far rather than Decisions so far.
 
 The mirror is one-directional and is a snapshot: claiming or resolving in the viewer changes nothing in the tracker, and a change made there shows up on the next pull.
 `undermined_by` has no GitHub representation, so a mirrored map never paints an undermined node.

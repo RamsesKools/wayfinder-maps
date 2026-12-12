@@ -385,3 +385,15 @@ func TestReplaceWhileOldBinaryRuns(t *testing.T) {
 		t.Fatalf("old process died: %v", err)
 	}
 }
+
+func TestInstalledReadsTheReceipt(t *testing.T) {
+	_, srv := newFake(t, "v0.6.0")
+	u := updater(srv, install(t, "0.5.1", true), "0.5.0")
+	if r, err := u.Installed(); err != nil || r.Version != "v0.5.1" {
+		t.Errorf("Installed = %+v, %v", r, err)
+	}
+	var refusal *RefusalError
+	if _, err := updater(srv, install(t, "0.5.1", false), "0.5.1").Installed(); !errors.As(err, &refusal) {
+		t.Errorf("no receipt: %v, want a refusal", err)
+	}
+}

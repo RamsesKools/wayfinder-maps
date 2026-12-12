@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 )
 
 // Load reads an effort directory: a map.md plus a tickets/ directory.
@@ -16,6 +17,9 @@ func Load(dir string) (*Effort, error) {
 	}
 
 	e := &Effort{Dir: dir, Name: filepath.Base(dir), Map: ParseMap(mapPath, string(src))}
+	if e.MapComments, err = loadComments(dir, MapCommentsFile); err != nil {
+		return nil, err
+	}
 
 	ticketDir := filepath.Join(dir, "tickets")
 	entries, err := os.ReadDir(ticketDir)
@@ -34,6 +38,9 @@ func Load(dir string) (*Effort, error) {
 		t, err := ParseTicket(p, ent.Name(), string(b))
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", ent.Name(), err)
+		}
+		if t.Comments, err = loadComments(dir, strconv.Itoa(t.Num)); err != nil {
+			return nil, err
 		}
 		e.Tickets = append(e.Tickets, t)
 	}

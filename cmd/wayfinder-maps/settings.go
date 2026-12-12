@@ -18,20 +18,29 @@ type settings struct {
 	GHAccount string `json:"ghAccount"`
 	// ZoomButtons zooms with the +/- buttons instead of the wheel.
 	ZoomButtons bool `json:"zoomButtons"`
+	// AutoRefresh re-pulls an open GitHub-backed map when it changes on GitHub.
+	AutoRefresh bool `json:"autoRefresh"`
+	// Focus lights the dependency chain of the selected ticket: off, full, direct, up or down.
+	Focus string `json:"focus"`
+	// FocusCategory lights the tickets of a category clicked in the status bar.
+	FocusCategory bool `json:"focusCategory"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
 type settingsPatch struct {
-	Direction   *string `json:"direction"`
-	FreezeNodes *bool   `json:"freezeNodes"`
-	UpdateCheck *bool   `json:"updateCheck"`
-	GHAccount   *string `json:"ghAccount"`
-	ZoomButtons *bool   `json:"zoomButtons"`
+	Direction     *string `json:"direction"`
+	FreezeNodes   *bool   `json:"freezeNodes"`
+	UpdateCheck   *bool   `json:"updateCheck"`
+	GHAccount     *string `json:"ghAccount"`
+	ZoomButtons   *bool   `json:"zoomButtons"`
+	AutoRefresh   *bool   `json:"autoRefresh"`
+	Focus         *string `json:"focus"`
+	FocusCategory *bool   `json:"focusCategory"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -49,6 +58,18 @@ func (p settingsPatch) apply(s *settings) bool {
 	if p.ZoomButtons != nil {
 		s.ZoomButtons = *p.ZoomButtons
 	}
+	if p.AutoRefresh != nil {
+		s.AutoRefresh = *p.AutoRefresh
+	}
+	if p.Focus != nil {
+		if !validFocus(*p.Focus) {
+			return false
+		}
+		s.Focus = *p.Focus
+	}
+	if p.FocusCategory != nil {
+		s.FocusCategory = *p.FocusCategory
+	}
 	if p.GHAccount != nil {
 		a := strings.TrimSpace(*p.GHAccount)
 		if !validAccount(a) {
@@ -65,6 +86,17 @@ var accountRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
 func validAccount(a string) bool { return a == "" || accountRe.MatchString(a) }
 
 const defaultDirection = "E"
+
+const defaultFocus = "full"
+
+// validFocus reports whether f is a focus mode the viewer knows.
+func validFocus(f string) bool {
+	switch f {
+	case "off", "full", "direct", "up", "down":
+		return true
+	}
+	return false
+}
 
 // validDirection reports whether d is a compass point or "none" (radial layout).
 func validDirection(d string) bool {
@@ -86,7 +118,7 @@ func settingsFile() (string, error) {
 // loadSettings reads the file, falling back to defaults for a missing,
 // unreadable or invalid one.
 func loadSettings() settings {
-	s := settings{Direction: defaultDirection, UpdateCheck: true}
+	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true}
 	f, err := settingsFile()
 	if err != nil {
 		return s
@@ -101,6 +133,11 @@ func loadSettings() settings {
 		s.FreezeNodes = got.FreezeNodes
 		s.UpdateCheck = got.UpdateCheck
 		s.ZoomButtons = got.ZoomButtons
+		s.AutoRefresh = got.AutoRefresh
+		s.FocusCategory = got.FocusCategory
+		if validFocus(got.Focus) {
+			s.Focus = got.Focus
+		}
 		if validAccount(got.GHAccount) {
 			s.GHAccount = got.GHAccount
 		}

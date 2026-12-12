@@ -27,12 +27,27 @@ test("the screens and overlays are siblings of the top bar, not inside it", () =
 
 // The export has no server: whatever needs one carries data-server-only, and one CSS rule hides it in static mode.
 test("server-only UI is marked data-server-only", () => {
-  for (const id of ["backbtn", "pullbtn", "pullacct", "pullstat", "updinfo", "splash", "maplist"]) {
+  for (const id of ["backbtn", "pullctl", "pullstat", "updinfo", "splash", "maplist"]) {
     assert.match(html, new RegExp(`<[^>]*\\bid="${id}"[^>]*\\bdata-server-only\\b|<[^>]*\\bdata-server-only\\b[^>]*\\bid="${id}"`), `#${id} is not marked data-server-only`);
   }
-  for (const input of ["ghaccount", "updatecheck"]) {
+  for (const input of ["ghaccount", "autorefresh", "updatecheck"]) {
     assert.match(html, new RegExp(`<div class="setrow" data-server-only><label class="setname" for="${input}"`), `the ${input} settings row is not marked data-server-only`);
   }
+});
+
+// One control moves between the two places, so its disabled state and click handler go with it.
+test("the refresh control can move to the popover, and the pull status stays in the top bar", () => {
+  assert.match(html, /<span id="pullctl"[^>]*\bhidden\b[^>]*><button id="pullbtn"[^>]*>[^<]*<\/button><span id="pullsrc"><\/span><span id="pullacct" hidden><\/span><\/span><span id="pullstat"/);
+  const pop = html.indexOf('id="setpop"');
+  for (const id of ["pullctl", "pullstat"]) assert.ok(html.indexOf(`id="${id}"`) < pop, `#${id} does not start in the top bar`);
+  const slot = html.indexOf('<div id="pullslot"></div>');
+  assert.ok(slot > html.indexOf('id="autorefresh"') && slot < html.indexOf('id="updatecheck"'), "#pullslot is not under the auto-refresh row");
+});
+
+test("the check-now button sits in the update check row, with room for its answer below", () => {
+  const row = html.slice(html.indexOf('for="updatecheck"'), html.indexOf('id="updinfo"'));
+  assert.match(row, /<button id="updnow"[^>]*type="button"[^>]*>Check now<\/button><label class="swl"><input id="updatecheck"/);
+  assert.match(html, /<div id="updver"><\/div><div id="updnote" role="status" hidden><\/div><div id="updrestart" role="status" hidden><\/div><button id="updinstall"[^>]*type="button"[^>]*hidden><\/button><div id="updhint" hidden><\/div>/);
 });
 
 test("the zoom setting and its buttons work without a server", () => {
@@ -43,4 +58,8 @@ test("the zoom setting and its buttons work without a server", () => {
 test("one CSS rule hides data-server-only in static mode", () => {
   const css = readFileSync(new URL("../web/style.css", import.meta.url), "utf8");
   assert.match(css, /body\.static \[data-server-only\]\s*\{[^}]*display:\s*none\s*!important/);
+});
+
+test("the focus on category switch works without a server", () => {
+  assert.match(html, /<div class="setrow"><label class="setname" for="focuscat"/);
 });

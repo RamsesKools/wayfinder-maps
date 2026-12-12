@@ -14,7 +14,8 @@ A file that is not valid JSON, or holds an invalid value, falls back to the defa
   "freezeNodes": false,
   "updateCheck": true,
   "ghAccount": "",
-  "zoomButtons": false
+  "zoomButtons": false,
+  "autoRefresh": true
 }
 ```
 
@@ -23,6 +24,7 @@ A file that is not valid JSON, or holds an invalid value, falls back to the defa
 | `direction` | `"E"` | Flow direction of the map: a [compass](features/compass.md) point (`N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`) or `"none"` for the radial layout. |
 | `freezeNodes` | `false` | Stops the idle drift of the stars, see [Freeze nodes](features/settings.md#freeze-nodes). |
 | `zoomButtons` | `false` | Zooms with +/- buttons instead of the wheel, see [Zoom with buttons](features/settings.md#zoom-with-buttons). |
+| `autoRefresh` | `true` | Re-pulls an open GitHub-backed map when it changes on GitHub, see [Auto-refresh from GitHub](features/settings.md#auto-refresh-from-github). |
 | `updateCheck` | `true` | Looks for a newer release and prints the [outdated notice](features/update-notice.md). `false` turns off both. |
 | `ghAccount` | `""` | The `gh` account `pull` and Open from GitHub use by default. Empty means the active `gh` account. A GitHub login, see [Choosing the gh account](guide/github-issues.md#choosing-the-gh-account). |
 
@@ -48,4 +50,4 @@ For the `gh` account that is `--account`, then the account stored in the map's `
 | `recents.json`, `github-repos.json` | config dir, `wayfinder-maps` folder | [Recent maps](features/recent-maps.md) and the repos offered when [opening from GitHub](features/open-from-github.md). |
 | `latest-release.json` | cache dir, `wayfinder-maps` folder | The cached latest release for the [outdated notice](features/update-notice.md). Safe to delete. |
 | `.install.json` | next to the binary | What `install.sh` installed, read by [`self-update`](features/self-update.md). |
-| `.source.json` | in a pulled map | Where a [pulled map](features/pull.md) came from, including its `gh` account. |
+| `.source.json` | in a pulled map | Where a [pulled map](features/pull.md) came from, including its `gh` account, and the stamp [auto-refresh](features/pull.md#auto-refresh) compares against. |
