@@ -62,6 +62,9 @@ func exportSite(mapDir, outDir string, withComments bool) (int, error) {
 		for i := range g.Nodes {
 			g.Nodes[i].Comments = nil
 		}
+		if g.Issue != nil {
+			g.Issue.Comments = nil
+		}
 	}
 
 	web, err := embeddedWeb()

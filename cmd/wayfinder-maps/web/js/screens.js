@@ -6,7 +6,7 @@ import {layout, relayoutWarm, fitCamera} from "./layout.js";
 import {setupFog} from "./fog.js";
 import {setupEndpoints} from "./endpoints.js";
 import {buildHud} from "./hud.js";
-import {fillPanel, closePanel} from "./panel.js";
+import {fillPanel, fillMapPanel, closePanel} from "./panel.js";
 import {startFade} from "./draw.js";
 import {createPulls, schedule} from "./pulls.js";
 import {refreshGithub} from "./ghpicker.js";
@@ -67,6 +67,7 @@ function updateGraph(ng) {
   S.nodes.forEach(function(n) { if (n.px == null) { n.px = n.x; n.py = n.y; } }); // new nodes appear at their final spot
   setupEndpoints(); setupFog(); buildHud();                                               // note: no fitCamera — keep the user's view
   if (S.selected) { if (S.byNum[S.selected.num]) fillPanel(S.selected); else closePanel(); }
+  else if (S.mapOpen) fillMapPanel();
 }
 
 // refreshMap force-fetches the open map and folds it in, without waiting for

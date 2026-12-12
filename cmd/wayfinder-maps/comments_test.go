@@ -29,6 +29,9 @@ func githubDemo(t *testing.T) string {
 	}
 	must(os.Mkdir(filepath.Join(dir, "comments"), 0o755))
 	must(os.WriteFile(filepath.Join(dir, "comments", "7.json"), []byte(comments), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "comments", "map.json"), []byte(`[
+  {"author": "bob", "created_at": "2026-04-07T09:00:00Z", "html_url": "https://github.com/acme/widgets/issues/10#issuecomment-81", "body": "Map note."}
+]`), 0o644))
 	must(os.WriteFile(filepath.Join(dir, ".source.json"), []byte(`{"repo": "acme/widgets", "map": 10, "auth": "gh", "account": "alice"}`), 0o644))
 	return dir
 }
@@ -67,6 +70,33 @@ func TestGraphCarriesEachTicketsComments(t *testing.T) {
 	}
 }
 
+func TestGraphCarriesTheMapIssue(t *testing.T) {
+	e, err := wayfinder.Load(githubDemo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := buildGraph(e)
+	if g.Issue == nil {
+		t.Fatal("no issue on a GitHub map")
+	}
+	if g.Issue.URL != "https://github.com/acme/widgets/issues/10" || g.Issue.CommentCount != 1 || len(g.Issue.Comments) != 1 {
+		t.Errorf("issue = %+v", g.Issue)
+	}
+	if g.Issue.Comments[0].Author != "bob" || g.Issue.Comments[0].Body != "Map note." {
+		t.Errorf("issue comment = %+v", g.Issue.Comments[0])
+	}
+}
+
+func TestLocalMapHasTheBodyButNoIssue(t *testing.T) {
+	g := buildGraph(loadImplementDemo(t))
+	if g.Issue != nil {
+		t.Errorf("local map has an issue: %+v", g.Issue)
+	}
+	if !strings.Contains(g.Body, "##") {
+		t.Errorf("map body is empty: %q", g.Body)
+	}
+}
+
 func TestLocalMapHasNoIssueLink(t *testing.T) {
 	g := buildGraph(loadImplementDemo(t))
 	if n := nodeNum(t, g, 7); n.IssueURL != "" || n.CommentCount != 0 {
@@ -98,8 +128,11 @@ func TestExportKeepsCommentsUnlessNoCommentsIsGiven(t *testing.T) {
 	if n := nodeNum(t, g, 7); n.CommentCount != 2 || len(n.Comments) != 0 {
 		t.Errorf("--no-comments ticket 7 = count %d, %d bodies; want 2 and 0", n.CommentCount, len(n.Comments))
 	}
-	if strings.Contains(string(raw), "Second.") {
+	if strings.Contains(string(raw), "Second.") || strings.Contains(string(raw), "Map note.") {
 		t.Error("--no-comments still wrote a comment body")
+	}
+	if g.Issue == nil || g.Issue.CommentCount != 1 || len(g.Issue.Comments) != 0 {
+		t.Errorf("--no-comments map issue = %+v, want count 1 and no bodies", g.Issue)
 	}
 }
 

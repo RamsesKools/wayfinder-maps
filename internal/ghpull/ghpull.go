@@ -151,8 +151,11 @@ type linkedPR struct {
 }
 
 type mapPage struct {
-	Title     string `json:"title"`
-	Body      string `json:"body"`
+	Title    string `json:"title"`
+	Body     string `json:"body"`
+	Comments struct {
+		TotalCount int `json:"totalCount"`
+	} `json:"comments"`
 	SubIssues struct {
 		TotalCount int `json:"totalCount"`
 		conn[issue]
@@ -185,7 +188,7 @@ func (n nested) selection() string {
 var mapQuery = fmt.Sprintf(`query WayfinderMap($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
     issue(number: $number) {
-      title body
+      title body comments { totalCount }
       subIssues(first: %d, after: $after) {
         totalCount %s
         nodes {
@@ -405,6 +408,9 @@ func (p *Puller) pull(o Options, ifChanged bool, who *string) (bool, error) {
 	if err := os.Mkdir(filepath.Join(stage, "tickets"), 0o755); err != nil {
 		return false, err
 	}
+	if _, err := p.saveComments(token, repo, stage, wayfinder.MapCommentsFile, mapNum, m.Comments.TotalCount); err != nil {
+		return false, err
+	}
 
 	var decisions, implemented, outOfScope strings.Builder
 	var rewrites []*regexp.Regexp
@@ -415,7 +421,7 @@ func (p *Puller) pull(o Options, ifChanged bool, who *string) (bool, error) {
 			if err := p.complete(token, repo, &t); err != nil {
 				return false, err
 			}
-			commented, err := p.saveComments(token, repo, stage, t)
+			commented, err := p.saveComments(token, repo, stage, strconv.Itoa(t.Number), t.Number, t.Comments.TotalCount)
 			if err != nil {
 				return false, err
 			}
@@ -498,13 +504,13 @@ type restComment struct {
 	} `json:"user"`
 }
 
-// saveComments writes the ticket's comments to comments/<n>.json under out, and
-// reports whether it wrote any. Only tickets GitHub counts comments on are read.
-func (p *Puller) saveComments(token, repo, out string, t issue) (bool, error) {
-	if t.Comments.TotalCount == 0 {
+// saveComments writes the comments of issue num to comments/<file>.json under out,
+// and reports whether it wrote any. Nothing is read when GitHub counts none.
+func (p *Puller) saveComments(token, repo, out, file string, num, count int) (bool, error) {
+	if count == 0 {
 		return false, nil
 	}
-	cs, err := p.fetchComments(token, repo, t.Number)
+	cs, err := p.fetchComments(token, repo, num)
 	if err != nil || len(cs) == 0 {
 		return false, err
 	}
@@ -518,7 +524,7 @@ func (p *Puller) saveComments(token, repo, out string, t issue) (bool, error) {
 	if err := enc.Encode(cs); err != nil {
 		return false, err
 	}
-	if err := os.WriteFile(filepath.Join(out, "comments", strconv.Itoa(t.Number)+".json"), sb.Bytes(), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "comments", file+".json"), sb.Bytes(), 0o644); err != nil {
 		return false, err
 	}
 	return true, nil
