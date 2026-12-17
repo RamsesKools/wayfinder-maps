@@ -7,7 +7,7 @@ import {LABELCOL, STATION, AFKCOL, HITLCOL, GLYPH, col} from "./theme.js";
 import {drawFog, drawFogLabels} from "./fog.js";
 import {drawEndpoints, drawEndpointLabels} from "./endpoints.js";
 import {chain} from "./focus.js";
-import {catKey, litCategory} from "./category.js";
+import {catKey, litCategory, isFinished} from "./category.js";
 
 var EASE = 0.28;    // cam eases toward goal each frame
 var POSEASE = 0.12; // node position tweening after a live update
@@ -31,6 +31,8 @@ function categoryOf() {
   return catCache.set;
 }
 
+export function hiddenByTodo(n) { return S.todoOnly && isFinished(n); }
+
 // easeFocus moves each node, edge and the fog/endpoints toward their focus opacity.
 // A new edge or node starts at its target so a live update does not flash it in.
 function easeFocus(F, dt) {
@@ -39,6 +41,9 @@ function easeFocus(F, dt) {
   S.nodes.forEach(function(n) {
     if (n.fa == null) n.fa = F && !F.nodes.has(n.num) ? FOCUS_DIM : 1;
     n.fa = step(n.fa, F && !F.nodes.has(n.num) ? FOCUS_DIM : 1);
+    var shown = hiddenByTodo(n) ? 0 : 1;
+    if (n.ha == null) n.ha = shown;
+    n.ha = step(n.ha, shown);
   });
   S.edges.forEach(function(e) {
     if (e.fa == null) e.fa = F && !F.edges.has(e) ? FOCUS_DIM : 1;
@@ -219,6 +224,7 @@ function drawLabels(a) {
   // it clears. Deterministic order (nodes are number-sorted) keeps it stable.
   var placed = [], h = fs + 2, step = h + 2, tries = [0, step, -step, 2 * step, -2 * step, 3 * step];
   S.nodes.forEach(function(n) {
+    if (n.ha < 0.002) return;
     var s = w2s(n), c = col(n);
     var label = pad2(n.num);
     if (!numOnly) { var t = n.title.length > 30 ? n.title.slice(0, 29) + "…" : n.title; label += "  " + t; }
@@ -232,7 +238,7 @@ function drawLabels(a) {
       if (ok) { fy = ty; break; }
     }
     placed.push({x: cx, y: fy, w: w});
-    var la = a * n.fa;
+    var la = a * n.fa * n.ha;
     if (la <= 0.002) return;
     ctx.shadowColor = "rgba(0,0,0," + (0.85 * la).toFixed(3) + ")";
     ctx.fillStyle = hexA(LABELCOL[n.status] || "#c8ccd6", la);
@@ -278,10 +284,14 @@ export function render() {
   ctx.save(); ctx.globalAlpha = S.mapAlpha; ctx.translate(S.ec.x, S.ec.y); ctx.scale(S.ec.s, S.ec.s);
   ctx.globalAlpha = S.mapAlpha; drawEndpoints();
   ctx.globalAlpha = S.mapAlpha * fogDim; drawFog();
-  S.edges.forEach(function(e) { ctx.globalAlpha = S.mapAlpha * e.fa; drawEdge(e); });
+  S.edges.forEach(function(e) {
+    var a = S.byNum[e.from], b = S.byNum[e.to], ha = a && b ? Math.min(a.ha, b.ha) : 1;
+    if (ha < 0.002) return;
+    ctx.globalAlpha = S.mapAlpha * e.fa * ha; drawEdge(e);
+  });
   // Dimmed nodes go first so the lit chain stays on top.
-  S.nodes.forEach(function(n) { if (n.fa < 1) { ctx.globalAlpha = S.mapAlpha * n.fa; drawNode(n); } });
-  S.nodes.forEach(function(n) { if (n.fa >= 1) { ctx.globalAlpha = S.mapAlpha; drawNode(n); } });
+  S.nodes.forEach(function(n) { if (n.fa < 1 && n.ha >= 0.002) { ctx.globalAlpha = S.mapAlpha * n.fa * n.ha; drawNode(n); } });
+  S.nodes.forEach(function(n) { if (n.fa >= 1 && n.ha >= 0.002) { ctx.globalAlpha = S.mapAlpha * n.ha; drawNode(n); } });
   ctx.restore();
   // Labels take the fade as an argument rather than through globalAlpha: WebKit's
   // canvas ignores globalAlpha on fillText once a shadow is set, so text drawn that

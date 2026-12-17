@@ -85,6 +85,7 @@ nav:
       - Start and goal: features/start-and-goal.md
       - Focus mode: features/focus-mode.md
       - Focus on category: features/focus-on-category.md
+      - Focus on ToDo: features/focus-on-todo.md
       - Compass: features/compass.md
       - How tickets are placed: features/ticket-placement.md
       - Settings menu: features/settings.md

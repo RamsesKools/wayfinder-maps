@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchesCategory, catKey, countCategory, litCategory } from "../web/js/category.js";
+import { matchesCategory, catKey, countCategory, litCategory, isFinished } from "../web/js/category.js";
 
 const nodes = [
   { num: 1, status: "frontier", kind: "decision", afk: true },
@@ -68,4 +68,8 @@ test("catKey is stable for equal categories and differs otherwise", () => {
   assert.equal(catKey({ status: "frontier", afk: true }), catKey({ afk: true, status: "frontier" }));
   assert.notEqual(catKey({ status: "frontier", afk: true }), catKey({ status: "frontier", afk: false }));
   assert.notEqual(catKey({ kind: "implement" }), catKey({ status: "implement" }));
+});
+
+test("isFinished covers resolved and out of scope, never open work", () => {
+  assert.deepEqual(nodes.filter(isFinished).map((n) => n.num), [3, 6, 7]);
 });

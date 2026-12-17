@@ -8,6 +8,11 @@ export function matchesCategory(n, c) {
   return true;
 }
 
+// isFinished is true for tickets with nothing left to do: resolved, or ruled out of scope.
+export function isFinished(n) {
+  return n.status === "resolved" || n.status === "out_of_scope";
+}
+
 export function catKey(c) {
   return [c.kind || "", c.status || "", c.afk == null ? "" : String(c.afk)].join("|");
 }

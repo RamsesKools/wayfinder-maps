@@ -1,18 +1,20 @@
-// The bottom HUD bar: map title, status count chips, progress bar and legend.
+// The bottom HUD bar: map title, status count chips, progress bar, legend and the Focus on ToDo toggle.
 // Chips and legend items light their category on click (see category.js).
 import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
 import {COL, GLYPH, AFKCOL, HITLCOL, STATION} from "./theme.js";
-import {catKey, countCategory} from "./category.js";
-import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
+import {catKey, countCategory, isFinished} from "./category.js";
+import {GH_MARK, openMapPanel, closePanel, openExternal} from "./panel.js";
 import {commentCountLabel} from "./comments.js";
 
 const BUBBLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H6.2L3.5 13.2V11H3.5A1.5 1.5 0 0 1 2 9.5z"/></svg>';
 
 const SHORT_TITLE = 24;
+const TODO_KEY = "wayfinder.todoOnly";
 
 export function buildHud() {
-  if (S.category && (!S.categoryFocus || !countCategory(S.nodes, S.category))) S.category = null;
+  if (!buildHud.todoInit) { buildHud.todoInit = true; try { S.todoOnly = localStorage.getItem(TODO_KEY) === "1"; } catch (e) {} }
+  if (S.category && !lightable(S.category)) S.category = null;
   var hud = document.getElementById("hud"); hud.innerHTML = "";
   var title = el("div", "htitle");
   var head = el("div", "mhead");
@@ -55,6 +57,7 @@ export function buildHud() {
   });
   if (impl) legendGlyph(lg, GLYPH.station, STATION, "implement", {kind: "implement"});
   hud.appendChild(lg);
+  hud.appendChild(todoButton());
   hud.appendChild(foldButton(hud));
   markCategory();
 }
@@ -97,13 +100,36 @@ function markCategory() {
   });
 }
 
+// lightable: a category the bar can light. Finished statuses have nothing to light while Focus on ToDo hides them.
+function lightable(cat) {
+  if (!S.categoryFocus || !countCategory(S.nodes, cat)) return false;
+  return !(S.todoOnly && cat.status && isFinished({status: cat.status}));
+}
+
 // catEl is always a button, so the bar keeps its geometry: disabled when it cannot light anything.
 function catEl(cls, cat) {
   var b = el("button", (cls ? cls + " " : "") + "catbtn");
   b.type = "button";
-  if (!cat || !S.categoryFocus || !countCategory(S.nodes, cat)) { b.disabled = true; return b; }
+  if (!cat || !lightable(cat)) { b.disabled = true; return b; }
   b.dataset.cat = catKey(cat);
   b.onclick = function() { toggleCategory(cat); };
+  return b;
+}
+
+// todoButton toggles Focus on ToDo. It stays enabled while on, so it can always be switched off.
+function todoButton() {
+  var b = el("button", "todobtn", "Focus on ToDo"), hidden = S.nodes.filter(isFinished).length;
+  b.type = "button";
+  b.setAttribute("aria-pressed", String(S.todoOnly));
+  b.classList.toggle("on", S.todoOnly);
+  b.disabled = !S.todoOnly && !hidden;
+  b.title = S.todoOnly ? "Show finished tickets again" : "Hide the " + hidden + " finished " + (hidden === 1 ? "ticket" : "tickets");
+  b.onclick = function() {
+    S.todoOnly = !S.todoOnly;
+    try { localStorage.setItem(TODO_KEY, S.todoOnly ? "1" : "0"); } catch (e) {}
+    if (S.selected && S.todoOnly && isFinished(S.selected)) closePanel();
+    buildHud();
+  };
   return b;
 }
 
