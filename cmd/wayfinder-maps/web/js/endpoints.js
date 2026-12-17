@@ -26,10 +26,14 @@ export function drawEndpoints() {
   var hasDep = {};
   S.edges.forEach(function(e) { hasDep[e.from] = true; });
   ctx.strokeStyle = "rgba(132,146,168,0.22)"; ctx.lineWidth = 1.1; ctx.setLineDash([2, 8]);
+  var base = ctx.globalAlpha;
   S.nodes.forEach(function(n) {
+    if (n.ha < 0.002) return;
+    ctx.globalAlpha = base * n.ha;
     if (!(n.blockers || []).length) curve(s.x, s.y, n._x, n._y);
     if (!hasDep[n.num]) curve(n._x, n._y, g.x, g.y);
   });
+  ctx.globalAlpha = base;
   ctx.setLineDash([]);
   var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6);
   var cg = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 1.15);

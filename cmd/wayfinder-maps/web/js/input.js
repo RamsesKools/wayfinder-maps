@@ -3,7 +3,7 @@
 import {S, canvas} from "./state.js";
 import {clamp} from "./util.js";
 import {col} from "./theme.js";
-import {w2s} from "./draw.js";
+import {w2s, hiddenByTodo} from "./draw.js";
 import {openPanel, openMapPanel, closePanel} from "./panel.js";
 import {clearCategory} from "./hud.js";
 
@@ -112,6 +112,7 @@ canvas.addEventListener("gestureend", function(ev) { ev.preventDefault(); });
 function hitTest(mx, my, pad) {
   var best = null, bd = 1e9, minHit = pad || 15;
   S.nodes.forEach(function(n) {
+    if (hiddenByTodo(n)) return;
     var s = w2s(n); var d = Math.hypot(s.x - mx, s.y - my);
     var hit = Math.max(minHit, col(n).r * S.cam.s + 8);
     if (d < hit && d < bd) { bd = d; best = n; }
