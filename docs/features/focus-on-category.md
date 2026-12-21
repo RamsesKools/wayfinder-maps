@@ -3,14 +3,14 @@
 Click a chip or a legend item in the bottom bar and every ticket in that category lights up.
 The rest of the map dims, the same way [focus mode](focus-mode.md) dims the rest of the map around a ticket.
 
-![The bottom bar with "2 needs you" active: its two tickets are lit and the rest of the map is dimmed](../images/focus-category.png)
+![The bottom bar with the "needs you" legend icon active: its two tickets are lit and the rest of the map is dimmed](../images/focus-category.png)
 
 ## What lights
 
 | Element | Lights |
 | --- | --- |
-| "N agents can take" | Frontier tickets an agent can take |
-| "N needs you" | Frontier tickets that need a person |
+| Legend: agent icon and count | Frontier tickets an agent can take |
+| Legend: person icon and count | Frontier tickets that need a person |
 | `implement` row: resolved, claimed, blocked, out of scope | Implement tickets with that status |
 | `decisions` row: resolved, claimed, blocked, out of scope | Decision tickets with that status |
 | Status chips on maps without implement tickets | Tickets with that status |
