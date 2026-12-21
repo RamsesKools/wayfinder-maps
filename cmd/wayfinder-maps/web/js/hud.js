@@ -1,10 +1,10 @@
-// The bottom HUD bar: map title, status count chips, progress bar, legend and the Focus on ToDo toggle.
+// The bottom HUD bar: map title, status count chips with the Focus on unresolved switch, progress bar and legend.
 // Chips and legend items light their category on click (see category.js).
 import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
 import {COL, GLYPH, AFKCOL, HITLCOL, STATION} from "./theme.js";
 import {catKey, countCategory, isFinished} from "./category.js";
-import {GH_MARK, openMapPanel, closePanel, openExternal} from "./panel.js";
+import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
 import {commentCountLabel} from "./comments.js";
 
 const BUBBLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H6.2L3.5 13.2V11H3.5A1.5 1.5 0 0 1 2 9.5z"/></svg>';
@@ -35,7 +35,7 @@ export function buildHud() {
   var counts = el("div", "counts"), f = frontierSplit();
   if (impl) {
     var front = el("div", "cfront");
-    frontierChips(front, f);
+    front.appendChild(todoSwitch());
     counts.appendChild(front);
     var kinds = el("div", "ckinds");
     kinds.appendChild(kindRow("decisions", "#9fb4d6", null, c.decisions, "decision"));
@@ -43,7 +43,7 @@ export function buildHud() {
     counts.appendChild(kinds);
   } else {
     chip(counts, "resolved", c.resolved + " resolved", null, null, {status: "resolved"});
-    frontierChips(counts, f);
+    counts.appendChild(todoSwitch());
     if (c.claimed) chip(counts, "claimed", c.claimed + " claimed", null, null, {status: "claimed"});
     chip(counts, "blocked", blockedCount() + " blocked", null, null, {status: "blocked"});
     if (c.outOfScope) chip(counts, "oos", c.outOfScope + " out of scope", null, null, {status: "out_of_scope"});
@@ -54,10 +54,10 @@ export function buildHud() {
   var lg = el("div", "legend");
   [["frontier", "frontier"], ["claimed", "claimed"], ["blocked", "blocked"], ["resolved", "resolved"]].forEach(function(p) {
     var b = catEl("", {status: p[0]}); var d = el("span", "dot"); d.style.background = COL[p[0]].core; b.appendChild(d); b.appendChild(document.createTextNode(p[1])); lg.appendChild(b);
+    if (p[0] === "frontier") frontierIcons(lg, f);
   });
   if (impl) legendGlyph(lg, GLYPH.station, STATION, "implement", {kind: "implement"});
   hud.appendChild(lg);
-  hud.appendChild(todoButton());
   hud.appendChild(foldButton(hud));
   markCategory();
 }
@@ -100,11 +100,8 @@ function markCategory() {
   });
 }
 
-// lightable: a category the bar can light. Finished statuses have nothing to light while Focus on ToDo hides them.
-function lightable(cat) {
-  if (!S.categoryFocus || !countCategory(S.nodes, cat)) return false;
-  return !(S.todoOnly && cat.status && isFinished({status: cat.status}));
-}
+// lightable: a category the bar can light, that is, one with at least one ticket.
+function lightable(cat) { return S.categoryFocus && countCategory(S.nodes, cat) > 0; }
 
 // catEl is always a button, so the bar keeps its geometry: disabled when it cannot light anything.
 function catEl(cls, cat) {
@@ -116,18 +113,20 @@ function catEl(cls, cat) {
   return b;
 }
 
-// todoButton toggles Focus on ToDo. It stays enabled while on, so it can always be switched off.
-function todoButton() {
-  var b = el("button", "todobtn", "Focus on ToDo"), hidden = S.nodes.filter(isFinished).length;
+// todoSwitch toggles Focus on unresolved. It stays enabled while on, so it can always be switched off.
+function todoSwitch() {
+  var b = el("button", "todosw"), finished = S.nodes.filter(isFinished).length;
   b.type = "button";
-  b.setAttribute("aria-pressed", String(S.todoOnly));
+  b.setAttribute("role", "switch");
+  b.setAttribute("aria-checked", String(S.todoOnly));
   b.classList.toggle("on", S.todoOnly);
-  b.disabled = !S.todoOnly && !hidden;
-  b.title = S.todoOnly ? "Show finished tickets again" : "Hide the " + hidden + " finished " + (hidden === 1 ? "ticket" : "tickets");
+  b.disabled = !S.todoOnly && !finished;
+  b.appendChild(el("i", "sw"));
+  b.appendChild(el("span", "swtxt", "Focus on unresolved"));
+  b.title = S.todoOnly ? "Stop dimming finished tickets" : "Dim the " + finished + " finished " + (finished === 1 ? "ticket" : "tickets");
   b.onclick = function() {
     S.todoOnly = !S.todoOnly;
     try { localStorage.setItem(TODO_KEY, S.todoOnly ? "1" : "0"); } catch (e) {}
-    if (S.selected && S.todoOnly && isFinished(S.selected)) closePanel();
     buildHud();
   };
   return b;
@@ -165,10 +164,15 @@ function legendGlyph(lg, path, color, txt, cat) {
   var b = catEl("", cat); b.appendChild(glyphSvg(path, color)); b.appendChild(document.createTextNode(txt)); lg.appendChild(b);
 }
 
-function frontierChips(parent, f) {
-  if (!f.total) { chip(parent, "frontier", "0 frontier"); return; }
-  if (f.afk) chip(parent, "frontier", f.afk + (f.afk === 1 ? " agent can take" : " agents can take"), GLYPH.afk, AFKCOL, {status: "frontier", afk: true});
-  if (f.hitl) chip(parent, "frontier", f.hitl + " needs you", GLYPH.hitl, HITLCOL, {status: "frontier", afk: false});
+// frontierIcons adds the agent and needs-you glyphs with their AFK and HITL labels and counts to the legend.
+function frontierIcons(lg, f) {
+  [[f.afk, GLYPH.afk, AFKCOL, true, f.afk === 1 ? "agent can take" : "agents can take", "AFK"], [f.hitl, GLYPH.hitl, HITLCOL, false, "needs you", "HITL"]].forEach(function(p) {
+    if (!p[0]) return;
+    var b = catEl("", {status: "frontier", afk: p[3]});
+    b.appendChild(glyphSvg(p[1], p[2])); b.appendChild(document.createTextNode(p[5] + " " + p[0]));
+    b.title = p[0] + " " + p[4]; b.setAttribute("aria-label", b.title);
+    lg.appendChild(b);
+  });
 }
 
 function kindRow(label, color, glyph, k, kind) {

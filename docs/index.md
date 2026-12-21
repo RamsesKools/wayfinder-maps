@@ -139,7 +139,7 @@ They carry their acceptance criteria and a link to the PR, and new questions fou
 ### Follow along
 
 Watch the fog clear from the terminal or the star map.
-The status bar counts decisions and implementation apart, and says how many tickets an agent can take and how many need you.
+The status bar counts decisions and implementation apart, and its legend says how many tickets an agent can take and how many need you.
 
 ![The viewer status bar of the release notes generator map: 3 agents can take, 2 need you, decisions 6/15 resolved, implement 1/5 resolved, a color legend and a progress bar](images/landing-hud.png)
 
