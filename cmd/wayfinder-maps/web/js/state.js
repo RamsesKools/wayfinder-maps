@@ -41,7 +41,7 @@ export const S = {
   categoryFocus: true,
   category: null,
 
-  // Focus on ToDo: hide finished tickets and the edges touching them (see isFinished in category.js).
+  // Focus on unresolved: hide finished tickets and the edges touching them (see isFinished in category.js).
   todoOnly: false,
 
   // Update check: the opt-out switch (the stored setting).

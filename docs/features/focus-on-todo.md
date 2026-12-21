@@ -1,10 +1,10 @@
-# Focus on ToDo
+# Focus on unresolved
 
-The **Focus on ToDo** switch in the bottom bar hides every finished ticket, so only what is still to do stays on the map.
+The **Focus on unresolved** switch in the bottom bar hides every finished ticket, so only what is still to do stays on the map.
 
-![The map with Focus on ToDo off: every ticket is shown](../images/focus-todo-off.png)
+![The map with Focus on unresolved off: every ticket is shown](../images/focus-todo-off.png)
 
-![The same map with Focus on ToDo on: the resolved and out of scope tickets and their edges are gone](../images/focus-todo-on.png)
+![The same map with Focus on unresolved on: the resolved and out of scope tickets and their edges are gone](../images/focus-todo-on.png)
 
 It sits in the first column of the status chips, so it adds no row and the bar stays as tall as before.
 With implement tickets it stands left of the decisions and implement rows, without them between the resolved and claimed chips.

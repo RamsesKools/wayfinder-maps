@@ -1,4 +1,4 @@
-// The bottom HUD bar: map title, status count chips with the Focus on ToDo switch, progress bar and legend.
+// The bottom HUD bar: map title, status count chips with the Focus on unresolved switch, progress bar and legend.
 // Chips and legend items light their category on click (see category.js).
 import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
@@ -100,7 +100,7 @@ function markCategory() {
   });
 }
 
-// lightable: a category the bar can light. Finished statuses have nothing to light while Focus on ToDo hides them.
+// lightable: a category the bar can light. Finished statuses have nothing to light while Focus on unresolved hides them.
 function lightable(cat) {
   if (!S.categoryFocus || !countCategory(S.nodes, cat)) return false;
   return !(S.todoOnly && cat.status && isFinished({status: cat.status}));
@@ -116,7 +116,7 @@ function catEl(cls, cat) {
   return b;
 }
 
-// todoSwitch toggles Focus on ToDo. It stays enabled while on, so it can always be switched off.
+// todoSwitch toggles Focus on unresolved. It stays enabled while on, so it can always be switched off.
 function todoSwitch() {
   var b = el("button", "todosw"), hidden = S.nodes.filter(isFinished).length;
   b.type = "button";
@@ -125,7 +125,7 @@ function todoSwitch() {
   b.classList.toggle("on", S.todoOnly);
   b.disabled = !S.todoOnly && !hidden;
   b.appendChild(el("i", "sw"));
-  b.appendChild(el("span", "swtxt", "Focus on ToDo"));
+  b.appendChild(el("span", "swtxt", "Focus on unresolved"));
   b.title = S.todoOnly ? "Show finished tickets again" : "Hide the " + hidden + " finished " + (hidden === 1 ? "ticket" : "tickets");
   b.onclick = function() {
     S.todoOnly = !S.todoOnly;
@@ -168,12 +168,12 @@ function legendGlyph(lg, path, color, txt, cat) {
   var b = catEl("", cat); b.appendChild(glyphSvg(path, color)); b.appendChild(document.createTextNode(txt)); lg.appendChild(b);
 }
 
-// frontierIcons adds the agent and needs-you glyphs with their counts to the legend.
+// frontierIcons adds the agent and needs-you glyphs with their AFK and HITL labels and counts to the legend.
 function frontierIcons(lg, f) {
-  [[f.afk, GLYPH.afk, AFKCOL, true, f.afk === 1 ? "agent can take" : "agents can take"], [f.hitl, GLYPH.hitl, HITLCOL, false, "needs you"]].forEach(function(p) {
+  [[f.afk, GLYPH.afk, AFKCOL, true, f.afk === 1 ? "agent can take" : "agents can take", "AFK"], [f.hitl, GLYPH.hitl, HITLCOL, false, "needs you", "HITL"]].forEach(function(p) {
     if (!p[0]) return;
     var b = catEl("", {status: "frontier", afk: p[3]});
-    b.appendChild(glyphSvg(p[1], p[2])); b.appendChild(document.createTextNode(String(p[0])));
+    b.appendChild(glyphSvg(p[1], p[2])); b.appendChild(document.createTextNode(p[5] + " " + p[0]));
     b.title = p[0] + " " + p[4]; b.setAttribute("aria-label", b.title);
     lg.appendChild(b);
   });

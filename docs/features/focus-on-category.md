@@ -9,8 +9,8 @@ The rest of the map dims, the same way [focus mode](focus-mode.md) dims the rest
 
 | Element | Lights |
 | --- | --- |
-| Legend: agent icon and count | Frontier tickets an agent can take |
-| Legend: person icon and count | Frontier tickets that need a person |
+| Legend: AFK, agent icon and count | Frontier tickets an agent can take |
+| Legend: HITL, person icon and count | Frontier tickets that need a person |
 | `implement` row: resolved, claimed, blocked, out of scope | Implement tickets with that status |
 | `decisions` row: resolved, claimed, blocked, out of scope | Decision tickets with that status |
 | Status chips on maps without implement tickets | Tickets with that status |
