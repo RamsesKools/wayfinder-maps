@@ -31,7 +31,6 @@ function categoryOf() {
   return catCache.set;
 }
 
-export function hiddenByTodo(n) { return S.todoOnly && isFinished(n); }
 
 // easeFocus moves each node, edge and the fog/endpoints toward their focus opacity.
 // A new edge or node starts at its target so a live update does not flash it in.
@@ -41,7 +40,7 @@ function easeFocus(F, dt) {
   S.nodes.forEach(function(n) {
     if (n.fa == null) n.fa = F && !F.nodes.has(n.num) ? FOCUS_DIM : 1;
     n.fa = step(n.fa, F && !F.nodes.has(n.num) ? FOCUS_DIM : 1);
-    var shown = hiddenByTodo(n) ? 0 : 1;
+    var shown = S.todoOnly && isFinished(n) && !(F && F.nodes.has(n.num)) ? FOCUS_DIM : 1;
     if (n.ha == null) n.ha = shown;
     n.ha = step(n.ha, shown);
   });

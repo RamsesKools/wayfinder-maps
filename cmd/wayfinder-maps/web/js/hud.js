@@ -4,7 +4,7 @@ import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
 import {COL, GLYPH, AFKCOL, HITLCOL, STATION} from "./theme.js";
 import {catKey, countCategory, isFinished} from "./category.js";
-import {GH_MARK, openMapPanel, closePanel, openExternal} from "./panel.js";
+import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
 import {commentCountLabel} from "./comments.js";
 
 const BUBBLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H6.2L3.5 13.2V11H3.5A1.5 1.5 0 0 1 2 9.5z"/></svg>';
@@ -100,11 +100,8 @@ function markCategory() {
   });
 }
 
-// lightable: a category the bar can light. Finished statuses have nothing to light while Focus on unresolved hides them.
-function lightable(cat) {
-  if (!S.categoryFocus || !countCategory(S.nodes, cat)) return false;
-  return !(S.todoOnly && cat.status && isFinished({status: cat.status}));
-}
+// lightable: a category the bar can light, that is, one with at least one ticket.
+function lightable(cat) { return S.categoryFocus && countCategory(S.nodes, cat) > 0; }
 
 // catEl is always a button, so the bar keeps its geometry: disabled when it cannot light anything.
 function catEl(cls, cat) {
@@ -118,19 +115,18 @@ function catEl(cls, cat) {
 
 // todoSwitch toggles Focus on unresolved. It stays enabled while on, so it can always be switched off.
 function todoSwitch() {
-  var b = el("button", "todosw"), hidden = S.nodes.filter(isFinished).length;
+  var b = el("button", "todosw"), finished = S.nodes.filter(isFinished).length;
   b.type = "button";
   b.setAttribute("role", "switch");
   b.setAttribute("aria-checked", String(S.todoOnly));
   b.classList.toggle("on", S.todoOnly);
-  b.disabled = !S.todoOnly && !hidden;
+  b.disabled = !S.todoOnly && !finished;
   b.appendChild(el("i", "sw"));
   b.appendChild(el("span", "swtxt", "Focus on unresolved"));
-  b.title = S.todoOnly ? "Show finished tickets again" : "Hide the " + hidden + " finished " + (hidden === 1 ? "ticket" : "tickets");
+  b.title = S.todoOnly ? "Stop dimming finished tickets" : "Dim the " + finished + " finished " + (finished === 1 ? "ticket" : "tickets");
   b.onclick = function() {
     S.todoOnly = !S.todoOnly;
     try { localStorage.setItem(TODO_KEY, S.todoOnly ? "1" : "0"); } catch (e) {}
-    if (S.selected && S.todoOnly && isFinished(S.selected)) closePanel();
     buildHud();
   };
   return b;
