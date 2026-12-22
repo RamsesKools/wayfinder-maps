@@ -125,7 +125,10 @@ function apply() { cam.world.setAttribute("transform", "translate(" + cam.x + ",
 function fit() {
   var r = cam.root.getBoundingClientRect(), pad = 30;
   cam.s = Math.min((r.width - 2 * pad) / cam.W, (r.height - 2 * pad) / cam.H, 1.5);
+  if (!isFinite(cam.s) || cam.s <= 0) cam.s = 1;
   cam.x = (r.width - cam.W * cam.s) / 2; cam.y = (r.height - cam.H * cam.s) / 2;
+  if (!isFinite(cam.x)) cam.x = 0;
+  if (!isFinite(cam.y)) cam.y = 0;
   apply();
 }
 function zoomAt(px, py, ns, nx, ny) {
@@ -187,6 +190,7 @@ async function render(g) {
   var by = {}; g.nodes.forEach(function(n) { by[n.num] = n; });
 
   var col = columns(conn, waves(g.nodes));
+  Object.keys(col).forEach(function(k) { col[k] = Math.round(col[k]) || 0; });
   var maxCol = Math.max.apply(null, [0].concat(conn.map(function(n) { return col[n.num]; })));
 
   var hasIn = new Set(), hasOut = new Set();
@@ -355,7 +359,8 @@ async function showRecents() {
   });
 }
 document.getElementById("maps").onclick = function() { picker.hidden = !picker.hidden; if (!picker.hidden) showRecents(); };
-var initial = await (await fetch("/api/initial")).json();
+var urlEffort = q.get("effort");
+var initial = urlEffort ? {effort: urlEffort} : await (await fetch("/api/initial")).json();
 if (initial.effort) { graph = await (await fetch("/api/graph?effort=" + encodeURIComponent(initial.effort))).json(); document.getElementById("mapname").textContent = graph.name; }
 function go(f, t) {
   flow = f || flow; theme = t || theme;
