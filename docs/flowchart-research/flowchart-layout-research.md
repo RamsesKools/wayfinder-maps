@@ -8,6 +8,7 @@ The live-update comparison with GIFs is in [the morph report](morph-report.md).
 The star map places tickets with a physics simulation.
 It looks great, but the picture is a bit random: the same dependency chain can land anywhere, and you cannot follow the flow from start to goal at a glance.
 So we want a second layout, a swimlane-style flowchart that reads left to right (or top to bottom) like a process diagram.
+A flowchart is a bit more boring to look at than the star map, but it can be clearer and easier to read, and that is the point.
 
 ## What we want from the flowchart
 
@@ -62,6 +63,13 @@ All three are fast enough to re-layout on every poll, so speed does not decide a
 - In all three the unconnected row is laid out by hand below the graph, and Start and Goal fans add a lot of long edges, so they are drawn muted.
 - Rotation to south flow was cheap in all three. Diagonal compass directions do not suit orthogonal routing, so this view sticks to the four axes.
 
+### Bottom to top
+
+The prototypes only did left to right (E) and top to bottom (S), but bottom to top (N) makes sense too: the goal sits on top and the map reads as a climb towards it.
+It was fine to leave it out of the prototypes, because it adds no layout work.
+The custom layout computes everything in a local frame (rank along one axis, slots along the other) and maps it to the screen at the end, so N is a mirror of S, and W a mirror of E.
+So the implementation can offer all four axes that the compass already has, for the price of one transform and a check that labels stay upright.
+
 ### Fractional ranks
 
 `columns()` can return fractional columns (the wave step is 0.5).
@@ -93,6 +101,13 @@ Inside a stable rank, the custom seeding keeps the order calm and the morph read
 ## Decision
 
 Use the custom layout.
+
+The main reasons, from the user:
+
+- Fewer dependencies is better.
+- We can more easily customize and build exactly what we need, and optimize the code to be more efficient.
+
+Backing that up:
 
 - It is the most controllable: we own the ordering step, so we can seed it from the previous layout and keep survivors in place after an edit.
 - It has no dependency: no bundle size, no vendoring and no upgrade chores, which fits a viewer that has none today.
