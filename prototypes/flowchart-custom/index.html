@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE flowchart: custom layout</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* PROTOTYPE (throwaway): palette mirrors docs/assets/custom.css */
+:root{--bg:#F8F7F6;--surface:#fff;--text:#1B2629;--text2:#4A6169;--muted:#7A9099;--line:rgba(27,38,41,.22);--blue:#3E77DC;--edge:#6b7c84;--edgeok:#70AE6E;
+--f-resolved:#b9d6c4;--s-resolved:#5b9077;--f-frontier:#8ad8ff;--s-frontier:#2f9be0;--f-claimed:#ffd873;--s-claimed:#d99a10;--f-blocked:#ecd4d4;--s-blocked:#9a6f6f;--f-out_of_scope:#d6d3dc;--s-out_of_scope:#8a8496;
+--fi-resolved:#a4d9cb;--si-resolved:#2f8f7c;--fi-frontier:#86f5d2;--si-frontier:#12b88f;--ring:#2f9be0;--bad:#e06c75;--nodetext:#1B2629}
+[data-theme=dark]{--bg:#08090c;--surface:#0f1115;--text:#e8eaee;--text2:#b0b5be;--muted:#858b96;--line:rgba(232,234,238,.24);--blue:#8ba9ff;--edge:#7f8794;--edgeok:#9bd9a3;
+--f-resolved:#27443a;--s-resolved:#5b9077;--f-frontier:#17435f;--s-frontier:#4db4ff;--f-claimed:#5e4a12;--s-claimed:#ffb020;--f-blocked:#3d2f2f;--s-blocked:#9a6f6f;--f-out_of_scope:#2a2832;--s-out_of_scope:#6b6577;
+--fi-resolved:#1d453e;--si-resolved:#2f8f7c;--fi-frontier:#0f4d3e;--si-frontier:#12d9a8;--ring:#4db4ff;--nodetext:#e8eaee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Geist,system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font:500 15px "Geist Mono",ui-monospace,monospace;margin:0}.tag{background:#e06c75;color:#fff;border-radius:3px;padding:0 6px;font:11px monospace}
+.grp{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+button{font:inherit;background:var(--surface);color:var(--text);border:0;padding:3px 12px;cursor:pointer}button.on{background:var(--blue);color:#fff}
+.stats{color:var(--muted);font:12px "Geist Mono",ui-monospace,monospace;margin-left:auto}
+.legend{display:flex;gap:10px;font-size:12px;color:var(--text2);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1.5px solid}
+svg{display:block;width:100%;height:calc(100vh - 92px)}
+text{font-family:Geist,system-ui,sans-serif;fill:var(--nodetext)}
+.edge{fill:none;stroke-width:1.6}.edge.sat{stroke:var(--edgeok)}.edge.uns{stroke:var(--edge);stroke-dasharray:6 4}.edge.end{stroke:var(--edge);opacity:.55}
+.num{font:600 10.5px "Geist Mono",ui-monospace,monospace;opacity:.75}.ttl{font-size:11.5px}
+</style></head>
+<body>
+<header>
+<h1>flowchart: custom layout</h1><span class="tag">PROTOTYPE</span>
+<div class="grp"><button id="dE">Flow E</button><button id="dS">Flow S</button></div>
+<div class="grp"><button id="tL">Light</button><button id="tD">Dark</button></div>
+<div class="legend" id="legend"></div>
+<span class="stats" id="stats"></span>
+</header>
+<svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+<script type="module">
+import {layout, roundPath} from "./layout.js";
+var q = new URLSearchParams(location.search), dir = q.get("dir") === "S" ? "S" : "E", theme = q.get("theme") || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
+var g = await (await fetch(q.get("graph") || "graph.json")).json();
+var NS = "http://www.w3.org/2000/svg", svg = document.getElementById("svg");
+function el(p, n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; p.appendChild(e); return e; }
+function wrap(s, n, lines) {
+  var w = s.split(" "), out = [], cur = "";
+  w.forEach(function(x) { if ((cur + " " + x).trim().length > n) { out.push(cur); cur = x; } else cur = (cur + " " + x).trim(); });
+  out.push(cur);
+  if (out.length > lines) { out = out.slice(0, lines); out[lines - 1] = out[lines - 1].replace(/.{0,2}$/, "") + "..."; }
+  return out;
+}
+function shape(n, x, y, w, h, impl, attrs) {
+  var hw = w / 2, hh = h / 2, d;
+  switch (n.type) {
+    case "grilling": d = "M" + (x - hw) + " " + y + "L" + x + " " + (y - hh) + "L" + (x + hw) + " " + y + "L" + x + " " + (y + hh) + "Z"; break;
+    case "research": d = "M" + (x - hw + 16) + " " + (y - hh) + "H" + (x + hw) + "L" + (x + hw - 16) + " " + (y + hh) + "H" + (x - hw) + "Z"; break;
+    case "prototype": return ["rect", {x: x - hw, y: y - hh, width: w, height: h, rx: 22, ry: 22}];
+    default: return ["rect", {x: x - hw, y: y - hh, width: w, height: h, rx: 3}];
+  }
+  return ["path", {d: d}];
+}
+function draw() {
+  document.documentElement.dataset.theme = theme;
+  svg.replaceChildren();
+  var L = layout(g, {dir: dir});
+  svg.setAttribute("viewBox", L.bbox.join(" "));
+  var defs = el(svg, "defs", {});
+  ["sat", "uns", "end"].forEach(function(k) {
+    var m = el(defs, "marker", {id: "ar-" + k, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"});
+    el(m, "path", {d: "M0 1L10 5L0 9Z", fill: k === "sat" ? "var(--edgeok)" : "var(--edge)", opacity: k === "end" ? .7 : 1});
+  });
+  L.paths.forEach(function(p) {
+    var cls = p.e.edge ? "end" : p.e.satisfied ? "sat" : "uns";
+    el(svg, "path", {d: roundPath(p.pts, 10), class: "edge " + cls, "marker-end": "url(#ar-" + cls + ")"});
+  });
+  // start pill
+  var s = L.start;
+  el(svg, "rect", {x: s.x - s.w / 2, y: s.y - s.h / 2, width: s.w, height: s.h, rx: s.h / 2, fill: "var(--blue)"});
+  el(svg, "text", {x: s.x, y: s.y + 4.5, "text-anchor": "middle", fill: "#fff", style: "fill:#fff;font-weight:600;font-size:13px"}, "Start");
+  // goal box with fog
+  var G = L.goal, gx = G.x - G.w / 2, gy = G.y - G.h / 2;
+  el(svg, "rect", {x: gx, y: gy, width: G.w, height: G.h, rx: 14, fill: "var(--surface)", stroke: "var(--blue)", "stroke-width": 2});
+  el(svg, "rect", {x: gx + 12, y: gy + 12, width: G.w - 24, height: 34, rx: 17, fill: "var(--blue)"});
+  el(svg, "text", {x: G.x, y: gy + 33, "text-anchor": "middle", style: "fill:#fff;font-weight:600;font-size:13px"}, wrap(g.name, 28, 1)[0]);
+  el(svg, "text", {x: gx + 14, y: gy + 64, class: "num", style: "fill:var(--muted)"}, "NOT YET SPECIFIED");
+  g.fog.forEach(function(f, i) {
+    var fy = gy + 74 + i * 34;
+    el(svg, "rect", {x: gx + 12, y: fy, width: G.w - 24, height: 28, rx: 6, fill: "none", stroke: "var(--muted)", "stroke-dasharray": "3 3"});
+    el(svg, "text", {x: gx + 20, y: fy + 18, style: "font-size:11px;fill:var(--text2)"}, wrap(f.title, 32, 1)[0] + (f.clearsWith ? "  #" + String(f.clearsWith).padStart(2, "0") : ""));
+  });
+  // loose row
+  if (L.loose.n) el(svg, "text", {x: L.loose.x - (dir === "S" ? 0 : 0), y: L.loose.y - (dir === "S" ? 0 : 46), class: "num", style: "fill:var(--muted)", transform: dir === "S" ? "rotate(-90 " + L.loose.x + " " + L.loose.y + ") translate(0,-44)" : ""}, "NO DEPENDENCIES");
+  // tickets
+  L.nodes.forEach(function(o) {
+    var n = o.n, impl = n.kind === "implement", st = n.status;
+    var f = impl && (st === "resolved" || st === "frontier") ? "var(--fi-" + st + ")" : "var(--f-" + st + ")";
+    var sk = impl && (st === "resolved" || st === "frontier") ? "var(--si-" + st + ")" : "var(--s-" + st + ")";
+    var grp = el(svg, "g", {});
+    el(grp, "title", {}, "#" + n.num + " " + n.title + " (" + n.type + ", " + st + ")");
+    var sh = shape(n, o.x, o.y, o.w, o.h);
+    if (st === "frontier") { var a = Object.assign({}, sh[1], {fill: "none", stroke: "var(--ring)", "stroke-width": 7, opacity: .35, "stroke-linejoin": "round"}); el(grp, sh[0], a); }
+    var a2 = Object.assign({}, sh[1], {fill: f, stroke: sk, "stroke-width": 1.6});
+    if (n.undermined) Object.assign(a2, {stroke: "var(--bad)", "stroke-width": 2.6, "stroke-dasharray": "7 3 2 3"});
+    if (st === "out_of_scope") a2.opacity = .7;
+    el(grp, sh[0], a2);
+    var diamond = n.type === "grilling", lines = wrap(n.title, diamond ? 17 : 27, diamond ? 2 : 2);
+    var ty = o.y - (lines.length * 13 + 12) / 2 + 9;
+    el(grp, "text", {x: o.x, y: ty, "text-anchor": "middle", class: "num"}, "#" + String(n.num).padStart(2, "0") + " " + n.type + (n.afk ? " afk" : ""));
+    lines.forEach(function(t, i) { el(grp, "text", {x: o.x, y: ty + 14 + i * 13, "text-anchor": "middle", class: "ttl"}, t); });
+  });
+  var st = L.stats;
+  document.getElementById("stats").textContent = L.nodes.length + " tickets, " + st.edges + " routes, " + st.comps + " chains, " + st.loose + " loose, crossings " + st.geoCross;
+  document.getElementById("dE").className = dir === "E" ? "on" : "";
+  document.getElementById("dS").className = dir === "S" ? "on" : "";
+  document.getElementById("tL").className = theme === "light" ? "on" : "";
+  document.getElementById("tD").className = theme === "dark" ? "on" : "";
+}
+var lg = document.getElementById("legend");
+[["resolved"], ["frontier"], ["claimed"], ["blocked"], ["out_of_scope"]].forEach(function(s) {
+  var d = document.createElement("span"); d.innerHTML = '<i style="background:var(--f-' + s[0] + ');border-color:var(--s-' + s[0] + ')"></i>' + s[0].replace(/_/g, " "); lg.appendChild(d);
+});
+var tp = document.createElement("span"); tp.textContent = "diamond grilling, slanted research, rounded prototype, box task/implement; dashed edge = unsatisfied; red dashed border = undermined"; lg.appendChild(tp);
+document.getElementById("dE").onclick = function() { dir = "E"; draw(); };
+document.getElementById("dS").onclick = function() { dir = "S"; draw(); };
+document.getElementById("tL").onclick = function() { theme = "light"; draw(); };
+document.getElementById("tD").onclick = function() { theme = "dark"; draw(); };
+draw();
+window.__ready = true;
+</script></body></html>
