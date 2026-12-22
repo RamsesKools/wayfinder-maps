@@ -1,0 +1,168 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>PROTOTYPE: flowchart layout with dagre</title>
+<!-- PROTOTYPE, throwaway (Refs #116). Question: does dagre give a good flowchart layout for the map?
+     Run from the repo root: python3 -m http.server 8116, then open /prototypes/flowchart-dagre/?theme=dark&flow=S -->
+<style>
+  :root { --bg:#F8F7F6; --surface:#fff; --text:#1B2629; --text2:#4A6169; --muted:#7A9099; --line:#4A6169; --blue:#3E77DC; --border:rgba(27,38,41,.22);
+    --resolved:#DFF0DE; --resolved-s:#70AE6E; --frontier:#D6E4FA; --frontier-s:#3E77DC; --claimed:#FCE9B8; --claimed-s:#D49A1A;
+    --blocked:#F1E1E1; --blocked-s:#B58A8A; --oos:#E4E2E0; --oos-s:#9A949F; --bad:#D6453D; }
+  [data-theme=dark] { --bg:#0e1014; --surface:#171a21; --text:#e6e8ee; --text2:#aab0bd; --muted:#7c8494; --line:#8a93a6; --blue:#8ba9ff; --border:rgba(255,255,255,.2);
+    --resolved:#2c4a3c; --resolved-s:#5b9077; --frontier:#1d4666; --frontier-s:#8ad8ff; --claimed:#5a4513; --claimed-s:#ffd873;
+    --blocked:#4a3535; --blocked-s:#9a6f6f; --oos:#2c2a33; --oos-s:#6d6778; --bad:#ff6b63; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13px system-ui,sans-serif; }
+  #bar { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:9; display:flex; gap:6px; padding:6px 8px; border-radius:99px;
+    background:#111; color:#fff; box-shadow:0 2px 12px #0006; font:12px system-ui; align-items:center }
+  #bar b { opacity:.6; font-weight:400; padding:0 4px }
+  #bar button { border:0; border-radius:99px; padding:4px 10px; background:#333; color:#fff; cursor:pointer }
+  #bar button.on { background:#3E77DC }
+  #wrap { overflow:auto; height:100vh }
+  svg { display:block }
+  .node .shape { fill:var(--surface); stroke:var(--border); stroke-width:1.5 }
+  .node text { fill:var(--text); font-size:11.5px; text-anchor:middle }
+  .node .num { font-size:10px; fill:var(--text2); font-weight:600 }
+  .s-resolved .shape { fill:var(--resolved); stroke:var(--resolved-s) }
+  .s-frontier .shape { fill:var(--frontier); stroke:var(--frontier-s) }
+  .s-claimed .shape { fill:var(--claimed); stroke:var(--claimed-s) }
+  .s-blocked .shape { fill:var(--blocked); stroke:var(--blocked-s) }
+  .s-out_of_scope .shape { fill:var(--oos); stroke:var(--oos-s) } .s-out_of_scope text { fill:var(--muted) }
+  .undermined .shape { stroke:var(--bad); stroke-dasharray:5 3; stroke-width:2.2 }
+  .ring { fill:none; stroke:var(--frontier-s); stroke-width:2; opacity:.7 }
+  .edge { fill:none; stroke:var(--line); stroke-width:1.5 }
+  .edge.open { stroke-dasharray:6 4 }
+  .arrow { fill:var(--line) }
+  .pill .shape, .goal .shape { fill:var(--surface); stroke:var(--blue); stroke-width:1.5 }
+  .pill text { font-weight:600; fill:var(--blue); font-size:12px }
+  .goal text { text-anchor:start; font-size:12px } .goal .gt { font-weight:700; fill:var(--blue); font-size:13px }
+  .goal .fog { fill:var(--text2); font-size:11px } .goal .fogbox { fill:none; stroke:var(--muted); stroke-dasharray:3 3 }
+  .row text.lbl { fill:var(--muted); font-size:11px; text-anchor:start }
+</style>
+<div id="wrap"><svg id="svg"></svg></div>
+<div id="bar"><b>PROTOTYPE</b>
+  <button data-flow="E">E flow</button><button data-flow="S">S flow</button>
+  <button data-theme="light">light</button><button data-theme="dark">dark</button></div>
+<script src="vendor/dagre.min.js"></script>
+<script type="module">
+import {columns, waves} from "../../cmd/wayfinder-maps/web/js/columns.js";
+
+const q = new URLSearchParams(location.search);
+const flow = q.get("flow") === "S" ? "S" : "E";
+const theme = q.get("theme") === "dark" ? "dark" : "light";
+document.documentElement.dataset.theme = theme;
+for (const b of document.querySelectorAll("#bar button")) {
+  if (b.dataset.flow === flow || b.dataset.theme === theme) b.classList.add("on");
+  b.onclick = () => { if (b.dataset.flow) q.set("flow", b.dataset.flow); else q.set("theme", b.dataset.theme); location.search = q; };
+}
+
+const g = await (await fetch("graph.json")).json();
+const NW = 188, NH = 66, R = 9;
+const by = Object.fromEntries(g.nodes.map(n => [n.num, n]));
+const col = columns(g.nodes, waves(g.nodes));
+const dependents = {}; g.nodes.forEach(n => dependents[n.num] = []);
+g.edges.forEach(e => dependents[e.from].push(e.to));
+const hasBlockers = n => (n.blockers || []).length > 0;
+const isolated = g.nodes.filter(n => !hasBlockers(n) && !dependents[n.num].length);
+const iso = new Set(isolated.map(n => n.num));
+const main = g.nodes.filter(n => !iso.has(n.num));
+const maxCol = Math.max(...main.map(n => col[n.num]));
+
+// Goal box: fog patches live inside it, so its size depends on the fog.
+const fogLines = g.fog.map(f => wrap(f.title, 34));
+const goalH = 46 + fogLines.reduce((s, l) => s + 14 * l.length + 8, 0), goalW = 270;
+const dim = id => id === "start" ? [92, 34] : id === "goal" ? (flow === "E" ? [goalW, goalH] : [goalW, goalH]) : [NW, NH];
+
+const d = new dagre.graphlib.Graph();
+d.setGraph({rankdir: flow === "E" ? "LR" : "TB", nodesep: 28, ranksep: 70, marginx: 30, marginy: 30});
+d.setDefaultEdgeLabel(() => ({}));
+d.setNode("start", {width: dim("start")[0], height: dim("start")[1]});
+d.setNode("goal", {width: goalW, height: goalH});
+main.forEach(n => d.setNode("t" + n.num, {width: NW, height: NH}));
+// Our column ranks become minlen: ticket column + 1 (start is rank 0), goal after the last column.
+const goalRank = maxCol + 2, rank = id => id === "start" ? 0 : id === "goal" ? goalRank : col[id.slice(1)] + 1;
+const links = [];
+g.edges.filter(e => !iso.has(e.from) && !iso.has(e.to)).forEach(e => links.push({a: "t" + e.from, b: "t" + e.to, ok: e.satisfied}));
+main.forEach(n => {
+  if (!hasBlockers(n)) links.push({a: "start", b: "t" + n.num, ok: true});
+  if (!dependents[n.num].length) links.push({a: "t" + n.num, b: "goal", ok: n.status === "resolved"});
+});
+links.forEach(l => d.setEdge(l.a, l.b, {minlen: Math.max(1, rank(l.b) - rank(l.a))}));
+dagre.layout(d);
+
+const posA = id => { const p = d.node(id); return Math.round(flow === "E" ? p.x : p.y); };
+const dagreRanks = [...new Set(["start", "goal", ...main.map(n => "t" + n.num)].map(posA))].sort((a, b) => a - b);
+const off = main.filter(n => dagreRanks.indexOf(posA("t" + n.num)) !== col[n.num] + 1).map(n => `#${n.num} ours ${col[n.num]} dagre ${dagreRanks.indexOf(posA("t" + n.num)) - 1}`);
+console.log("rank mismatches:", off.length, off.join("; "));
+
+// Edge routing: dagre gives polylines through dummy nodes; make them orthogonal with rounded corners.
+function port(id, end) { // end: "out" or "in"
+  const p = d.node(id);
+  return flow === "E" ? {x: p.x + (end === "out" ? 1 : -1) * p.width / 2, y: p.y} : {x: p.x, y: p.y + (end === "out" ? 1 : -1) * p.height / 2};
+}
+function route(l) {
+  const e = d.edge(l.a, l.b), mid = e.points.slice(1, -1);
+  const pts = [port(l.a, "out"), ...mid, port(l.b, "in")];
+  const A = p => flow === "E" ? p.x : p.y, B = p => flow === "E" ? p.y : p.x, mk = (a, b) => flow === "E" ? {x: a, y: b} : {x: b, y: a};
+  const o = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], q = pts[i];
+    if (Math.abs(B(p) - B(q)) > 0.5) { const m = (A(p) + A(q)) / 2; o.push(mk(m, B(p)), mk(m, B(q))); }
+    o.push(q);
+  }
+  const c = o.filter((p, i) => !i || Math.hypot(p.x - o[i - 1].x, p.y - o[i - 1].y) > 0.5);
+  let s = `M${c[0].x},${c[0].y}`;
+  for (let i = 1; i < c.length - 1; i++) {
+    const p = c[i - 1], q = c[i], n = c[i + 1];
+    const r = Math.min(R, Math.hypot(q.x - p.x, q.y - p.y) / 2, Math.hypot(n.x - q.x, n.y - q.y) / 2);
+    const u = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return {x: (b.x - a.x) / L, y: (b.y - a.y) / L}; };
+    const i1 = u(p, q), i2 = u(q, n);
+    s += `L${q.x - i1.x * r},${q.y - i1.y * r}Q${q.x},${q.y} ${q.x + i2.x * r},${q.y + i2.y * r}`;
+  }
+  const last = c[c.length - 1]; return s + `L${last.x},${last.y}`;
+}
+
+function wrap(t, w) {
+  const out = []; let cur = "";
+  for (const word of t.split(" ")) { if ((cur + " " + word).trim().length > w && cur) { out.push(cur); cur = word; } else cur = (cur + " " + word).trim(); }
+  if (cur) out.push(cur); return out;
+}
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function shapeFor(type, w, h) {
+  const x = -w / 2, y = -h / 2;
+  if (type === "grilling") return `<polygon class="shape" points="0,${y} ${w / 2},0 0,${h / 2} ${x},0"/>`;
+  if (type === "research") return `<polygon class="shape" points="${x + 16},${y} ${w / 2},${y} ${w / 2 - 16},${h / 2} ${x},${h / 2}"/>`;
+  if (type === "prototype") return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2.6}"/>`;
+  return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`;
+}
+function ticket(n, cx, cy) {
+  const tw = n.type === "grilling" ? 15 : 24, lines = wrap(n.title, tw).slice(0, 3);
+  if (wrap(n.title, tw).length > 3) lines[2] = lines[2].replace(/.{0,2}$/, "") + "...";
+  const y0 = -((lines.length) * 13) / 2 + 2;
+  const ring = n.status === "frontier" ? shapeFor(n.type, NW + 10, NH + 10).replace('class="shape"', 'class="ring"') : "";
+  return `<g class="node s-${n.status}${n.undermined ? " undermined" : ""}" transform="translate(${cx},${cy})"><title>#${n.num} ${esc(n.title)} (${n.type}, ${n.status})</title>
+    ${ring}${shapeFor(n.type, NW, NH)}<text class="num" y="${y0 - 3}">#${String(n.num).padStart(2, "0")}${n.undermined ? " !" : ""}</text>
+    ${lines.map((l, i) => `<text y="${y0 + 10 + i * 13}">${esc(l)}</text>`).join("")}</g>`;
+}
+
+let out = "", minX = 1e9, minY = 1e9, maxX = 0, maxY = 0;
+const grow = (x, y, w, h) => { minX = Math.min(minX, x - w / 2); maxX = Math.max(maxX, x + w / 2); minY = Math.min(minY, y - h / 2); maxY = Math.max(maxY, y + h / 2); };
+links.forEach(l => { out += `<path class="edge${l.ok ? "" : " open"}" d="${route(l)}" marker-end="url(#ah)"/>`; });
+main.forEach(n => { const p = d.node("t" + n.num); out += ticket(n, p.x, p.y); grow(p.x, p.y, NW + 10, NH + 10); });
+{ const p = d.node("start"); out += `<g class="pill" transform="translate(${p.x},${p.y})"><rect class="shape" x="-46" y="-17" width="92" height="34" rx="17"/><text y="4">Start</text></g>`; grow(p.x, p.y, 92, 34); }
+{ const p = d.node("goal"); let y = -goalH / 2 + 56;
+  let fog = ""; fogLines.forEach((ls, i) => { const h = 14 * ls.length + 8; fog += `<rect class="fogbox" x="-${goalW / 2 - 12}" y="${y - 12}" width="${goalW - 24}" height="${h}" rx="6"/>` + ls.map((l, k) => `<text class="fog" x="-${goalW / 2 - 22}" y="${y + k * 14}">${esc(l)}${k === ls.length - 1 && g.fog[i].clearsWith ? "  (#" + g.fog[i].clearsWith + ")" : ""}</text>`).join(""); y += h; });
+  out += `<g class="goal" transform="translate(${p.x},${p.y})"><rect class="shape" x="-${goalW / 2}" y="-${goalH / 2}" width="${goalW}" height="${goalH}" rx="22"/><text class="gt" x="-${goalW / 2 - 18}" y="${-goalH / 2 + 26}">Goal: ${esc(g.name)}</text>${fog}</g>`; grow(p.x, p.y, goalW, goalH); }
+
+// Separate row for tickets with no dependencies at all.
+const rowGap = 50, rowY = maxY + rowGap, rowX0 = minX + 30;
+if (isolated.length) {
+  out += `<g class="row"><text class="lbl" x="${rowX0 - 10}" y="${rowY - 28}">No dependencies</text>`;
+  isolated.forEach((n, i) => { out += ticket(n, rowX0 + NW / 2 + i * (NW + 24), rowY + NH / 2 - 10); });
+  out += "</g>";
+  maxY = rowY + NH + 20; maxX = Math.max(maxX, rowX0 + isolated.length * (NW + 24));
+}
+const W = maxX - minX + 60, H = maxY - minY + 40;
+const svg = document.getElementById("svg");
+svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `${minX - 30} ${minY - 20} ${W} ${H}`);
+svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow" d="M0,1 L10,5 L0,9z"/></marker></defs>` + out;
+window.__proto = {rankMismatches: off, size: [W, H]};
+</script>
