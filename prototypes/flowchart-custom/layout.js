@@ -1,5 +1,5 @@
 // PROTOTYPE (throwaway): own layered layout. Ranks from columns.js, barycenter ordering, orthogonal routing.
-import {columns, waves} from "../../cmd/wayfinder-maps/web/js/columns.js";
+import {columns, waves} from "/js/columns.js";
 
 export function layout(g, o) {
   var S = o.dir === "S";

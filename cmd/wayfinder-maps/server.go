@@ -84,6 +84,9 @@ func newServer(initial string) http.Handler {
 		files.ServeHTTP(w, r)
 	})
 
+	// PROTOTYPE (throwaway): the flowchart layout prototype, served from disk.
+	mux.Handle("/prototype/flowchart/", http.StripPrefix("/prototype/flowchart/", noStore(http.FileServer(http.Dir("prototypes/flowchart-custom")))))
+
 	// Where the app should open: {effort} jumps to a map, {project} to a list.
 	mux.HandleFunc("/api/initial", func(w http.ResponseWriter, r *http.Request) {
 		effort, project := initialKind(initial)
@@ -526,4 +529,11 @@ func ticketBody(path string) string {
 		lines = lines[1:]
 	}
 	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+func noStore(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		h.ServeHTTP(w, r)
+	})
 }

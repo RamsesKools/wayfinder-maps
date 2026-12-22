@@ -19,6 +19,9 @@ h1{font:500 15px "Geist Mono",ui-monospace,monospace;margin:0}.tag{background:#e
 button{font:inherit;background:var(--surface);color:var(--text);border:0;padding:3px 12px;cursor:pointer}button.on{background:var(--blue);color:#fff}
 .stats{color:var(--muted);font:12px "Geist Mono",ui-monospace,monospace;margin-left:auto}
 .legend{display:flex;gap:10px;font-size:12px;color:var(--text2);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1.5px solid}
+#picker{position:fixed;top:56px;left:16px;z-index:5;width:420px;max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#picker[hidden]{display:none}.ph{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+#plist button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}#plist button:hover{background:var(--bg)}#plist small{color:var(--muted)}
 svg{display:block;width:100%;height:calc(100vh - 92px)}
 text{font-family:Geist,system-ui,sans-serif;fill:var(--nodetext)}
 .edge{fill:none;stroke-width:1.6}.edge.sat{stroke:var(--edgeok)}.edge.uns{stroke:var(--edge);stroke-dasharray:6 4}.edge.end{stroke:var(--edge);opacity:.55}
@@ -30,13 +33,43 @@ text{font-family:Geist,system-ui,sans-serif;fill:var(--nodetext)}
 <div class="grp"><button id="dE">Flow E</button><button id="dS">Flow S</button></div>
 <div class="grp"><button id="tL">Light</button><button id="tD">Dark</button></div>
 <div class="legend" id="legend"></div>
+<button id="mapsBtn" style="border:1px solid var(--line);border-radius:3px">Maps</button><span id="cur" class="stats" style="margin-left:0"></span>
 <span class="stats" id="stats"></span>
 </header>
+<div id="picker" hidden><div class="ph"><b id="ptitle">Recent maps</b><span><button id="ppick">Choose folder...</button> <button id="pclose">Close</button></span></div><div id="plist"></div></div>
 <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
 <script type="module">
 import {layout, roundPath} from "./layout.js";
 var q = new URLSearchParams(location.search), dir = q.get("dir") === "S" ? "S" : "E", theme = q.get("theme") || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
-var g = await (await fetch(q.get("graph") || "graph.json")).json();
+var g = {name: "", nodes: [], edges: [], fog: []};
+async function loadMap(path) {
+  var r = await fetch("/api/graph?open=1&effort=" + encodeURIComponent(path));
+  if (!r.ok) { alert(await r.text()); return; }
+  g = await r.json();
+  var u = new URL(location.href); u.searchParams.set("effort", path); history.replaceState(null, "", u);
+  document.getElementById("cur").textContent = g.name;
+  document.getElementById("picker").hidden = true;
+  draw();
+}
+var pl = document.getElementById("plist"), pt = document.getElementById("ptitle");
+function row(a, b, fn) { var x = document.createElement("button"); x.innerHTML = "<span></span><small></small>"; x.firstChild.textContent = a; x.lastChild.textContent = b; x.onclick = fn; pl.appendChild(x); }
+async function showProject(path) {
+  var maps = await (await fetch("/api/maps?project=" + encodeURIComponent(path))).json();
+  if (!maps || !maps.length) { await loadMap(path); return; }
+  pt.textContent = "Maps in " + path.replace(/\/+$/, "").split("/").pop(); pl.innerHTML = "";
+  maps.forEach(function(m) { row(m.name, m.resolved + "/" + m.total + " resolved", function() { loadMap(m.path); }); });
+  document.getElementById("picker").hidden = false;
+}
+async function showRecents() {
+  var rs = await (await fetch("/api/recents")).json();
+  pt.textContent = "Recent maps"; pl.innerHTML = "";
+  (rs || []).forEach(function(p) { row(p.name, p.kind === "map" ? "map" : p.maps + " maps", function() { p.kind === "map" ? loadMap(p.path) : showProject(p.path); }); });
+  if (!rs || !rs.length) pl.textContent = "No recent maps yet.";
+  document.getElementById("picker").hidden = false;
+}
+document.getElementById("mapsBtn").onclick = showRecents;
+document.getElementById("pclose").onclick = function() { document.getElementById("picker").hidden = true; };
+document.getElementById("ppick").onclick = async function() { var r = await (await fetch("/api/pick")).json(); if (r.path) showProject(r.path); };
 var NS = "http://www.w3.org/2000/svg", svg = document.getElementById("svg");
 function el(p, n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; p.appendChild(e); return e; }
 function wrap(s, n, lines) {
@@ -59,6 +92,7 @@ function shape(n, x, y, w, h, impl, attrs) {
 function draw() {
   document.documentElement.dataset.theme = theme;
   svg.replaceChildren();
+  if (!g.nodes.length) return;
   var L = layout(g, {dir: dir});
   svg.setAttribute("viewBox", L.bbox.join(" "));
   var defs = el(svg, "defs", {});
@@ -122,5 +156,10 @@ document.getElementById("dS").onclick = function() { dir = "S"; draw(); };
 document.getElementById("tL").onclick = function() { theme = "light"; draw(); };
 document.getElementById("tD").onclick = function() { theme = "dark"; draw(); };
 draw();
+var init = await (await fetch("/api/initial")).json();
+if (q.get("effort")) await loadMap(q.get("effort"));
+else if (init.effort) await loadMap(init.effort);
+else if (init.project) await showProject(init.project);
+else await showRecents();
 window.__ready = true;
 </script></body></html>
