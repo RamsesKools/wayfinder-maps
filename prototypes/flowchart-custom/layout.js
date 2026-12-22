@@ -58,11 +58,19 @@ export function layout(g, o) {
   });
 
   // order each component's layers with barycenter sweeps, keep the fewest crossings
-  var y = {};
+  var H = o.hint || {};
+  function seed(it) {
+    if (H[it.id] != null) return H[it.id];
+    var nb = it.up.concat(it.down).filter(function(m) { return H[m.id] != null; });
+    return nb.length ? nb.reduce(function(s, m) { return s + H[m.id]; }, 0) / nb.length : 1e9;
+  }
   var ordered = compList.map(function(c, ci) {
     var L = [];
     Object.keys(items).forEach(function(k) { var it = items[k]; if (it.comp === ci) (L[it.l] = L[it.l] || []).push(it); });
-    for (var l = 0; l <= maxL; l++) L[l] = (L[l] || []).sort(function(a, b) { return String(a.id).localeCompare(String(b.id), "en", {numeric: true}); });
+    for (var l = 0; l <= maxL; l++) L[l] = (L[l] || []).sort(function(a, b) {
+      var d = seed(a) - seed(b);
+      return d || String(a.id).localeCompare(String(b.id), "en", {numeric: true});
+    });
     function cross() {
       var n = 0;
       for (var l = 0; l < maxL; l++) {
@@ -197,6 +205,8 @@ export function layout(g, o) {
   var x0 = Math.min.apply(null, all.map(function(q) { return q[0]; })) - 40, y0 = Math.min.apply(null, all.map(function(q) { return q[1]; })) - 50;
   var x1 = Math.max.apply(null, all.map(function(q) { return q[0]; })) + 40, y1 = Math.max.apply(null, all.map(function(q) { return q[1]; })) + 40;
   out.bbox = [x0, y0, x1 - x0, y1 - y0];
+  out.hint = {};
+  Object.keys(items).forEach(function(k) { var it = items[k]; if (!it.start && !it.goal && it.comp != null) out.hint[k] = it.y; });
   out.stats = {ordCross: ordered.reduce(function(s, L) { return s + L.crossings; }, 0), geoCross: geoCross(out.paths), edges: out.paths.length, comps: compList.length, loose: loose.length};
   return out;
 }
@@ -224,6 +234,7 @@ export function roundPath(pts, r) {
   for (var i = 1; i < pts.length - 1; i++) {
     var p = pts[i - 1], c = pts[i], q = pts[i + 1];
     var l1 = Math.hypot(c[0] - p[0], c[1] - p[1]), l2 = Math.hypot(q[0] - c[0], q[1] - c[1]);
+    if (!l1 || !l2) continue;
     var rr = Math.min(r, l1 / 2, l2 / 2);
     var a = [c[0] + (p[0] - c[0]) * rr / l1, c[1] + (p[1] - c[1]) * rr / l1];
     var b = [c[0] + (q[0] - c[0]) * rr / l2, c[1] + (q[1] - c[1]) * rr / l2];
