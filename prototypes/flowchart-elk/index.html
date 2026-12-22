@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: flowchart layout with ELK (throwaway)</title>
+<!-- PROTOTYPE, delete me. Question: how does an ELK layered flowchart of a wayfinder map look and cost?
+     Run: python3 -m http.server 8000 from the repo root, open /prototypes/flowchart-elk/?flow=E&theme=light -->
+<style>
+:root{--bg:#F8F7F6;--surface:#fff;--text:#1B2629;--text2:#4A6169;--muted:#7A9099;--line:rgba(27,38,41,.22);--blue:#3E77DC;--edge:#4A6169;--edge-ok:#70AE6E;--box:rgba(27,38,41,.05);--red:#d0453f}
+[data-theme=dark]{--bg:#08090c;--surface:#0f1115;--text:#e8eaee;--text2:#b0b5be;--muted:#858b96;--line:rgba(232,234,238,.24);--blue:#8ba9ff;--edge:#858b96;--edge-ok:#9bd9a3;--box:rgba(232,234,238,.05);--red:#e06c75}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px Geist,system-ui,sans-serif;min-height:100vh}
+#bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+#bar b{font-weight:600}
+#bar .tag{background:#d0453f;color:#fff;padding:1px 7px;border-radius:3px;font-size:11px;letter-spacing:.04em}
+button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:3px 10px;cursor:pointer}
+button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#stats{margin-left:auto;color:var(--muted);font-size:12px}
+#wrap{padding:16px;overflow:auto}
+svg{display:block;margin:0 auto;max-width:none}
+text{font-family:Geist,system-ui,sans-serif;fill:var(--text)}
+.cap{font-size:11px;fill:var(--muted)}
+#legend{display:flex;gap:14px;flex-wrap:wrap;padding:6px 16px 16px;color:var(--text2);font-size:12px}
+#legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="tag">PROTOTYPE</span><b>ELK layered flowchart</b>
+  <span>flow</span><button data-flow="E">E</button><button data-flow="S">S</button>
+  <button id="theme"></button>
+  <span id="stats"></span>
+</div>
+<div id="wrap"></div>
+<div id="legend"></div>
+<script src="vendor-elk.bundled.js"></script>
+<script type="module">
+import {columns, waves} from "../../cmd/wayfinder-maps/web/js/columns.js";
+import {COL, COL_IMPL} from "../../cmd/wayfinder-maps/web/js/theme.js";
+
+var NS = "http://www.w3.org/2000/svg";
+var q = new URLSearchParams(location.search);
+var flow = q.get("flow") === "S" ? "S" : "E";
+var theme = q.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+var SIZE = {grilling: [196, 100], research: [184, 64], prototype: [176, 62], task: [176, 62], implement: [176, 62]};
+var TEXTW = {grilling: 118, research: 128, prototype: 140, task: 146, implement: 146};
+var FONT = "12px Geist, system-ui, sans-serif";
+
+function el(tag, attrs, parent) {
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+var ctx = document.createElement("canvas").getContext("2d");
+ctx.font = FONT;
+function wrap(s, maxw, maxLines) {
+  var words = s.split(" "), lines = [], cur = "";
+  words.forEach(function(w) {
+    var t = cur ? cur + " " + w : w;
+    if (cur && ctx.measureText(t).width > maxw) { lines.push(cur); cur = w; } else cur = t;
+  });
+  lines.push(cur);
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    var l = lines[maxLines - 1];
+    while (l.length && ctx.measureText(l + "...").width > maxw) l = l.slice(0, -1);
+    lines[maxLines - 1] = l + "...";
+  }
+  return lines;
+}
+
+// Outline of a ticket shape, grown by pad (used for the frontier ring).
+function shape(type, w, h, pad) {
+  var x0 = -pad, y0 = -pad, x1 = w + pad, y1 = h + pad;
+  if (type === "grilling") {
+    var cx = w / 2, cy = h / 2, p = pad * 1.5;
+    return el("polygon", {points: [cx, -p, w + p, cy, cx, h + p, -p, cy].join(" ")});
+  }
+  if (type === "research") {
+    var k = 16;
+    return el("polygon", {points: [x0 + k, y0, x1, y0, x1 - k, y1, x0, y1].join(" ")});
+  }
+  var r = type === "prototype" ? 18 + pad : 3 + pad;
+  return el("rect", {x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: r});
+}
+
+function roundedPath(pts, r) {
+  var d = "M" + pts[0].x + " " + pts[0].y;
+  for (var i = 1; i < pts.length - 1; i++) {
+    var a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    var l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y);
+    var rr = Math.min(r, l1 / 2, l2 / 2);
+    var p1 = {x: b.x + (a.x - b.x) / l1 * rr, y: b.y + (a.y - b.y) / l1 * rr};
+    var p2 = {x: b.x + (c.x - b.x) / l2 * rr, y: b.y + (c.y - b.y) / l2 * rr};
+    d += "L" + p1.x + " " + p1.y + "Q" + b.x + " " + b.y + " " + p2.x + " " + p2.y;
+  }
+  var e = pts[pts.length - 1];
+  return d + "L" + e.x + " " + e.y;
+}
+
+function paint(n) {
+  var c = (n.kind === "implement" ? COL_IMPL : COL)[n.status] || COL.blocked;
+  var dark = theme === "dark";
+  var light = n.status === "out_of_scope";
+  return {
+    fill: c.core, stroke: dark ? c.core : c.glow, ring: c.glow,
+    text: light ? "#f4f2f8" : "#1B2629"
+  };
+}
+
+var elk = new ELK();
+
+async function render(g) {
+  document.documentElement.dataset.theme = theme;
+  document.getElementById("theme").textContent = theme === "dark" ? "dark" : "light";
+  document.querySelectorAll("[data-flow]").forEach(function(b) { b.classList.toggle("on", b.dataset.flow === flow); });
+
+  var linked = new Set();
+  g.edges.forEach(function(e) { linked.add(e.from); linked.add(e.to); });
+  var conn = g.nodes.filter(function(n) { return linked.has(n.num); });
+  var loose = g.nodes.filter(function(n) { return !linked.has(n.num); });
+  var by = {}; g.nodes.forEach(function(n) { by[n.num] = n; });
+
+  var col = columns(conn, waves(g.nodes));
+  var maxCol = Math.max.apply(null, conn.map(function(n) { return col[n.num]; }));
+
+  var hasIn = new Set(), hasOut = new Set();
+  g.edges.forEach(function(e) { hasOut.add(e.from); hasIn.add(e.to); });
+
+  var fogLines = g.fog.map(function(f) { return wrap(f.title + (f.clearsWith ? " (clears with #" + f.clearsWith + ")" : ""), 236, 2); });
+  var goalH = 64 + fogLines.reduce(function(s, l) { return s + 16 * l.length + 6; }, 0);
+  var goalW = 280;
+
+  var P = "org.eclipse.elk.partitioning.partition";
+  var kids = [{id: "start", width: 96, height: 40, layoutOptions: {[P]: "0"}}];
+  conn.forEach(function(n) {
+    var s = SIZE[n.type] || SIZE.task;
+    kids.push({id: "n" + n.num, width: s[0], height: s[1], layoutOptions: {[P]: String(col[n.num] + 1)}});
+  });
+  kids.push({id: "goal", width: goalW, height: goalH, layoutOptions: {[P]: String(maxCol + 2)}});
+  var edges = [], eid = 0, meta = {};
+  function add(a, b, satisfied, kind) { var id = "e" + eid++; meta[id] = {satisfied: satisfied, kind: kind}; edges.push({id: id, sources: [a], targets: [b]}); }
+  g.edges.forEach(function(e) { add("n" + e.from, "n" + e.to, e.satisfied, "dep"); });
+  conn.forEach(function(n) {
+    if (!hasIn.has(n.num)) add("start", "n" + n.num, true, "flow");
+    if (!hasOut.has(n.num)) add("n" + n.num, "goal", false, "flow");
+  });
+
+  var t0 = performance.now();
+  var out = await elk.layout({
+    id: "root",
+    layoutOptions: {
+      "elk.algorithm": "layered",
+      "elk.direction": flow === "E" ? "RIGHT" : "DOWN",
+      "elk.edgeRouting": "ORTHOGONAL",
+      "elk.partitioning.activate": "true",
+      "elk.spacing.nodeNode": "30",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "64",
+      "elk.layered.spacing.edgeNodeBetweenLayers": "24",
+      "elk.spacing.edgeEdge": "14",
+      "elk.layered.spacing.edgeEdgeBetweenLayers": "14",
+      "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
+      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX"
+    },
+    children: kids, edges: edges
+  });
+  var ms = performance.now() - t0;
+
+  var minX = 0, bottom = 0, right = 0;
+  out.children.forEach(function(c) { bottom = Math.max(bottom, c.y + c.height); right = Math.max(right, c.x + c.width); });
+  var pos = {};
+  out.children.forEach(function(c) { pos[c.id] = c; });
+
+  // Tickets without any edge sit in their own row below the flow.
+  var rowY = bottom + 90, rx = 0;
+  loose.forEach(function(n) {
+    var s = SIZE[n.type] || SIZE.task;
+    pos["n" + n.num] = {x: rx, y: rowY, width: s[0], height: s[1]};
+    rx += s[0] + 28;
+  });
+  var W = Math.max(right, rx) + 20, H = (loose.length ? rowY + 120 : bottom) + 20;
+
+  var svg = el("svg", {style: "width:100%;height:auto;max-width:" + (W + 20) + "px", viewBox: "-10 -10 " + W + " " + H});
+  var defs = el("defs", {}, svg);
+  [["ar-ok", "var(--edge-ok)"], ["ar-no", "var(--edge)"], ["ar-flow", "var(--muted)"]].forEach(function(m) {
+    var mk = el("marker", {id: m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"}, defs);
+    el("path", {d: "M0 0L10 5L0 10z", fill: m[1]}, mk);
+  });
+
+  out.edges.forEach(function(e) {
+    var m = meta[e.id], s = e.sections[0];
+    var pts = [s.startPoint].concat(s.bendPoints || [], [s.endPoint]);
+    var cls = m.kind === "flow" ? "ar-flow" : m.satisfied ? "ar-ok" : "ar-no";
+    var stroke = m.kind === "flow" ? "var(--muted)" : m.satisfied ? "var(--edge-ok)" : "var(--edge)";
+    el("path", {d: roundedPath(pts, 10), fill: "none", stroke: stroke, "stroke-width": m.kind === "flow" ? 1.2 : 1.8,
+      "stroke-dasharray": m.kind === "dep" && !m.satisfied ? "6 4" : "", "marker-end": "url(#" + cls + ")"}, svg);
+  });
+
+  var st = pos.start;
+  var gs = el("g", {transform: "translate(" + st.x + "," + st.y + ")"}, svg);
+  el("rect", {width: st.width, height: st.height, rx: st.height / 2, fill: "var(--surface)", stroke: "var(--blue)", "stroke-width": 2}, gs);
+  el("text", {x: st.width / 2, y: st.height / 2 + 4, "text-anchor": "middle", "font-weight": 600}, gs).textContent = "Start";
+
+  var gp = pos.goal;
+  var gg = el("g", {transform: "translate(" + gp.x + "," + gp.y + ")"}, svg);
+  el("rect", {width: gp.width, height: gp.height, rx: 28, fill: "var(--surface)", stroke: "var(--blue)", "stroke-width": 2}, gg);
+  el("text", {x: gp.width / 2, y: 28, "text-anchor": "middle", "font-weight": 600, "font-size": 14}, gg).textContent = "Goal: " + g.name;
+  el("text", {x: gp.width / 2, y: 46, "text-anchor": "middle", class: "cap"}, gg).textContent = "Not yet specified";
+  var fy = 66;
+  g.fog.forEach(function(f, i) {
+    var ls = fogLines[i];
+    el("rect", {x: 16, y: fy - 12, width: gp.width - 32, height: 16 * ls.length + 6, rx: 8, fill: "var(--box)", stroke: "var(--line)", "stroke-dasharray": "3 3"}, gg);
+    ls.forEach(function(l, j) { el("text", {x: 26, y: fy + 1 + j * 16, "font-size": 12}, gg).textContent = l; });
+    fy += 16 * ls.length + 6;
+  });
+
+  if (loose.length) el("text", {x: 0, y: rowY - 14, class: "cap"}, svg).textContent = "No dependencies";
+
+  g.nodes.forEach(function(n) {
+    var p = pos["n" + n.num], c = paint(n);
+    var gn = el("g", {transform: "translate(" + p.x + "," + p.y + ")"}, svg);
+    el("title", {}, gn).textContent = "#" + n.num + " " + n.title + " (" + n.type + ", " + n.status + ")";
+    if (n.status === "frontier") {
+      var ring = shape(n.type, p.width, p.height, 6);
+      ring.setAttribute("fill", "none"); ring.setAttribute("stroke", c.ring); ring.setAttribute("stroke-width", 2.5);
+      gn.appendChild(ring);
+    }
+    var sh = shape(n.type, p.width, p.height, 0);
+    sh.setAttribute("fill", c.fill);
+    sh.setAttribute("stroke", n.undermined ? "var(--red)" : c.stroke);
+    sh.setAttribute("stroke-width", n.undermined ? 3 : 1.5);
+    if (n.undermined) sh.setAttribute("stroke-dasharray", "7 3 2 3");
+    gn.appendChild(sh);
+    var lines = wrap("#" + n.num + " " + n.title, TEXTW[n.type] || 146, n.type === "grilling" ? 4 : 3);
+    var y0 = p.height / 2 - (lines.length - 1) * 7.5 + 4;
+    lines.forEach(function(l, i) {
+      el("text", {x: p.width / 2, y: y0 + i * 15, "text-anchor": "middle", fill: c.text, style: "fill:" + c.text}, gn).textContent = l;
+    });
+  });
+
+  var wrapEl = document.getElementById("wrap");
+  wrapEl.replaceChildren(svg);
+  var xs = Math.round(performance.now() - t0 - ms);
+  document.getElementById("stats").textContent =
+    "layout " + ms.toFixed(0) + " ms | render " + xs + " ms | " + conn.length + " linked + " + loose.length + " loose | " + window.__bundleKB + " KB elk bundle";
+  window.__ready = {ms: ms, flow: flow, theme: theme};
+}
+
+function legend() {
+  var l = document.getElementById("legend");
+  var items = [["resolved", COL.resolved.core], ["frontier", COL.frontier.core], ["claimed", COL.claimed.core], ["blocked", COL.blocked.core], ["out of scope", COL.out_of_scope.core]];
+  l.innerHTML = items.map(function(i) { return "<span><i style='background:" + i[1] + "'></i>" + i[0] + "</span>"; }).join("") +
+    "<span>diamond grilling | slanted research | rounded prototype | square task, implement</span><span>ring = frontier | red dashed border = undermined | dashed edge = unsatisfied</span>";
+}
+
+var graph = await (await fetch("graph.json")).json();
+window.__bundleKB = Math.round((await (await fetch("vendor-elk.bundled.js")).blob()).size / 1024);
+function go(f, t) {
+  flow = f || flow; theme = t || theme;
+  var u = new URL(location); u.searchParams.set("flow", flow); u.searchParams.set("theme", theme);
+  history.replaceState(null, "", u);
+  return render(graph);
+}
+document.querySelectorAll("[data-flow]").forEach(function(b) { b.onclick = function() { go(b.dataset.flow); }; });
+document.getElementById("theme").onclick = function() { go(null, theme === "dark" ? "light" : "dark"); };
+legend();
+go();
+</script>
+</body>
+</html>
