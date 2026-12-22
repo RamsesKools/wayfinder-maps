@@ -32,6 +32,7 @@
   .s-out_of_scope .shape { fill:var(--oos); stroke:var(--oos-s) } .s-out_of_scope text { fill:var(--muted) }
   .undermined .shape { stroke:var(--bad); stroke-dasharray:5 3; stroke-width:2.2 }
   .ring { fill:none; stroke:var(--frontier-s); stroke-width:2; opacity:.7 }
+  .node { cursor:pointer } .node.sel .shape { stroke:var(--blue); stroke-width:3.2 }
   .edge { fill:none; stroke:var(--line); stroke-width:1.5 }
   .edge.open { stroke-dasharray:6 4 }
   .arrow { fill:var(--line) }
@@ -78,14 +79,20 @@ wrapEl.addEventListener("gesturestart", ev => { ev.preventDefault(); g0 = cam.s;
 wrapEl.addEventListener("gesturechange", ev => { ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, clamp(g0 * ev.scale, 0.15, 4)); });
 const ptrs = new Map(); let pinch = null;
 const mid = () => { const [a, b] = [...ptrs.values()]; return {cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1}; };
-wrapEl.addEventListener("pointerdown", ev => { wrapEl.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); wrapEl.classList.add("drag"); if (ptrs.size === 2) pinch = mid(); });
+let dn = null;
+wrapEl.addEventListener("pointerdown", ev => { dn = {x: ev.clientX, y: ev.clientY}; wrapEl.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); wrapEl.classList.add("drag"); if (ptrs.size === 2) pinch = mid(); });
 wrapEl.addEventListener("pointermove", ev => {
   const p = ptrs.get(ev.pointerId); if (!p) return;
   const ox = p.x, oy = p.y; p.x = ev.clientX; p.y = ev.clientY;
   if (ptrs.size === 1) { cam.x += p.x - ox; cam.y += p.y - oy; apply(); }
   else if (ptrs.size === 2 && pinch) { const n = mid(); zoomAt(pinch.cx, pinch.cy, clamp(cam.s * n.d / pinch.d, 0.15, 4), n.cx, n.cy); pinch = n; }
 });
-const up = ev => { ptrs.delete(ev.pointerId); pinch = null; if (!ptrs.size) wrapEl.classList.remove("drag"); };
+const up = ev => {
+  if (ev.type === "pointerup" && dn && ptrs.size === 1 && Math.hypot(ev.clientX - dn.x, ev.clientY - dn.y) < 4) {
+    const id = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".node")?.dataset.id ?? null;
+    sel = id === sel ? null : id; for (const [k, r] of shown.nodes) r.el.classList.toggle("sel", k === sel);
+  }
+  ptrs.delete(ev.pointerId); pinch = null; if (!ptrs.size) wrapEl.classList.remove("drag"); };
 wrapEl.addEventListener("pointerup", up); wrapEl.addEventListener("pointercancel", up);
 window.addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -95,71 +102,11 @@ window.addEventListener("keydown", ev => {
 window.addEventListener("resize", fit);
 document.getElementById("fit").onclick = fit;
 
-async function render(g) {
-const NW = 188, NH = 66, R = 9;
-const by = Object.fromEntries(g.nodes.map(n => [n.num, n]));
-const col = Object.fromEntries(Object.entries(columns(g.nodes, waves(g.nodes))).map(([k, v]) => [k, Math.round(v) || 0]));
-const dependents = {}; g.nodes.forEach(n => dependents[n.num] = []);
-g.edges.forEach(e => dependents[e.from].push(e.to));
-const hasBlockers = n => (n.blockers || []).length > 0;
-const isolated = g.nodes.filter(n => !hasBlockers(n) && !dependents[n.num].length);
-const iso = new Set(isolated.map(n => n.num));
-const main = g.nodes.filter(n => !iso.has(n.num));
-const maxCol = Math.max(0, ...main.map(n => col[n.num]));
-
-// Goal box: fog patches live inside it, so its size depends on the fog.
-const fogLines = g.fog.map(f => wrap(f.title, 34));
-const goalH = 46 + fogLines.reduce((s, l) => s + 14 * l.length + 8, 0), goalW = 270;
-const dim = id => id === "start" ? [92, 34] : id === "goal" ? (flow === "E" ? [goalW, goalH] : [goalW, goalH]) : [NW, NH];
-
-const d = new dagre.graphlib.Graph();
-d.setGraph({rankdir: flow === "E" ? "LR" : "TB", nodesep: 28, ranksep: 70, marginx: 30, marginy: 30});
-d.setDefaultEdgeLabel(() => ({}));
-d.setNode("start", {width: dim("start")[0], height: dim("start")[1]});
-d.setNode("goal", {width: goalW, height: goalH});
-main.forEach(n => d.setNode("t" + n.num, {width: NW, height: NH}));
-// Our column ranks become minlen: ticket column + 1 (start is rank 0), goal after the last column.
-const goalRank = maxCol + 2, rank = id => id === "start" ? 0 : id === "goal" ? goalRank : col[id.slice(1)] + 1;
-const links = [];
-g.edges.filter(e => !iso.has(e.from) && !iso.has(e.to)).forEach(e => links.push({a: "t" + e.from, b: "t" + e.to, ok: e.satisfied}));
-main.forEach(n => {
-  if (!hasBlockers(n)) links.push({a: "start", b: "t" + n.num, ok: true});
-  if (!dependents[n.num].length) links.push({a: "t" + n.num, b: "goal", ok: n.status === "resolved"});
-});
-links.forEach(l => d.setEdge(l.a, l.b, {minlen: Math.max(1, rank(l.b) - rank(l.a))}));
-dagre.layout(d);
-
-const posA = id => { const p = d.node(id); return Math.round(flow === "E" ? p.x : p.y); };
-const dagreRanks = [...new Set(["start", "goal", ...main.map(n => "t" + n.num)].map(posA))].sort((a, b) => a - b);
-const off = main.filter(n => dagreRanks.indexOf(posA("t" + n.num)) !== col[n.num] + 1).map(n => `#${n.num} ours ${col[n.num]} dagre ${dagreRanks.indexOf(posA("t" + n.num)) - 1}`);
-console.log("rank mismatches:", off.length, off.join("; "));
-
-// Edge routing: dagre gives polylines through dummy nodes; make them orthogonal with rounded corners.
-function port(id, end) { // end: "out" or "in"
-  const p = d.node(id);
-  return flow === "E" ? {x: p.x + (end === "out" ? 1 : -1) * p.width / 2, y: p.y} : {x: p.x, y: p.y + (end === "out" ? 1 : -1) * p.height / 2};
-}
-function route(l) {
-  const e = d.edge(l.a, l.b), mid = e.points.slice(1, -1);
-  const pts = [port(l.a, "out"), ...mid, port(l.b, "in")];
-  const A = p => flow === "E" ? p.x : p.y, B = p => flow === "E" ? p.y : p.x, mk = (a, b) => flow === "E" ? {x: a, y: b} : {x: b, y: a};
-  const o = [pts[0]];
-  for (let i = 1; i < pts.length; i++) {
-    const p = pts[i - 1], q = pts[i];
-    if (Math.abs(B(p) - B(q)) > 0.5) { const m = (A(p) + A(q)) / 2; o.push(mk(m, B(p)), mk(m, B(q))); }
-    o.push(q);
-  }
-  const c = o.filter((p, i) => !i || Math.hypot(p.x - o[i - 1].x, p.y - o[i - 1].y) > 0.5);
-  let s = `M${c[0].x},${c[0].y}`;
-  for (let i = 1; i < c.length - 1; i++) {
-    const p = c[i - 1], q = c[i], n = c[i + 1];
-    const r = Math.min(R, Math.hypot(q.x - p.x, q.y - p.y) / 2, Math.hypot(n.x - q.x, n.y - q.y) / 2);
-    const u = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return {x: (b.x - a.x) / L, y: (b.y - a.y) / L}; };
-    const i1 = u(p, q), i2 = u(q, n);
-    s += `L${q.x - i1.x * r},${q.y - i1.y * r}Q${q.x},${q.y} ${q.x + i2.x * r},${q.y + i2.y * r}`;
-  }
-  const last = c[c.length - 1]; return s + `L${last.x},${last.y}`;
-}
+const NS = "http://www.w3.org/2000/svg", NW = 188, NH = 66, R = 9, DUR = 600;
+const HINT = q.get("hint") !== "0", ALIGN = q.get("align") !== "0", FLIP = q.get("flip") !== "0";
+const svg = document.getElementById("svg");
+svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow" d="M0,1 L10,5 L0,9z"/></marker><path id="tmp"/></defs><g id="cam"><g id="LE"></g><g id="LN"></g></g>`;
+const LE = document.getElementById("LE"), LN = document.getElementById("LN"), tmp = document.getElementById("tmp");
 
 function wrap(t, w) {
   const out = []; let cur = "";
@@ -174,39 +121,206 @@ function shapeFor(type, w, h) {
   if (type === "prototype") return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2.6}"/>`;
   return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`;
 }
-function ticket(n, cx, cy) {
+function ticket(n) {
   const tw = n.type === "grilling" ? 15 : 24, lines = wrap(n.title, tw).slice(0, 3);
   if (wrap(n.title, tw).length > 3) lines[2] = lines[2].replace(/.{0,2}$/, "") + "...";
   const y0 = -((lines.length) * 13) / 2 + 2;
   const ring = n.status === "frontier" ? shapeFor(n.type, NW + 10, NH + 10).replace('class="shape"', 'class="ring"') : "";
-  return `<g class="node s-${n.status}${n.undermined ? " undermined" : ""}" transform="translate(${cx},${cy})"><title>#${n.num} ${esc(n.title)} (${n.type}, ${n.status})</title>
+  return {cls: `node s-${n.status}${n.undermined ? " undermined" : ""}`, inner: `<title>#${n.num} ${esc(n.title)} (${n.type}, ${n.status})</title>
     ${ring}${shapeFor(n.type, NW, NH)}<text class="num" y="${y0 - 3}">#${String(n.num).padStart(2, "0")}${n.undermined ? " !" : ""}</text>
-    ${lines.map((l, i) => `<text y="${y0 + 10 + i * 13}">${esc(l)}</text>`).join("")}</g>`;
+    ${lines.map((l, i) => `<text y="${y0 + 10 + i * 13}">${esc(l)}</text>`).join("")}`};
+}
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+
+// Layout: our column ranks become dagre minlen; previous cross-axis order is the only stability hint dagre accepts (insertion order).
+function layout(g, prev) {
+  const t0 = performance.now();
+  const col = Object.fromEntries(Object.entries(columns(g.nodes, waves(g.nodes))).map(([k, v]) => [k, Math.round(v) || 0]));
+  const dependents = {}, incoming = {}; g.nodes.forEach(n => { dependents[n.num] = []; incoming[n.num] = []; });
+  g.edges.forEach(e => { dependents[e.from].push(e.to); incoming[e.to].push(e.from); });
+  const hasBlockers = n => incoming[n.num].length > 0;
+  const isolated = g.nodes.filter(n => !hasBlockers(n) && !dependents[n.num].length);
+  const iso = new Set(isolated.map(n => n.num));
+  let main = g.nodes.filter(n => !iso.has(n.num));
+  const maxCol = Math.max(0, ...main.map(n => col[n.num]));
+
+  const fogLines = g.fog.map(f => wrap(f.title, 34));
+  const goalH = 46 + fogLines.reduce((s, l) => s + 14 * l.length + 8, 0), goalW = 270;
+  const goalRank = maxCol + 2, rank = id => id === "start" ? 0 : id === "goal" ? goalRank : col[id.slice(1)] + 1;
+
+  const links = [];
+  g.edges.filter(e => !iso.has(e.from) && !iso.has(e.to)).forEach(e => links.push({a: "t" + e.from, b: "t" + e.to, ok: e.satisfied}));
+  main.forEach(n => {
+    if (!hasBlockers(n)) links.push({a: "start", b: "t" + n.num, ok: true});
+    if (!dependents[n.num].length) links.push({a: "t" + n.num, b: "goal", ok: n.status === "resolved"});
+  });
+  if (HINT && prev) {
+    const known = id => prev.cross.get(id);
+    const key = n => {
+      const own = known("t" + n.num); if (own !== undefined) return own;
+      const ns = [...incoming[n.num], ...dependents[n.num]].map(m => known("t" + m)).filter(v => v !== undefined);
+      return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : 1e9;
+    };
+    const k = Object.fromEntries(main.map(n => ["t" + n.num, key(n)]));
+    const kk = id => id in k ? k[id] : (known(id) ?? 0);
+    main = [...main].sort((a, b) => key(a) - key(b) || a.num - b.num);
+    links.sort((x, y) => kk(x.a) - kk(y.a) || kk(x.b) - kk(y.b) || (x.a < y.a ? -1 : x.a > y.a ? 1 : 0));
+  }
+
+  const d = new dagre.graphlib.Graph();
+  d.setGraph({rankdir: flow === "E" ? "LR" : "TB", nodesep: 28, ranksep: 70, marginx: 30, marginy: 30});
+  d.setDefaultEdgeLabel(() => ({}));
+  d.setNode("start", {width: 92, height: 34});
+  d.setNode("goal", {width: goalW, height: goalH});
+  main.forEach(n => d.setNode("t" + n.num, {width: NW, height: NH}));
+  links.forEach(l => d.setEdge(l.a, l.b, {minlen: Math.max(1, rank(l.b) - rank(l.a))}));
+  dagre.layout(d);
+
+  const posA = id => { const p = d.node(id); return Math.round(flow === "E" ? p.x : p.y); };
+  const dagreRanks = [...new Set(["start", "goal", ...main.map(n => "t" + n.num)].map(posA))].sort((a, b) => a - b);
+  const off = main.filter(n => dagreRanks.indexOf(posA("t" + n.num)) !== col[n.num] + 1).map(n => `#${n.num} ours ${col[n.num]} dagre ${dagreRanks.indexOf(posA("t" + n.num)) - 1}`);
+
+  // Raw positions (before the stability shift).
+  const pos = new Map(); let minX = 1e9, minY = 1e9, maxX = 0, maxY = 0;
+  const grow = (x, y, w, h) => { minX = Math.min(minX, x - w / 2); maxX = Math.max(maxX, x + w / 2); minY = Math.min(minY, y - h / 2); maxY = Math.max(maxY, y + h / 2); };
+  for (const [id, w, h] of [["start", 92, 34], ["goal", goalW, goalH], ...main.map(n => ["t" + n.num, NW + 10, NH + 10])]) { const p = d.node(id); pos.set(id, {x: p.x, y: p.y}); grow(p.x, p.y, w, h); }
+  // Dagre may mirror the whole cross axis between runs; keep the orientation closest to the last scene.
+  const Cc = flow === "E" ? minY + maxY : minX + maxX, mir = p => flow === "E" ? {x: p.x, y: Cc - p.y} : {x: Cc - p.x, y: p.y};
+  const cost = f => { const ids = [...pos.keys()].filter(id => prev.pos.has(id)), dx = [], dy = [];
+    ids.forEach(id => { const m = f(pos.get(id)), o = prev.pos.get(id); dx.push(o.x - m.x); dy.push(o.y - m.y); });
+    const mx = median(dx), my = median(dy); return ids.reduce((a, _, i) => a + Math.hypot(dx[i] - mx, dy[i] - my), 0); };
+  const flipped = FLIP && prev && cost(mir) < cost(p => p);
+  const T = flipped ? mir : p => p;
+  if (flipped) for (const [id, p] of pos) pos.set(id, mir(p));
+  const rowGap = 50, rowY = maxY + rowGap, rowX0 = minX + 30;
+  isolated.forEach((n, i) => pos.set("t" + n.num, {x: rowX0 + NW / 2 + i * (NW + 24), y: rowY + NH / 2 - 10}));
+  if (isolated.length) pos.set("rowlbl", {x: rowX0 - 10, y: rowY - 28});
+  if (isolated.length) { maxY = rowY + NH + 20; maxX = Math.max(maxX, rowX0 + isolated.length * (NW + 24)); }
+
+  // Keep the picture still: shift the whole layout so survivors move as little as possible (median offset).
+  let sx = 0, sy = 0;
+  if (ALIGN && prev) {
+    const ids = [...pos.keys()].filter(id => prev.pos.has(id) && id !== "rowlbl");
+    sx = median(ids.map(id => prev.pos.get(id).x - pos.get(id).x)); sy = median(ids.map(id => prev.pos.get(id).y - pos.get(id).y));
+  }
+  for (const p of pos.values()) { p.x += sx; p.y += sy; }
+  const S = p => { const t = T(p); return {x: t.x + sx, y: t.y + sy}; };
+
+  const port = (id, end) => { const p = d.node(id); return S(flow === "E" ? {x: p.x + (end === "out" ? 1 : -1) * p.width / 2, y: p.y} : {x: p.x, y: p.y + (end === "out" ? 1 : -1) * p.height / 2}); };
+  function route(l) {
+    const e = d.edge(l.a, l.b), mid = e.points.slice(1, -1).map(S);
+    const pts = [port(l.a, "out"), ...mid, port(l.b, "in")];
+    const A = p => flow === "E" ? p.x : p.y, B = p => flow === "E" ? p.y : p.x, mk = (a, b) => flow === "E" ? {x: a, y: b} : {x: b, y: a};
+    const o = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1], q = pts[i];
+      if (Math.abs(B(p) - B(q)) > 0.5) { const m = (A(p) + A(q)) / 2; o.push(mk(m, B(p)), mk(m, B(q))); }
+      o.push(q);
+    }
+    const c = o.filter((p, i) => !i || Math.hypot(p.x - o[i - 1].x, p.y - o[i - 1].y) > 0.5);
+    let s = `M${c[0].x},${c[0].y}`;
+    for (let i = 1; i < c.length - 1; i++) {
+      const p = c[i - 1], q = c[i], n = c[i + 1];
+      const r = Math.min(R, Math.hypot(q.x - p.x, q.y - p.y) / 2, Math.hypot(n.x - q.x, n.y - q.y) / 2);
+      const u = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return {x: (b.x - a.x) / L, y: (b.y - a.y) / L}; };
+      const i1 = u(p, q), i2 = u(q, n);
+      s += `L${q.x - i1.x * r},${q.y - i1.y * r}Q${q.x},${q.y} ${q.x + i2.x * r},${q.y + i2.y * r}`;
+    }
+    const last = c[c.length - 1]; return {d: s + `L${last.x},${last.y}`, c};
+  }
+  const edges = links.map(l => ({key: l.a + ">" + l.b, ok: l.ok, ...route(l)}));
+
+  const nodes = [];
+  const at = id => pos.get(id);
+  main.concat(isolated).forEach(n => nodes.push({id: "t" + n.num, ...at("t" + n.num), ...ticket(n)}));
+  nodes.push({id: "start", ...at("start"), cls: "pill", inner: `<rect class="shape" x="-46" y="-17" width="92" height="34" rx="17"/><text y="4">Start</text>`});
+  { let y = -goalH / 2 + 56, fog = "";
+    fogLines.forEach((ls, i) => { const h = 14 * ls.length + 8; fog += `<rect class="fogbox" x="-${goalW / 2 - 12}" y="${y - 12}" width="${goalW - 24}" height="${h}" rx="6"/>` + ls.map((l, k) => `<text class="fog" x="-${goalW / 2 - 22}" y="${y + k * 14}">${esc(l)}${k === ls.length - 1 && g.fog[i].clearsWith ? "  (#" + g.fog[i].clearsWith + ")" : ""}</text>`).join(""); y += h; });
+    nodes.push({id: "goal", ...at("goal"), cls: "goal", inner: `<rect class="shape" x="-${goalW / 2}" y="-${goalH / 2}" width="${goalW}" height="${goalH}" rx="22"/><text class="gt" x="-${goalW / 2 - 18}" y="${-goalH / 2 + 26}">Goal: ${esc(g.name)}</text>${fog}`}); }
+  if (isolated.length) nodes.push({id: "rowlbl", ...at("rowlbl"), cls: "row", inner: `<text class="lbl">No dependencies</text>`});
+
+  const cross = new Map([...pos].map(([id, p]) => [id, flow === "E" ? p.y : p.x]));
+  const bounds = {x: minX - 30 + sx, y: minY - 20 + sy, w: maxX - minX + 60, h: maxY - minY + 40};
+  return {nodes, edges, pos, cross, bounds, off, shift: [sx, sy], flipped, crossings: crossings(edges), ms: performance.now() - t0};
 }
 
-let out = "", minX = 1e9, minY = 1e9, maxX = 0, maxY = 0;
-const grow = (x, y, w, h) => { minX = Math.min(minX, x - w / 2); maxX = Math.max(maxX, x + w / 2); minY = Math.min(minY, y - h / 2); maxY = Math.max(maxY, y + h / 2); };
-links.forEach(l => { out += `<path class="edge${l.ok ? "" : " open"}" d="${route(l)}" marker-end="url(#ah)"/>`; });
-main.forEach(n => { const p = d.node("t" + n.num); out += ticket(n, p.x, p.y); grow(p.x, p.y, NW + 10, NH + 10); });
-{ const p = d.node("start"); out += `<g class="pill" transform="translate(${p.x},${p.y})"><rect class="shape" x="-46" y="-17" width="92" height="34" rx="17"/><text y="4">Start</text></g>`; grow(p.x, p.y, 92, 34); }
-{ const p = d.node("goal"); let y = -goalH / 2 + 56;
-  let fog = ""; fogLines.forEach((ls, i) => { const h = 14 * ls.length + 8; fog += `<rect class="fogbox" x="-${goalW / 2 - 12}" y="${y - 12}" width="${goalW - 24}" height="${h}" rx="6"/>` + ls.map((l, k) => `<text class="fog" x="-${goalW / 2 - 22}" y="${y + k * 14}">${esc(l)}${k === ls.length - 1 && g.fog[i].clearsWith ? "  (#" + g.fog[i].clearsWith + ")" : ""}</text>`).join(""); y += h; });
-  out += `<g class="goal" transform="translate(${p.x},${p.y})"><rect class="shape" x="-${goalW / 2}" y="-${goalH / 2}" width="${goalW}" height="${goalH}" rx="22"/><text class="gt" x="-${goalW / 2 - 18}" y="${-goalH / 2 + 26}">Goal: ${esc(g.name)}</text>${fog}</g>`; grow(p.x, p.y, goalW, goalH); }
-
-// Separate row for tickets with no dependencies at all.
-const rowGap = 50, rowY = maxY + rowGap, rowX0 = minX + 30;
-if (isolated.length) {
-  out += `<g class="row"><text class="lbl" x="${rowX0 - 10}" y="${rowY - 28}">No dependencies</text>`;
-  isolated.forEach((n, i) => { out += ticket(n, rowX0 + NW / 2 + i * (NW + 24), rowY + NH / 2 - 10); });
-  out += "</g>";
-  maxY = rowY + NH + 20; maxX = Math.max(maxX, rowX0 + isolated.length * (NW + 24));
+function crossings(edges) {
+  const segs = edges.map(e => e.c.slice(1).map((p, i) => [e.c[i], p]));
+  const ccw = (a, b, c) => (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x);
+  let n = 0;
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    let hit = false;
+    for (const [a, b] of segs[i]) { for (const [c, e] of segs[j]) {
+      if (ccw(a, b, c) * ccw(a, b, e) < -1e-6 && ccw(c, e, a) * ccw(c, e, b) < -1e-6) { hit = true; break; } } if (hit) break; }
+    if (hit) n++;
+  }
+  return n;
 }
-const W = maxX - minX + 60, H = maxY - minY + 40;
-const svg = document.getElementById("svg");
-svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow" d="M0,1 L10,5 L0,9z"/></marker></defs><g id="cam">${out}</g>`;
-bounds = {x: minX - 30, y: minY - 20, w: W, h: H};
-fit();
-window.__proto = {rankMismatches: off, size: [W, H], cam};
+
+// Morph: persistent DOM per node and edge, tweened from the shown state to the new layout.
+const shown = {nodes: new Map(), edges: new Map()}, samples = new Map(), lerp = (a, b, t) => a + (b - a) * t;
+let scene = null, anim = null, sel = null; const log = [];
+function sample(d) {
+  let s = samples.get(d);
+  if (!s) { tmp.setAttribute("d", d); const L = tmp.getTotalLength(); s = Array.from({length: 48}, (_, i) => { const p = tmp.getPointAtLength(L * i / 47); return {x: p.x, y: p.y}; }); samples.set(d, s); if (samples.size > 600) samples.delete(samples.keys().next().value); }
+  return s;
+}
+function commit(sc, cut) {
+  if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
+  if (cut) { LE.textContent = ""; LN.textContent = ""; shown.nodes.clear(); shown.edges.clear(); }
+  const sn = new Set(), se = new Set();
+  for (const n of sc.nodes) {
+    sn.add(n.id); let r = shown.nodes.get(n.id);
+    if (!r) { const el = document.createElementNS(NS, "g"); el.dataset.id = n.id; LN.append(el); r = {el, x: n.x, y: n.y, op: cut ? 1 : 0, sig: ""}; shown.nodes.set(n.id, r); }
+    const sig = n.cls + "|" + n.inner;
+    if (sig !== r.sig) { r.sig = sig; r.el.setAttribute("class", n.cls); r.el.innerHTML = n.inner; }
+    r.el.classList.toggle("sel", n.id === sel);
+    Object.assign(r, {fx: r.x, fy: r.y, fo: r.op, tx: n.x, ty: n.y, to: 1, leave: false});
+  }
+  for (const [id, r] of shown.nodes) if (!sn.has(id)) Object.assign(r, {fx: r.x, fy: r.y, fo: r.op, tx: r.x, ty: r.y, to: 0, leave: true});
+  for (const e of sc.edges) {
+    se.add(e.key); let r = shown.edges.get(e.key); const to = sample(e.d);
+    if (!r) { const el = document.createElementNS(NS, "path"); el.setAttribute("marker-end", "url(#ah)"); LE.append(el); r = {el, pts: to, op: cut ? 1 : 0, enter: !cut}; shown.edges.set(e.key, r); } else r.enter = false;
+    r.el.setAttribute("class", "edge" + (e.ok ? "" : " open"));
+    Object.assign(r, {fp: r.pts, fo: r.op, tp: to, td: e.d, to: 1, leave: false});
+  }
+  for (const [k, r] of shown.edges) if (!se.has(k)) Object.assign(r, {fp: r.pts, tp: r.pts, fo: r.op, to: 0, leave: true, enter: false});
+  if (cut) { paint(1); return; }
+  anim = {t0: performance.now(), raf: requestAnimationFrame(tick)};
+}
+function paint(e) {
+  for (const r of shown.nodes.values()) {
+    r.x = lerp(r.fx, r.tx, e); r.y = lerp(r.fy, r.ty, e); r.op = lerp(r.fo, r.to, e);
+    r.el.setAttribute("transform", `translate(${r.x},${r.y})`); r.el.setAttribute("opacity", r.op);
+  }
+  for (const r of shown.edges.values()) {
+    r.op = r.enter ? lerp(r.fo, 1, Math.max(0, (e - 0.4) / 0.6)) : r.leave ? lerp(r.fo, 0, Math.min(1, e * 2)) : lerp(r.fo, r.to, e);
+    r.el.setAttribute("opacity", r.op);
+    if (r.leave) continue;
+    r.pts = r.fp === r.tp ? r.tp : r.tp.map((p, i) => ({x: lerp(r.fp[i].x, p.x, e), y: lerp(r.fp[i].y, p.y, e)}));
+    r.el.setAttribute("d", e >= 1 ? r.td : "M" + r.pts.map(p => p.x.toFixed(1) + "," + p.y.toFixed(1)).join("L"));
+  }
+  if (e >= 1) { for (const m of [shown.nodes, shown.edges]) for (const [k, r] of m) if (r.leave) { r.el.remove(); m.delete(k); } }
+}
+function tick(now) {
+  const t = Math.min(1, (now - anim.t0) / DUR), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  paint(e);
+  if (t < 1) anim.raf = requestAnimationFrame(tick); else anim = null;
+}
+
+function stats(prev, next) {
+  const ids = [...next.pos.keys()].filter(id => prev.pos.has(id) && id !== "rowlbl");
+  const ds = ids.map(id => Math.hypot(next.pos.get(id).x - prev.pos.get(id).x, next.pos.get(id).y - prev.pos.get(id).y));
+  return {survivors: ids.length, added: [...next.pos.keys()].filter(id => !prev.pos.has(id) && id !== "rowlbl").length, removed: [...prev.pos.keys()].filter(id => !next.pos.has(id) && id !== "rowlbl").length,
+    moved: ds.filter(v => v > NH).length, mean: ds.reduce((a, b) => a + b, 0) / (ds.length || 1), max: Math.max(0, ...ds), maxId: ids[ds.indexOf(Math.max(0, ...ds))],
+    flipped: next.flipped, crossBefore: prev.crossings, crossAfter: next.crossings, ms: next.ms, shift: next.shift, mismatches: next.off.length};
+}
+function show(g, cut) {
+  const next = layout(g, cut ? null : scene);
+  if (!cut && scene) log.push(stats(scene, next));
+  scene = next; bounds = next.bounds; commit(next, cut);
+  if (cut) fit();
+  window.__proto = {rankMismatches: next.off, cam, scene, log, size: [next.bounds.w, next.bounds.h], get busy() { return !!anim; }};
 }
 
 // Map access through the existing /api: recents, folder picker, project maps, any effort path.
@@ -216,8 +330,20 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 async function openMap(path) {
   q.set("effort", path); history.replaceState(null, "", "?" + q);
   pick.hidden = true; document.getElementById("mapname").textContent = path.split("/").slice(-1)[0];
-  render(await J("/api/graph?effort=" + encodeURIComponent(path)));
+  eff = path; lastV = (await (await fetch("/api/version?effort=" + encodeURIComponent(path))).text()).trim();
+  show(await J("/api/graph?effort=" + encodeURIComponent(path)), true);
 }
+// Live reload like the viewer: poll /api/version every 1.5 s, refetch on change, morph.
+let eff = null, lastV = null, polling = false;
+setInterval(async () => {
+  if (!eff || polling) return; polling = true; const e = eff;
+  try {
+    const v = (await (await fetch("/api/version?effort=" + encodeURIComponent(e))).text()).trim();
+    if (e !== eff || v === lastV) return;
+    lastV = v; const g = await J("/api/graph?effort=" + encodeURIComponent(e));
+    if (e === eff) show(g, false);
+  } catch {} finally { polling = false; }
+}, 1500);
 async function openProject(path) {
   const maps = await J("/api/maps?project=" + encodeURIComponent(path));
   const box = document.getElementById("pmaps"); box.innerHTML = "";
@@ -231,7 +357,7 @@ async function showPicker() {
 }
 document.getElementById("browse").onclick = async () => { const d = await J("/api/pick"); if (d.path) openProject(d.path); };
 document.getElementById("maps").onclick = () => pick.hidden ? showPicker() : (pick.hidden = true);
-if (q.get("fixture")) render(await J("graph.json"));
+if (q.get("fixture")) show(await J("graph.json"), true);
 else if (q.get("effort")) openMap(q.get("effort"));
 else { const i = await J("/api/initial"); if (i.effort) openMap(i.effort); else { showPicker(); if (i.project) openProject(i.project); } }
 </script>
