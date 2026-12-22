@@ -64,7 +64,7 @@ const wrapEl = document.getElementById("wrap"), cam = {x: 0, y: 0, s: 1}; let bo
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const apply = () => document.getElementById("cam").setAttribute("transform", `translate(${cam.x},${cam.y}) scale(${cam.s})`);
 function fit() {
-  if (!bounds) return;
+  if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)) return;
   const vw = wrapEl.clientWidth, vh = wrapEl.clientHeight, s = clamp(Math.min(vw / bounds.w, (vh - 60) / bounds.h), 0.15, 1.5);
   cam.s = s; cam.x = (vw - bounds.w * s) / 2 - bounds.x * s; cam.y = (vh - 60 - bounds.h * s) / 2 - bounds.y * s + 10; apply();
 }
@@ -98,14 +98,14 @@ document.getElementById("fit").onclick = fit;
 async function render(g) {
 const NW = 188, NH = 66, R = 9;
 const by = Object.fromEntries(g.nodes.map(n => [n.num, n]));
-const col = columns(g.nodes, waves(g.nodes));
+const col = Object.fromEntries(Object.entries(columns(g.nodes, waves(g.nodes))).map(([k, v]) => [k, Math.round(v) || 0]));
 const dependents = {}; g.nodes.forEach(n => dependents[n.num] = []);
 g.edges.forEach(e => dependents[e.from].push(e.to));
 const hasBlockers = n => (n.blockers || []).length > 0;
 const isolated = g.nodes.filter(n => !hasBlockers(n) && !dependents[n.num].length);
 const iso = new Set(isolated.map(n => n.num));
 const main = g.nodes.filter(n => !iso.has(n.num));
-const maxCol = Math.max(...main.map(n => col[n.num]));
+const maxCol = Math.max(0, ...main.map(n => col[n.num]));
 
 // Goal box: fog patches live inside it, so its size depends on the fog.
 const fogLines = g.fog.map(f => wrap(f.title, 34));
