@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>PROTOTYPE: flowchart layout with ELK (throwaway)</title>
 <!-- PROTOTYPE, delete me. Question: how does an ELK layered flowchart of a wayfinder map look and cost?
-     Run: python3 -m http.server 8000 from the repo root, open /prototypes/flowchart-elk/?flow=E&theme=light -->
+     Run: PORT=8117 go run ./cmd/wayfinder-maps serve, open http://localhost:8117/prototypes/flowchart-elk/?flow=E&theme=light -->
 <style>
 :root{--bg:#F8F7F6;--surface:#fff;--text:#1B2629;--text2:#4A6169;--muted:#7A9099;--line:rgba(27,38,41,.22);--blue:#3E77DC;--edge:#4A6169;--edge-ok:#70AE6E;--box:rgba(27,38,41,.05);--red:#d0453f}
 [data-theme=dark]{--bg:#08090c;--surface:#0f1115;--text:#e8eaee;--text2:#b0b5be;--muted:#858b96;--line:rgba(232,234,238,.24);--blue:#8ba9ff;--edge:#858b96;--edge-ok:#9bd9a3;--box:rgba(232,234,238,.05);--red:#e06c75}
@@ -16,6 +16,11 @@ body{margin:0;background:var(--bg);color:var(--text);font:13px Geist,system-ui,s
 button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:3px 10px;cursor:pointer}
 button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 #stats{margin-left:auto;color:var(--muted);font-size:12px}
+#picker{position:fixed;top:44px;right:14px;z-index:3;width:380px;max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px}
+#picker[hidden]{display:none}
+#picker button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+#picker small{color:var(--muted);font-weight:400}
+#mapname{color:var(--text2)}
 #wrap{padding:16px;overflow:auto}
 svg{display:block;margin:0 auto;max-width:none}
 text{font-family:Geist,system-ui,sans-serif;fill:var(--text)}
@@ -29,14 +34,16 @@ text{font-family:Geist,system-ui,sans-serif;fill:var(--text)}
   <span class="tag">PROTOTYPE</span><b>ELK layered flowchart</b>
   <span>flow</span><button data-flow="E">E</button><button data-flow="S">S</button>
   <button id="theme"></button>
+  <button id="maps">Maps</button><span id="mapname"></span>
   <span id="stats"></span>
 </div>
+<div id="picker" hidden></div>
 <div id="wrap"></div>
 <div id="legend"></div>
 <script src="vendor-elk.bundled.js"></script>
 <script type="module">
-import {columns, waves} from "../../cmd/wayfinder-maps/web/js/columns.js";
-import {COL, COL_IMPL} from "../../cmd/wayfinder-maps/web/js/theme.js";
+import {columns, waves} from "/js/columns.js";
+import {COL, COL_IMPL} from "/js/theme.js";
 
 var NS = "http://www.w3.org/2000/svg";
 var q = new URLSearchParams(location.search);
@@ -124,12 +131,12 @@ async function render(g) {
   var by = {}; g.nodes.forEach(function(n) { by[n.num] = n; });
 
   var col = columns(conn, waves(g.nodes));
-  var maxCol = Math.max.apply(null, conn.map(function(n) { return col[n.num]; }));
+  var maxCol = Math.max.apply(null, [0].concat(conn.map(function(n) { return col[n.num]; })));
 
   var hasIn = new Set(), hasOut = new Set();
   g.edges.forEach(function(e) { hasOut.add(e.from); hasIn.add(e.to); });
 
-  var fogLines = g.fog.map(function(f) { return wrap(f.title + (f.clearsWith ? " (clears with #" + f.clearsWith + ")" : ""), 236, 2); });
+  var fogLines = (g.fog || []).map(function(f) { return wrap(f.title + (f.clearsWith ? " (clears with #" + f.clearsWith + ")" : ""), 236, 2); });
   var goalH = 64 + fogLines.reduce(function(s, l) { return s + 16 * l.length + 6; }, 0);
   var goalW = 280;
 
@@ -182,7 +189,7 @@ async function render(g) {
   });
   var W = Math.max(right, rx) + 20, H = (loose.length ? rowY + 120 : bottom) + 20;
 
-  var svg = el("svg", {style: "width:100%;height:auto;max-width:" + (W + 20) + "px", viewBox: "-10 -10 " + W + " " + H});
+  var svg = el("svg", {style: "width:100%;height:auto;min-width:" + Math.min(W, 2600) + "px;max-width:" + (W + 20) + "px", viewBox: "-10 -10 " + W + " " + H});
   var defs = el("defs", {}, svg);
   [["ar-ok", "var(--edge-ok)"], ["ar-no", "var(--edge)"], ["ar-flow", "var(--muted)"]].forEach(function(m) {
     var mk = el("marker", {id: m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"}, defs);
@@ -209,7 +216,7 @@ async function render(g) {
   el("text", {x: gp.width / 2, y: 28, "text-anchor": "middle", "font-weight": 600, "font-size": 14}, gg).textContent = "Goal: " + g.name;
   el("text", {x: gp.width / 2, y: 46, "text-anchor": "middle", class: "cap"}, gg).textContent = "Not yet specified";
   var fy = 66;
-  g.fog.forEach(function(f, i) {
+  (g.fog || []).forEach(function(f, i) {
     var ls = fogLines[i];
     el("rect", {x: 16, y: fy - 12, width: gp.width - 32, height: 16 * ls.length + 6, rx: 8, fill: "var(--box)", stroke: "var(--line)", "stroke-dasharray": "3 3"}, gg);
     ls.forEach(function(l, j) { el("text", {x: 26, y: fy + 1 + j * 16, "font-size": 12}, gg).textContent = l; });
@@ -257,6 +264,41 @@ function legend() {
 
 var graph = await (await fetch("graph.json")).json();
 window.__bundleKB = Math.round((await (await fetch("vendor-elk.bundled.js")).blob()).size / 1024);
+var picker = document.getElementById("picker");
+function btn(label, meta, fn) {
+  var b = document.createElement("button");
+  b.innerHTML = "<span></span><small></small>";
+  b.children[0].textContent = label; b.children[1].textContent = meta || "";
+  b.onclick = fn; picker.appendChild(b);
+}
+async function openMap(path) {
+  graph = await (await fetch("/api/graph?open=1&effort=" + encodeURIComponent(path))).json();
+  document.getElementById("mapname").textContent = graph.name;
+  picker.hidden = true;
+  render(graph);
+}
+async function showProject(path) {
+  var maps = await (await fetch("/api/maps?project=" + encodeURIComponent(path))).json();
+  picker.replaceChildren();
+  btn("< recents", "", showRecents);
+  (maps || []).forEach(function(m) { btn(m.name, m.resolved + "/" + m.total, function() { openMap(m.path); }); });
+  if (!maps || !maps.length) picker.append("No maps in this project.");
+}
+async function showRecents() {
+  var rs = await (await fetch("/api/recents")).json();
+  picker.replaceChildren();
+  btn("Browse for a project...", "", async function() {
+    var d = await (await fetch("/api/pick")).json();
+    if (d.path) showProject(d.path);
+  });
+  btn("Fixture: implement-demo", "built in", function() { fetch("graph.json").then(function(r) { return r.json(); }).then(function(g) { graph = g; picker.hidden = true; document.getElementById("mapname").textContent = g.name; render(g); }); });
+  (rs || []).forEach(function(p) {
+    btn(p.name, p.kind === "map" ? "map" : p.maps + " maps", function() { p.kind === "map" ? openMap(p.path) : showProject(p.path); });
+  });
+}
+document.getElementById("maps").onclick = function() { picker.hidden = !picker.hidden; if (!picker.hidden) showRecents(); };
+var initial = await (await fetch("/api/initial")).json();
+if (initial.effort) { graph = await (await fetch("/api/graph?effort=" + encodeURIComponent(initial.effort))).json(); document.getElementById("mapname").textContent = graph.name; }
 function go(f, t) {
   flow = f || flow; theme = t || theme;
   var u = new URL(location); u.searchParams.set("flow", flow); u.searchParams.set("theme", theme);

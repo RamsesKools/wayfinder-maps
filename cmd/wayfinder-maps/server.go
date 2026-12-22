@@ -84,6 +84,11 @@ func newServer(initial string) http.Handler {
 		files.ServeHTTP(w, r)
 	})
 
+	// PROTOTYPE (throwaway): the flowchart prototypes, served from ./prototypes when it exists.
+	if st, err := os.Stat("prototypes"); err == nil && st.IsDir() {
+		mux.Handle("/prototypes/", http.StripPrefix("/prototypes/", http.FileServer(http.Dir("prototypes"))))
+	}
+
 	// Where the app should open: {effort} jumps to a map, {project} to a list.
 	mux.HandleFunc("/api/initial", func(w http.ResponseWriter, r *http.Request) {
 		effort, project := initialKind(initial)
