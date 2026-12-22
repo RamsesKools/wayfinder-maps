@@ -84,6 +84,15 @@ func newServer(initial string) http.Handler {
 		files.ServeHTTP(w, r)
 	})
 
+	// Throwaway: serve prototype pages from disk at /prototype/ when WAYFINDER_PROTOTYPES points at the folder.
+	if dir := os.Getenv("WAYFINDER_PROTOTYPES"); dir != "" {
+		proto := http.StripPrefix("/prototype/", http.FileServer(http.Dir(dir)))
+		mux.HandleFunc("/prototype/", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
+			proto.ServeHTTP(w, r)
+		})
+	}
+
 	// Where the app should open: {effort} jumps to a map, {project} to a list.
 	mux.HandleFunc("/api/initial", func(w http.ResponseWriter, r *http.Request) {
 		effort, project := initialKind(initial)

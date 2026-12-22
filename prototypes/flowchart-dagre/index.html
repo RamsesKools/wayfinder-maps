@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>PROTOTYPE: flowchart layout with dagre</title>
 <!-- PROTOTYPE, throwaway (Refs #116). Question: does dagre give a good flowchart layout for the map?
-     Run from the repo root: python3 -m http.server 8116, then open /prototypes/flowchart-dagre/?theme=dark&flow=S -->
+     Served by the Go server: WAYFINDER_PROTOTYPES=prototypes PORT=8116 go run ./cmd/wayfinder-maps serve, then open /prototype/flowchart-dagre/ -->
 <style>
   :root { --bg:#F8F7F6; --surface:#fff; --text:#1B2629; --text2:#4A6169; --muted:#7A9099; --line:#4A6169; --blue:#3E77DC; --border:rgba(27,38,41,.22);
     --resolved:#DFF0DE; --resolved-s:#70AE6E; --frontier:#D6E4FA; --frontier-s:#3E77DC; --claimed:#FCE9B8; --claimed-s:#D49A1A;
@@ -18,6 +18,10 @@
   #bar button.on { background:#3E77DC }
   #wrap { overflow:auto; height:100vh }
   svg { display:block }
+  #pick { position:fixed; top:14px; left:14px; z-index:8; width:340px; max-height:80vh; overflow:auto; padding:12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); box-shadow:0 4px 20px #0004 }
+  #pick h3 { margin:0 0 8px; font-size:13px } #pick .item { display:block; width:100%; text-align:left; margin:3px 0; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--text); cursor:pointer }
+  #pick .item:hover { border-color:var(--blue) } #pmaps { margin-top:10px; border-top:1px solid var(--border); padding-top:6px } .muted { color:var(--muted) }
+  #mapname { color:#ccc; padding:0 6px }
   .node .shape { fill:var(--surface); stroke:var(--border); stroke-width:1.5 }
   .node text { fill:var(--text); font-size:11.5px; text-anchor:middle }
   .node .num { font-size:10px; fill:var(--text2); font-weight:600 }
@@ -37,13 +41,14 @@
   .goal .fog { fill:var(--text2); font-size:11px } .goal .fogbox { fill:none; stroke:var(--muted); stroke-dasharray:3 3 }
   .row text.lbl { fill:var(--muted); font-size:11px; text-anchor:start }
 </style>
+<div id="pick" hidden><h3>Open a map</h3><div id="precents"></div><button id="browse" class="item">Browse for a project...</button><div id="pmaps"></div></div>
 <div id="wrap"><svg id="svg"></svg></div>
-<div id="bar"><b>PROTOTYPE</b>
+<div id="bar"><b>PROTOTYPE</b><button id="maps">Maps</button><span id="mapname"></span>
   <button data-flow="E">E flow</button><button data-flow="S">S flow</button>
   <button data-theme="light">light</button><button data-theme="dark">dark</button></div>
 <script src="vendor/dagre.min.js"></script>
 <script type="module">
-import {columns, waves} from "../../cmd/wayfinder-maps/web/js/columns.js";
+import {columns, waves} from "/js/columns.js";
 
 const q = new URLSearchParams(location.search);
 const flow = q.get("flow") === "S" ? "S" : "E";
@@ -54,7 +59,7 @@ for (const b of document.querySelectorAll("#bar button")) {
   b.onclick = () => { if (b.dataset.flow) q.set("flow", b.dataset.flow); else q.set("theme", b.dataset.theme); location.search = q; };
 }
 
-const g = await (await fetch("graph.json")).json();
+async function render(g) {
 const NW = 188, NH = 66, R = 9;
 const by = Object.fromEntries(g.nodes.map(n => [n.num, n]));
 const col = columns(g.nodes, waves(g.nodes));
@@ -165,4 +170,31 @@ const svg = document.getElementById("svg");
 svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `${minX - 30} ${minY - 20} ${W} ${H}`);
 svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow" d="M0,1 L10,5 L0,9z"/></marker></defs>` + out;
 window.__proto = {rankMismatches: off, size: [W, H]};
+}
+
+// Map access through the existing /api: recents, folder picker, project maps, any effort path.
+const J = u => fetch(u).then(r => r.json());
+const pick = document.getElementById("pick");
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+async function openMap(path) {
+  q.set("effort", path); history.replaceState(null, "", "?" + q);
+  pick.hidden = true; document.getElementById("mapname").textContent = path.split("/").slice(-1)[0];
+  render(await J("/api/graph?effort=" + encodeURIComponent(path)));
+}
+async function openProject(path) {
+  const maps = await J("/api/maps?project=" + encodeURIComponent(path));
+  const box = document.getElementById("pmaps"); box.innerHTML = "";
+  if (!maps || !maps.length) box.append(el("div", "muted", "No maps in this project's .plan/"));
+  (maps || []).forEach(m => { const b = el("button", "item", `${m.name}  (${m.resolved}/${m.total})`); b.onclick = () => openMap(m.path); box.append(b); });
+}
+async function showPicker() {
+  pick.hidden = false;
+  const rs = await J("/api/recents"), box = document.getElementById("precents"); box.innerHTML = "";
+  rs.forEach(r => { const b = el("button", "item", r.name + (r.kind === "map" ? "  (map)" : `  (${r.maps} maps)`)); b.title = r.path; b.onclick = () => r.kind === "map" ? openMap(r.path) : openProject(r.path); box.append(b); });
+}
+document.getElementById("browse").onclick = async () => { const d = await J("/api/pick"); if (d.path) openProject(d.path); };
+document.getElementById("maps").onclick = () => pick.hidden ? showPicker() : (pick.hidden = true);
+if (q.get("fixture")) render(await J("graph.json"));
+else if (q.get("effort")) openMap(q.get("effort"));
+else { const i = await J("/api/initial"); if (i.effort) openMap(i.effort); else { showPicker(); if (i.project) openProject(i.project); } }
 </script>
