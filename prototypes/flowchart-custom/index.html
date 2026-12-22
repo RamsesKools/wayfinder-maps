@@ -92,6 +92,7 @@ function shape(n, x, y, w, h, impl, attrs) {
 var world, bbox = [0, 0, 1, 1], cam = {x: 0, y: 0, s: 1}, MINS = 0.05, MAXS = 4;
 function applyCam() { if (world) world.setAttribute("transform", "translate(" + cam.x + " " + cam.y + ") scale(" + cam.s + ")"); }
 function fit() {
+  if (!bbox.every(isFinite)) { console.error("bad bbox", bbox); return; }
   var r = svg.getBoundingClientRect(), s = Math.min(r.width / bbox[2], r.height / bbox[3], 1.5);
   cam = {s: s, x: (r.width - bbox[2] * s) / 2 - bbox[0] * s, y: (r.height - bbox[3] * s) / 2 - bbox[1] * s};
   applyCam();

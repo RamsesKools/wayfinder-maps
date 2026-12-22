@@ -9,6 +9,7 @@ export function layout(g, o) {
   var nodes = g.nodes, by = {};
   nodes.forEach(function(n) { by[n.num] = n; });
   var col = columns(nodes, waves(nodes));
+  Object.keys(col).forEach(function(k) { col[k] = Math.round(col[k]); }); // columns() can return fractions; a rounded rank keeps blocker + 1
   var maxL = 0; nodes.forEach(function(n) { maxL = Math.max(maxL, col[n.num]); });
 
   var edges = [], deg = {}, dep = {};
