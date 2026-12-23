@@ -89,29 +89,38 @@
     { nodes: [[0, 0], [1, 0], [2, 0, 1], [1, 1], [2, 1, 1]], edges: [[0, 1], [1, 2], [0, 3], [3, 4]] },
     { nodes: [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1, 1]], edges: [[0, 3], [1, 3], [2, 3], [3, 4]] },
   ];
-  const BW = 70, BH = 28, COLW = 122, ROWH = 50, STEP = 2.5;
-  const GHOSTS = Array.from({ length: 6 }, (_, i) => ({
-    ax: ((i % 3) + 0.1 + rnd() * 0.5) / 3, ay: (Math.floor(i / 3) + 0.1 + rnd() * 0.6) / 2,
-    shape: SHAPES[(i * 3 + 1) % SHAPES.length], phase: rnd() * 40, scale: 0.85 + rnd() * 0.35,
+  const STEP = 2.5;
+  const place = (cols, rows, scale) => Array.from({ length: cols * rows }, (_, i) => ({
+    ax: ((i % cols) + 0.1 + rnd() * 0.5) / cols, ay: (Math.floor(i / cols) + 0.1 + rnd() * 0.6) / rows,
+    shape: SHAPES[(i * 3 + 1) % SHAPES.length], phase: rnd() * 40, scale: scale(),
   }));
+  const BIG = {
+    bw: 70, bh: 28, colw: 122, rowh: 50, inset: 10, radius: 6, head: 6, line: 1.2, dash: 4, text: true, alpha: 1,
+    ghosts: place(3, 2, () => 0.85 + rnd() * 0.35),
+  };
+  const SMALL = {
+    bw: 26, bh: 11, colw: 44, rowh: 19, inset: 4, radius: 2.5, head: 3, line: 0.7, dash: 2, text: false, alpha: 0.7,
+    ghosts: place(4, 3, () => 0.9 + rnd() * 0.2),
+  };
 
-  function box(ctx, x, y, hex) {
+  function box(ctx, x, y, hex, { bw, bh, inset, radius }) {
     ctx.beginPath();
     if (hex) {
-      [[x, y + BH / 2], [x + 10, y], [x + BW - 10, y], [x + BW, y + BH / 2], [x + BW - 10, y + BH], [x + 10, y + BH]]
+      [[x, y + bh / 2], [x + inset, y], [x + bw - inset, y], [x + bw, y + bh / 2], [x + bw - inset, y + bh], [x + inset, y + bh]]
         .forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
       ctx.closePath();
     } else {
-      ctx.roundRect(x, y, BW, BH, 6);
+      ctx.roundRect(x, y, bw, bh, radius);
     }
     ctx.fill(); ctx.stroke();
   }
 
   // Each fragment slowly resolves left to right, box by box, then starts over.
-  function ghosts(ctx, W, H, t, sy, pal) {
+  function ghosts(ctx, W, H, t, sy, pal, look) {
+    const { bw, bh, colw, rowh, head, alpha } = look;
     grid(ctx, W, H, sy, pal, false);
     const pad = 220, span = H + 2 * pad;
-    for (const g of GHOSTS) {
+    for (const g of look.ghosts) {
       const { nodes, edges } = g.shape;
       const x = g.ax * W + (t ? Math.sin(t / 23 + g.phase) * 14 : 0);
       const y = mod(g.ay * H - sy * 0.12 + pad, span) - pad;
@@ -119,25 +128,26 @@
       ctx.save();
       ctx.translate(x, y); ctx.scale(g.scale, g.scale);
       for (const [a, b] of edges) {
-        const x1 = nodes[b][0] * COLW;
-        const pts = elbow(nodes[a][0] * COLW + BW, nodes[a][1] * ROWH + BH / 2, x1, nodes[b][1] * ROWH + BH / 2, 0.5);
+        const x1 = nodes[b][0] * colw;
+        const pts = elbow(nodes[a][0] * colw + bw, nodes[a][1] * rowh + bh / 2, x1, nodes[b][1] * rowh + bh / 2, 0.5);
         ctx.strokeStyle = a < done ? pal.done : pal.line;
-        ctx.globalAlpha = a < done ? 0.45 : 1;
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash(a < done ? [] : [4, 4]);
+        ctx.globalAlpha = alpha * (a < done ? 0.45 : 1);
+        ctx.lineWidth = look.line;
+        ctx.setLineDash(a < done ? [] : [look.dash, look.dash]);
         trace(ctx, pts, 0, length(pts));
         ctx.setLineDash([]);
         const end = pts[3][1];
-        ctx.beginPath(); ctx.moveTo(x1 - 6, end - 3.5); ctx.lineTo(x1, end); ctx.lineTo(x1 - 6, end + 3.5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1 - head, end - head * 0.6); ctx.lineTo(x1, end); ctx.lineTo(x1 - head, end + head * 0.6); ctx.stroke();
       }
       nodes.forEach(([c, r, hex], i) => {
         const tone = i < done ? pal.done : i === done ? pal.open : pal.line;
-        ctx.globalAlpha = i <= done ? 0.55 : 1;
-        ctx.fillStyle = pal.box; ctx.strokeStyle = tone; ctx.lineWidth = 1.2;
-        box(ctx, c * COLW, r * ROWH, hex);
+        ctx.globalAlpha = alpha * (i <= done ? 0.55 : 1);
+        ctx.fillStyle = pal.box; ctx.strokeStyle = tone; ctx.lineWidth = look.line;
+        box(ctx, c * colw, r * rowh, hex, look);
+        if (!look.text) return;
         ctx.fillStyle = tone;
-        ctx.fillRect(c * COLW + 14, r * ROWH + 9, 34, 3);
-        ctx.fillRect(c * COLW + 14, r * ROWH + 17, 22, 3);
+        ctx.fillRect(c * colw + 14, r * rowh + 9, 34, 3);
+        ctx.fillRect(c * colw + 14, r * rowh + 17, 22, 3);
       });
       ctx.restore();
     }
@@ -149,8 +159,9 @@
       try { kind = localStorage.getItem("wayfinder.backdrop"); } catch (e) {}
       ctx.globalAlpha = 1;
       if (kind === "packets") packets(ctx, W, H, t, sy, pal);
-      else if (kind === "ghost") ghosts(ctx, W, H, t, sy, pal);
-      else grid(ctx, W, H, sy, pal, true);
+      else if (kind === "ghost") ghosts(ctx, W, H, t, sy, pal, BIG);
+      else if (kind === "grid") grid(ctx, W, H, sy, pal, true);
+      else ghosts(ctx, W, H, t, sy, pal, SMALL);
     },
   };
 })();
