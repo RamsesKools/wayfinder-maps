@@ -144,6 +144,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--c-bg);
 /* touch-action:none — the canvas owns every touch gesture (pan, pinch, tap);
    without it the browser pans/zooms the page instead. */
 #sky{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
+#sky.link{cursor:pointer}
 #sky.drag{cursor:grabbing}
 /* HUD: a flat full-width bar along the bottom, out of the constellation's way.
    Slides down and fades when a detail panel opens so the reader sees only the map. */

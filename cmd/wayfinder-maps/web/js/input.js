@@ -20,6 +20,9 @@ window.addEventListener("mouseup", function(ev) {
   canvas.classList.remove("drag"); if (!down) return; down = false;
   if (moved < 5) hitTest(ev.clientX, ev.clientY);
 });
+canvas.addEventListener("mousemove", function(ev) {
+  canvas.classList.toggle("link", !!painter().fogAt(ev.clientX, ev.clientY));
+});
 canvas.addEventListener("wheel", function(ev) {
   if (S.zoomButtons && !ev.ctrlKey) return; // ctrl+wheel is a trackpad pinch: that still zooms
   ev.preventDefault();

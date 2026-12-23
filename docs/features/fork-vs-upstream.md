@@ -13,7 +13,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [`implement` tickets](implement-tickets.md) | Shipped work lives on the map, with an optional PR link |
 | [AFK or HITL frontier](afk-hitl.md) | Each ready ticket says whether an agent can take it |
 | [Split `status`, lint, graph JSON](implement-tickets.md#status-lint-and-graph-json) | Decisions and implementation counted apart |
-| [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog |
+| [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog, where an item [clicks through](start-and-goal.md#click-through-the-fog) to the ticket that clears it |
 | [Flowchart mode](flowchart.md) | A button by the compass switches the star map to a left to right flowchart, dark or light, that morphs on live updates, also in exports |
 | [Focus mode](focus-mode.md) | Click a ticket to light its dependency chain and dim the rest, with a setting for full chain, direct links, upstream or downstream |
 | [Focus on category](focus-on-category.md) | Click a status chip or legend item in the bottom bar to light its tickets and dim the rest |

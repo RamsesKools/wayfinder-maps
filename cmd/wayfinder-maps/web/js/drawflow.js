@@ -196,6 +196,23 @@ function drawStart() {
   lines.forEach(function(line, i) { ctx.fillText(line, s.x, top + 17 + i * 15); });
 }
 
+// fogRow is the box of the i-th undecided item inside the goal box g.
+function fogRow(g, i) {
+  return {x: g.x, y: g.y - g.h / 2 + GOAL_HEAD + FOG_HEAD + i * FOG_ROW + FOG_ROW / 2 - 3, w: g.w - 24, h: FOG_ROW - 5};
+}
+
+// fogAt returns the ticket that clears the fog item at a screen point, or null.
+// The nearest row in reach wins, so an unlinked one is never taken for its neighbour.
+function fogAt(mx, my, pad) {
+  if (!S.shown || S.cam.s < NUM_ONLY) return null; // the rows are not drawn
+  var best = null, bd = Infinity;
+  S.shown.goal.rows.forEach(function(f) {
+    var row = fogRow(S.shown.goal, f.i), d = Math.abs(my - w2s(row).y);
+    if (f.alpha >= 0.5 && d < bd && inBox(row, row.w, row.h, mx, my, pad || 0)) { bd = d; best = f; }
+  });
+  return (best && S.byNum[best.clearsWith]) || null;
+}
+
 function drawGoal(fogDim) {
   var P = palette(S.light), g = S.shown.goal, left = g.x - g.w / 2, top = g.y - g.h / 2;
   roundRect(g.x, g.y, g.w, g.h, 14);
@@ -211,9 +228,9 @@ function drawGoal(fogDim) {
   ctx.textAlign = "left"; ctx.font = "600 9.5px " + MONO; ctx.fillStyle = P.fogHead;
   ctx.fillText("NOT YET SPECIFIED", left + 14, top + GOAL_HEAD + 12);
   g.rows.forEach(function(f) {
-    var y = top + GOAL_HEAD + FOG_HEAD + f.i * FOG_ROW + FOG_ROW / 2 - 3;
+    var row = fogRow(g, f.i), y = row.y;
     ctx.globalAlpha = S.mapAlpha * fogDim * f.alpha;
-    roundRect(g.x, y, g.w - 24, FOG_ROW - 5, 6);
+    roundRect(row.x, y, row.w, row.h, 6);
     ctx.fillStyle = P.fogFill; ctx.fill();
     ctx.setLineDash([3, 4]); ctx.strokeStyle = P.fogLine; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
     var ref = f.clearsWith ? "#" + pad2(f.clearsWith) : "";
@@ -259,7 +276,8 @@ function hit(mx, my, pad) {
   // What is on screen, so a ticket that is still faint or already gone takes no clicks.
   var b = S.shown && S.shown.nodes.find(function(b) { return b.alpha >= 0.5 && S.byNum[b.num] && inBox(b.n, TICKET.w, TICKET.h, mx, my, p); });
   if (b) return b.n;
-  return S.shown && inBox(S.shown.start, START.w, START.h, mx, my, p) ? "start" : null;
+  if (S.shown && inBox(S.shown.start, START.w, START.h, mx, my, p)) return "start";
+  return fogAt(mx, my, p);
 }
 
-export var flowChart = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};
+export var flowChart = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit, fogAt: fogAt};
