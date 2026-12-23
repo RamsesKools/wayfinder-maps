@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -85,9 +86,16 @@ func serveBootLook(w http.ResponseWriter) bool {
 // newServer serves the app: a single-page shell at "/" (splash, map list, and
 // the star-map), plus a small JSON API. `initial` is the optional CLI path — an
 // effort opens straight into its map, a project into its list, "" the splash.
+// The viewer remembers its open map, and reads "run" to tell a new serve apart.
 // Every effort is re-read on request, so a saved edit shows on the next poll.
 func newServer(initial string) http.Handler {
 	mux := http.NewServeMux()
+	run := rand.Text()
+	if initial != "" {
+		if abs, err := filepath.Abs(initial); err == nil {
+			initial = abs
+		}
+	}
 	writeJSON := func(w http.ResponseWriter, v any) {
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(v); err != nil {
@@ -113,7 +121,7 @@ func newServer(initial string) http.Handler {
 	// Where the app should open: {effort} jumps to a map, {project} to a list.
 	mux.HandleFunc("/api/initial", func(w http.ResponseWriter, r *http.Request) {
 		effort, project := initialKind(initial)
-		writeJSON(w, map[string]string{"effort": effort, "project": project})
+		writeJSON(w, map[string]string{"effort": effort, "project": project, "run": run})
 	})
 
 	// The native macOS folder picker; returns {path:""} when cancelled.

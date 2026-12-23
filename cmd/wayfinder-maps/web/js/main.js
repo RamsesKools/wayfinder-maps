@@ -1,11 +1,11 @@
 // Boot: size the canvas, start the render loop and the poller, wire the
-// top-level buttons, and open whatever /api/initial points at.
+// top-level buttons, and open the tab's map (see resume.js).
 import {S, canvas, dpr} from "./state.js";
 import {render} from "./draw.js";
 import {initStars} from "./drawstarmap.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
-import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle, setTheme} from "./screens.js";
+import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle, setTheme, resume} from "./screens.js";
 import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
@@ -42,9 +42,15 @@ function syncPanelBottom() {
   var h = hudEl.getBoundingClientRect(), under = h.height > 0 && h.right > innerWidth - panelEl.offsetWidth;
   document.documentElement.style.setProperty("--panelbottom", (under ? innerHeight - h.top : 0) + "px");
 }
-new ResizeObserver(function() { document.documentElement.style.setProperty("--hudh", hudEl.offsetHeight + "px"); syncPanelBottom(); }).observe(hudEl);
+new ResizeObserver(function() { document.documentElement.style.setProperty("--hudh", hudEl.offsetHeight + "px"); syncPanelBottom(); keepHudHeight(); }).observe(hudEl);
 addEventListener("resize", syncPanelBottom);
 syncPanelBottom();
+
+// The loading skeleton draws the open bar at this height.
+function keepHudHeight() {
+  if (S.screen !== "map" || !hudEl.offsetHeight || hudEl.classList.contains("folded")) return;
+  try { sessionStorage.setItem("wayfinder.hudh", hudEl.offsetHeight); } catch (e) {}
+}
 
 // The detail panel starts under the top bar, whose height changes as it wraps.
 var topbarEl = document.getElementById("topbar");
@@ -81,8 +87,9 @@ function bootServer() {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap"; S.theme = st.theme === "light" ? "light" : "dark";
     S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
-    if (init.effort) loadMap(init.effort);
-    else if (init.project) openProject(init.project);
+    var at = resume.boot(init);
+    if (at.effort) { S.lastProject = at.project || null; loadMap(at.effort); }
+    else if (at.project) openProject(at.project);
     else showSplash();
   }).catch(showSplash);
 }
@@ -91,5 +98,6 @@ function bootServer() {
 if (document.documentElement.dataset.boot === "flowchart") {
   S.style = S.drawn = "flowchart"; S.light = document.documentElement.classList.contains("light");
 }
+S.light = document.documentElement.classList.contains("light"); // the skeleton's look, until a screen is set
 resize(); initStars(); render();
 if (S.static) bootStatic(); else bootServer();

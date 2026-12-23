@@ -27,7 +27,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
   The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
 - [Open a map from GitHub](open-from-github.md): open one straight from the splash.
 - [GitHub comments](ticket-comments.md): read a ticket's or the map issue's comments in the panel, with links to GitHub.
-- [Recent maps](recent-maps.md): get back to maps you opened before, in their own column on wide screens.
+- [Recent maps](recent-maps.md): get back to maps you opened before, in their own column on wide screens, and [keep the open one across reloads and new tabs](recent-maps.md#reloads-and-new-tabs).
 
 ## Installing and updating
 

@@ -7,6 +7,24 @@ Every map you open with `serve`, `app` or the viewer is remembered on this machi
 - The list holds 20 entries, newest first, without duplicates, and drops folders that no longer exist.
 - It lives in `recents.json` in your user config directory, and the `x` on an entry forgets it.
 
+## Reloads and new tabs
+
+The viewer remembers the open map in your browser, so a reload never drops you on the home screen.
+
+- A tab reloads its own map, whatever other tabs do, also after `serve` restarts.
+- A new tab gets the last-opened map.
+- The first new tab after `serve <path>` gets that path instead.
+- After `Maps`, a reload stays where the button took you.
+- A map that no longer exists lands you on the home screen.
+
+![Three tabs after serve restarts with the Gamma map: the first two reload Alpha and Beta, a new one opens Gamma](../images/reload-tabs.png)
+
+`app` picks a new port on each launch, so nothing carries over between launches.
+
+While a map is loading, the page shows the empty top and bottom bars, and the map then fades in.
+
+![The loading skeleton: top bar, compass and a status bar with placeholder blocks](../images/loading-skeleton.png){ width="720" }
+
 ## On the home screen
 
 On a wide window (at least 900px wide, and no taller than it is wide), Recent gets its own column to the right of `Open Folder` and [Open from GitHub](open-from-github.md), with room for more entries.
