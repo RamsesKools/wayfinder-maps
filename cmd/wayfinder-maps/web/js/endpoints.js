@@ -5,7 +5,6 @@
 import {S, ctx} from "./state.js";
 import {clamp, hexA} from "./util.js";
 import {palette, mapText} from "./theme.js";
-import {chartStart} from "./printchart.js";
 import {NONE, placeEndpoints} from "./direction.js";
 
 export function setupEndpoints() {
@@ -45,15 +44,14 @@ export function drawEndpoints() {
   });
   ctx.globalAlpha = base;
   ctx.setLineDash([]);
-  var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6), glow = palette(S.light).sky.goalGlow;
+  var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6), sky = palette(S.light).sky, glow = sky.goalGlow;
   var cg = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 1.15);
   [0, 0.5, 1].forEach(function(at, i) { cg.addColorStop(at, "rgba(" + glow[i][0] + "," + glow[i][1] * breathe + ")"); });
   ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 1.15, 0, 6.2831853); ctx.fill();
-  if (S.light) return chartStart(s);
   var sg = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.2);
-  sg.addColorStop(0, "rgba(220,235,255,0.95)"); sg.addColorStop(0.4, "rgba(150,190,240,0.35)"); sg.addColorStop(1, "rgba(150,190,240,0)");
+  [0, 0.4, 1].forEach(function(at, i) { sg.addColorStop(at, "rgba(" + sky.startGlow[i][0] + "," + sky.startGlow[i][1] + ")"); });
   ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2.2, 0, 6.2831853); ctx.fill();
-  ctx.strokeStyle = hexA("#a8c8f0", 0.6); ctx.lineWidth = 1.4;
+  ctx.strokeStyle = sky.startRing; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.6, 0, 6.2831853); ctx.stroke();
 }
 

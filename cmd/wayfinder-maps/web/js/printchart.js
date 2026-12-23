@@ -1,5 +1,5 @@
 // The light star map's own shapes, after a printed star chart: paper, ink specks,
-// symbol stars and a ringed start.
+// and symbol stars.
 import {S, ctx} from "./state.js";
 import {mod, mulberry32} from "./util.js";
 import {palette} from "./theme.js";
@@ -48,15 +48,15 @@ export function chartBackdrop(W, H, layers) {
   });
 }
 
-// chartStar draws a ticket's symbol: status reads from colour and shape. shape(x, y, r) traces the outline.
-export function chartStar(n, color, x, y, R, shape) {
+// chartStar draws a ticket's symbol: status reads from colour and shape. shape(x, y, r) traces the outline, and beat (0..1) pulses the frontier rays.
+export function chartStar(n, color, x, y, R, shape, beat) {
   var paper = palette(true).bg;
   shape(x, y, R + 3); ctx.fillStyle = paper; ctx.fill();
   ctx.strokeStyle = ctx.fillStyle = color;
   if (n.status === "frontier") {
     ctx.lineWidth = 1.2; ctx.beginPath();
     [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function(d) {
-      ctx.moveTo(x + d[0] * (R + 3), y + d[1] * (R + 3)); ctx.lineTo(x + d[0] * (R + 11), y + d[1] * (R + 11));
+      ctx.moveTo(x + d[0] * (R + 3), y + d[1] * (R + 3)); ctx.lineTo(x + d[0] * (R + 10 + 3 * beat), y + d[1] * (R + 10 + 3 * beat));
     });
     ctx.stroke();
   }
@@ -67,10 +67,4 @@ export function chartStar(n, color, x, y, R, shape) {
     shape(x, y, R); ctx.fill();
     ctx.lineWidth = 1; shape(x, y, R + 3.5); ctx.stroke();
   }
-}
-
-export function chartStart(s) {
-  ctx.strokeStyle = ctx.fillStyle = "#3e77dc"; ctx.lineWidth = 1.4;
-  circle(s.x, s.y, s.r * 0.7); ctx.stroke();
-  circle(s.x, s.y, s.r * 0.3); ctx.fill();
 }

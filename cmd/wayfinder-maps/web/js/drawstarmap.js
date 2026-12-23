@@ -56,8 +56,13 @@ function drawStation(n, c, x, y, en) {
   g.addColorStop(0, hexA(c.core, 1)); g.addColorStop(0.65, hexA(c.core, 0.94)); g.addColorStop(1, hexA(c.glow, 0.95));
   hexPath(x, y, R); ctx.fillStyle = g; ctx.fill();
   hexPath(x, y, R * 0.5); ctx.strokeStyle = "rgba(5,7,13,0.35)"; ctx.lineWidth = 1; ctx.stroke();
+  stationRing(n, x, y, R + 4 * boost, en);
+}
+
+// The teal outer ring of a station, brighter while the ticket is live.
+function stationRing(n, x, y, R, en) {
   var live = n.status === "frontier" || n.status === "claimed";
-  hexPath(x, y, R + 4 * boost); ctx.strokeStyle = hexA(STATION, (live ? 0.7 : 0.4) * en); ctx.lineWidth = 1.2; ctx.stroke();
+  hexPath(x, y, R); ctx.strokeStyle = hexA(STATION, (live ? 0.7 : 0.4) * en); ctx.lineWidth = 1.2; ctx.stroke();
 }
 
 // drawWho badges a frontier ticket with who can take it.
@@ -86,12 +91,12 @@ function drawEdge(e) {
   ctx.stroke(); ctx.setLineDash([]);
   // Flow particles: on a SATISFIED edge, motes drift blocker->dependent, reading
   // as energy having unlocked the next step. Staggered phases, dim at the ends.
-  if (e.satisfied && !S.light) {
+  if (e.satisfied) {
     var nm = 2;
     for (var k = 0; k < nm; k++) {
       var u = mod(S.clock * 0.10 + k / nm + (e.from * 0.13 + e.to * 0.07), 1);
       var m = 1 - u, fx = m * m * ax + 2 * m * u * cx + u * u * bx, fy = m * m * ay + 2 * m * u * cy + u * u * by;
-      ctx.fillStyle = "rgba(190,225,200," + (0.16 + 0.44 * Math.sin(u * Math.PI)) + ")";
+      ctx.fillStyle = hexA(sky.mote, sky.moteAlpha + 0.44 * Math.sin(u * Math.PI));
       ctx.beginPath(); ctx.arc(fx, fy, 1.7, 0, 6.2831853); ctx.fill();
     }
   }
@@ -137,10 +142,19 @@ function darkBody(n, c, x, y, en, beat) {
 
 function circlePath(x, y, R) { ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2831853); }
 
-function lightBody(n, c, x, y, en) {
-  var station = n.kind === "implement";
-  var R = c.r * (station ? 1.15 : 1) * Math.max(1, 0.5 / S.ec.s) * (0.4 + 0.6 * en);
-  chartStar(n, c.core, x, y, R, station ? hexPath : circlePath);
+// A day body is a chart symbol; only what is live glows, and the frontier pulses.
+function lightBody(n, c, x, y, en, beat) {
+  var station = n.kind === "implement", isF = n.status === "frontier";
+  var boost = Math.max(1, 0.5 / S.ec.s);
+  var R = c.r * (station ? 1.15 : 1) * boost * (0.4 + 0.6 * en);
+  if (isF || n.status === "claimed") {
+    var gr = c.gr * (isF ? 0.92 + 0.16 * beat : 1) * (0.55 + 0.45 * en), a = (isF ? 0.4 + 0.2 * beat : 0.4) * en;
+    var g = ctx.createRadialGradient(x, y, 0, x, y, gr);
+    g.addColorStop(0, hexA(c.glow, a)); g.addColorStop(0.45, hexA(c.glow, a * 0.4)); g.addColorStop(1, hexA(c.glow, 0));
+    ctx.fillStyle = g; circlePath(x, y, gr); ctx.fill();
+  }
+  chartStar(n, c.core, x, y, R, station ? hexPath : circlePath, beat);
+  if (station) stationRing(n, x, y, R + 7 * boost, en);
 }
 
 function drawNode(n) {
@@ -149,13 +163,13 @@ function drawNode(n) {
   var out = S.light ? 1 : 0; // rings clear the chart symbol's outline
   var en = (n.enter != null) ? n.enter : 1; // 0..1 grow-in for a newly-added ticket
   var fl = n.flare || 0;                    // 1..0 burst on a status change
-  // Frontier stars breathe at night: their glow pulses gently so the eye is drawn
-  // to what is takeable now. Claimed stars carry orbital rings instead — someone
+  // Frontier stars breathe: their glow pulses gently so the eye is drawn to what
+  // is takeable now. Claimed stars carry orbital rings instead — someone
   // is already circling them.
   var isF = n.status === "frontier";
   var isC = n.status === "claimed";
   var beat = 0.5 + 0.5 * Math.sin(S.clock * 2.8);
-  if (S.light) lightBody(n, c, x, y, en);
+  if (S.light) lightBody(n, c, x, y, en, beat);
   else darkBody(n, c, x, y, en, beat);
   // Flare: an expanding ring pulse marking a just-changed status.
   if (fl > 0) { ctx.strokeStyle = hexA(c.core, fl * 0.7); ctx.lineWidth = 1.5 + 2 * fl; ctx.beginPath(); ctx.arc(x, y, c.r + (1 - fl) * 40, 0, 6.2831853); ctx.stroke(); }
