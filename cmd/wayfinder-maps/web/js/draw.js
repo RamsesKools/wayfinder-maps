@@ -13,7 +13,6 @@ import {chain} from "./focus.js";
 import {catKey, litCategory, isFinished} from "./category.js";
 import {starMap} from "./drawstarmap.js";
 import {flowChart} from "./drawflow.js";
-import {lightStarMap} from "./proto-lightstars.js";
 
 var EASE = 0.28;    // cam eases toward goal each frame
 var FOCUS_RATE = 6; // focus fade rate per second
@@ -71,7 +70,7 @@ export function w2s(n) {
   return {x: x * S.ec.s + S.ec.x, y: y * S.ec.s + S.ec.y};
 }
 
-export function painter() { return S.drawn === "flowchart" ? flowChart : S.light ? lightStarMap : starMap; } // PROTOTYPE #137
+export function painter() { return S.drawn === "flowchart" ? flowChart : starMap; }
 
 export function render() {
   var paint = painter();

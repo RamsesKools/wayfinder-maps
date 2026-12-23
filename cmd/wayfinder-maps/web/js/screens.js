@@ -63,14 +63,14 @@ export function setStyle(style) {
 }
 
 function applyTheme() {
-  S.light = isLight(S.theme, S.drawn, S.screen);
+  S.light = isLight(S.theme, S.screen);
   document.documentElement.classList.toggle("light", S.light);
   if (S.screen === "map") keepLook();
 }
 
 // The loading skeleton draws the next load in this look.
 function keepLook() {
-  try { localStorage.setItem("wayfinder.look", S.light ? "light" : S.drawn === "flowchart" ? "flow" : "stars"); } catch (e) {}
+  try { localStorage.setItem("wayfinder.look", S.light ? "light" : "dark"); } catch (e) {}
 }
 
 export function setTheme(theme) {

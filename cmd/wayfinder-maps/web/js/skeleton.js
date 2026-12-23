@@ -7,7 +7,6 @@
     document.body.classList.add("loading");
     var look = localStorage.getItem("wayfinder.look"); // written by screens.js
     if (look === "light") document.documentElement.classList.add("light");
-    if (look === "light" || look === "flow") document.body.classList.add("flowskel");
     // A folded bar sizes itself; the open one keeps the height it last had.
     if (localStorage.getItem("hudFolded") === "1") { document.body.classList.add("hudfolded"); return; }
     var h = parseInt(sessionStorage.getItem("wayfinder.hudh"), 10);

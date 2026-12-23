@@ -4,6 +4,7 @@
 // so neither is selectable. The radial layout has neither.
 import {S, ctx} from "./state.js";
 import {clamp, hexA} from "./util.js";
+import {palette, glowFill, mapText} from "./theme.js";
 import {NONE, placeEndpoints} from "./direction.js";
 
 export function setupEndpoints() {
@@ -33,7 +34,8 @@ export function drawEndpoints() {
   var s = S.startPt, g = S.goalPt; if (!s || !g) return;
   var hasDep = {};
   S.edges.forEach(function(e) { hasDep[e.from] = true; });
-  ctx.strokeStyle = "rgba(132,146,168,0.22)"; ctx.lineWidth = 1.1; ctx.setLineDash([2, 8]);
+  var sky = palette(S.light).sky;
+  ctx.strokeStyle = sky.end; ctx.lineWidth = 1.1; ctx.setLineDash([2, 8]);
   var base = ctx.globalAlpha;
   S.nodes.forEach(function(n) {
     if (n.ha < 0.002) return;
@@ -44,31 +46,26 @@ export function drawEndpoints() {
   ctx.globalAlpha = base;
   ctx.setLineDash([]);
   var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6);
-  var cg = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 1.15);
-  cg.addColorStop(0, "rgba(255,226,150," + (0.2 * breathe) + ")");
-  cg.addColorStop(0.5, "rgba(230,170,110," + (0.08 * breathe) + ")");
-  cg.addColorStop(1, "rgba(230,170,110,0)");
-  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 1.15, 0, 6.2831853); ctx.fill();
-  var sg = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.2);
-  sg.addColorStop(0, "rgba(220,235,255,0.95)"); sg.addColorStop(0.4, "rgba(150,190,240,0.35)"); sg.addColorStop(1, "rgba(150,190,240,0)");
-  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2.2, 0, 6.2831853); ctx.fill();
-  ctx.strokeStyle = hexA("#a8c8f0", 0.6); ctx.lineWidth = 1.4;
+  ctx.fillStyle = glowFill(ctx, g.x, g.y, g.r * 1.15, sky.goalGlow, 0.5, breathe); ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 1.15, 0, 6.2831853); ctx.fill();
+  ctx.fillStyle = glowFill(ctx, s.x, s.y, s.r * 2.2, sky.startGlow, 0.4, 1); ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2.2, 0, 6.2831853); ctx.fill();
+  ctx.strokeStyle = sky.startRing; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.6, 0, 6.2831853); ctx.stroke();
+  ctx.fillStyle = sky.startDot; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.25, 0, 6.2831853); ctx.fill();
 }
 
 export function drawEndpointLabels(a) {
   var s = S.startPt, g = S.goalPt; if (!s || !g || S.cam.s < 0.22 || a <= 0.002) return;
   var fs = clamp(12 * Math.pow(S.cam.s, 0.3), 9, 14);
   ctx.textAlign = "center"; ctx.font = "600 " + fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
-  ctx.shadowColor = "rgba(0,0,0," + (0.85 * a).toFixed(3) + ")"; ctx.shadowBlur = 4;
-  ctx.fillStyle = "rgba(168,200,240," + (0.9 * a).toFixed(3) + ")";
+  var sky = palette(S.light).sky;
+  ctx.fillStyle = hexA(sky.start, 0.9 * a);
   var st = startLabel(), sx = s.x * S.ec.s + S.ec.x, sy = (s.y + s.r * 1.6) * S.ec.s + S.ec.y + fs;
-  ctx.fillText(st.tag, sx, sy);
+  mapText(ctx, S.light, st.tag, sx, sy, a);
   ctx.font = (fs - 1).toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
-  if (S.cam.s >= TITLE_ZOOM) ctx.fillText(st.name.length > 32 ? st.name.slice(0, 31) + "…" : st.name, sx, sy + fs * 1.3);
+  if (S.cam.s >= TITLE_ZOOM) mapText(ctx, S.light, st.name.length > 32 ? st.name.slice(0, 31) + "…" : st.name, sx, sy + fs * 1.3, a);
   ctx.font = "600 " + fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
-  ctx.fillStyle = "rgba(255,214,150," + (0.9 * a).toFixed(3) + ")";
+  ctx.fillStyle = hexA(sky.goal, 0.9 * a);
   var t = "GOAL" + (S.graph && S.graph.name ? ": " + S.graph.name : ""); if (t.length > 40) t = t.slice(0, 39) + "…";
-  ctx.fillText(t, g.x * S.ec.s + S.ec.x, (g.y - g.r * 0.85) * S.ec.s + S.ec.y);
+  mapText(ctx, S.light, t, g.x * S.ec.s + S.ec.x, (g.y - g.r * 0.85) * S.ec.s + S.ec.y, a);
   ctx.shadowBlur = 0;
 }

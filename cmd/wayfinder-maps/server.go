@@ -62,24 +62,27 @@ func listenAndRecord(addr, dir string) (net.Listener, error) {
 	return ln, nil
 }
 
-// serveBootLook serves index.html marked with a flowchart's look, so a map opened
-// at start never paints the star map first. It reports whether it did.
+// serveBootLook serves index.html marked with a flowchart's or a light look, so a
+// map opened at start never paints another one first. It reports whether it did.
 func serveBootLook(w http.ResponseWriter) bool {
 	s := loadSettings()
-	if s.Style != "flowchart" {
+	attrs := ""
+	if s.Style == "flowchart" {
+		attrs = ` data-boot="flowchart"`
+	}
+	if s.Theme == "light" {
+		attrs += ` class="light"`
+	}
+	if attrs == "" {
 		return false
 	}
 	b, err := fs.ReadFile(webContent(), "index.html")
 	if err != nil {
 		return false
 	}
-	tag := `<html data-boot="flowchart">`
-	if s.Theme == "light" {
-		tag = `<html data-boot="flowchart" class="light">`
-	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write(bytes.Replace(b, []byte("<html>"), []byte(tag), 1))
+	_, _ = w.Write(bytes.Replace(b, []byte("<html>"), []byte("<html"+attrs+">"), 1))
 	return true
 }
 

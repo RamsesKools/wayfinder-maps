@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-/* The map screen's colours. :root.light is the light flowchart (see theme.js); splash and map list stay dark. */
+/* The map screen's colours. :root.light is the light map (see theme.js); splash and map list stay dark. */
 :root{color-scheme:dark;
   --c-bg:#05070d;
   --c-text:#e6e9ef;
@@ -430,7 +430,6 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 #stylebtn svg,#themebtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 #themebtn{left:98px}
 #themebtn svg{fill:currentColor;stroke:none}
-#themebtn[hidden]{display:none!important}
 #stylebtn .tostars,#stylebtn.flow .toflow,#themebtn .todark,#themebtn.light .tolight{display:none}
 #stylebtn.flow .tostars,#themebtn.light .todark{display:block}
 #projtag{font-size:12px;color:var(--c-muted);max-width:100%;
@@ -556,7 +555,7 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 /* Exported static site: no server, so nothing marked as needing one. !important beats the id and inline display rules. */
 body.static [data-server-only]{display:none!important}
 /* Loading skeleton (skeleton.js): the chrome without its data, until setScreen takes over. */
-body.loading #topbar,body.loading #hud,body.loading #stylebtn,body.loading.flowskel #themebtn{display:flex}
+body.loading #topbar,body.loading #hud,body.loading #stylebtn,body.loading #themebtn{display:flex}
 body.loading #compass{display:block}
 body.loading #topbar>*,body.loading #hud,body.loading #compass,body.loading #stylebtn,body.loading #themebtn{pointer-events:none}
 body.loading #hud{min-height:var(--skelh,62px)}

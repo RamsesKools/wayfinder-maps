@@ -15,7 +15,7 @@ The choice is saved as the `style` [setting](settings.md#style), and an exported
 
 ## Dark or light
 
-In flowchart mode, a sun or moon button next to the style button switches the theme.
+A sun or moon button next to the style button switches the theme.
 The sun switches to light, the moon back to dark, just like on this site.
 
 ![The same flowchart in the light theme](../images/flowchart-light.png)
@@ -23,7 +23,7 @@ The sun switches to light, the moon back to dark, just like on this site.
 ![A selected ticket in the light theme, its chain lit and the rest dimmed](../images/flowchart-light-select.png)
 
 The choice is saved as the `theme` [setting](settings.md#theme), and an exported site keeps it in the browser.
-The star map has no light theme yet, so it stays dark.
+The same button switches the [star map](settings.md#theme) too.
 
 ## What you see
 

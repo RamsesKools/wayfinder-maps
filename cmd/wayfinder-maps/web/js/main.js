@@ -94,7 +94,7 @@ function bootServer() {
   }).catch(showSplash);
 }
 
-// The page arrives marked when a flowchart opens first (see serveBootLook), so no star map is painted before the settings are in.
+// The page arrives marked with the look of the map opening first (see serveBootLook), so no other one is painted before the settings are in.
 if (document.documentElement.dataset.boot === "flowchart") {
   S.style = S.drawn = "flowchart"; S.light = document.documentElement.classList.contains("light");
 }
