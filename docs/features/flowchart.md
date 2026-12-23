@@ -13,8 +13,6 @@ Its icon shows the style you switch to.
 
 The choice is saved as the `style` [setting](settings.md#style), and an exported site keeps it in the browser.
 
-This site has the same switch [in its header](dark-mode.md#star-map-or-flowchart).
-
 ## Dark or light
 
 In flowchart mode, a sun or moon button next to the style button switches the theme.

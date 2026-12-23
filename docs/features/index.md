@@ -39,4 +39,4 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 - [Logo](logo.md): the little constellation.
 - [Compass logo](compass-logo.md): turn the logo from the docs header.
-- [Light and dark mode](dark-mode.md): a star chart by day, a star sky by night, or a flowchart backdrop at the flip of a header button.
+- [Light and dark mode](dark-mode.md): a star chart by day, a star sky by night.
