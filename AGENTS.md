@@ -35,6 +35,7 @@ To add a setting to the gear popover:
 
 ## Git and PRs
 
+- On a branch other than `main`, commit and push without asking, unless told otherwise.
 - Push to the fork (`origin`, RamsesKools) and open PRs there, not on `rengwu/wayfinder-maps`, until merging back upstream has been discussed.
 - Link upstream issues without closing keywords (`Refs rengwu/wayfinder-maps#N`) so merging in the fork does not close them.
 - Add visual proof to every PR that touches the viewer: screenshots of the change working, embedded in the PR body.
