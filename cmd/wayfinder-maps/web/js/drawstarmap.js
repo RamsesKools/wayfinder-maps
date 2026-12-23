@@ -4,7 +4,7 @@ import {S, ctx} from "./state.js";
 import {mod, clamp, hexA, pad2, mulberry32} from "./util.js";
 import {LABELCOL, STATION, AFKCOL, HITLCOL, GLYPH, col} from "./theme.js";
 import {drawFog, drawFogLabels} from "./fog.js";
-import {drawEndpoints, drawEndpointLabels} from "./endpoints.js";
+import {drawEndpoints, drawEndpointLabels, TITLE_ZOOM} from "./endpoints.js";
 import {w2s} from "./draw.js";
 
 // --- parallax starfield ----------------------------------------------------
@@ -158,7 +158,7 @@ function drawNode(n) {
 
 function drawLabels(a) {
   if (S.cam.s < 0.22 || a <= 0.002) return; // very far out: no text at all
-  var numOnly = S.cam.s < 0.42;             // far out: ticket number only
+  var numOnly = S.cam.s < TITLE_ZOOM;       // far out: ticket number only
   var fs = clamp(11 * Math.pow(S.cam.s, 0.3), 8, 13); // subtle shrink as you zoom out
   ctx.textAlign = "center"; ctx.font = fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
   ctx.shadowBlur = 4;

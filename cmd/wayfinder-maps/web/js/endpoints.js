@@ -15,6 +15,8 @@ export function setupEndpoints() {
   S.startPt = e.start; S.goalPt = e.goal;
 }
 
+export var TITLE_ZOOM = 0.42; // below this the star map drops titles
+
 // startLabel is what both styles write on the start: a GitHub map adds its issue number.
 export function startLabel() {
   var g = S.graph || {}, num = g.issue && /\/issues\/(\d+)$/.exec(g.issue.url);
@@ -63,7 +65,7 @@ export function drawEndpointLabels(a) {
   var st = startLabel(), sx = s.x * S.ec.s + S.ec.x, sy = (s.y + s.r * 1.6) * S.ec.s + S.ec.y + fs;
   ctx.fillText(st.tag, sx, sy);
   ctx.font = (fs - 1).toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
-  ctx.fillText(st.name.length > 32 ? st.name.slice(0, 31) + "…" : st.name, sx, sy + fs * 1.3);
+  if (S.cam.s >= TITLE_ZOOM) ctx.fillText(st.name.length > 32 ? st.name.slice(0, 31) + "…" : st.name, sx, sy + fs * 1.3);
   ctx.font = "600 " + fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
   ctx.fillStyle = "rgba(255,214,150," + (0.9 * a).toFixed(3) + ")";
   var t = "GOAL" + (S.graph && S.graph.name ? ": " + S.graph.name : ""); if (t.length > 40) t = t.slice(0, 39) + "…";

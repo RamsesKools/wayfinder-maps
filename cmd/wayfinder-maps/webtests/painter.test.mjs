@@ -141,3 +141,16 @@ test("flowchart: the start box is as large as a ticket", () => {
   const { w, h } = S.flow.start, b = S.flow.nodes[0];
   assert.deepEqual([w, h], [b.w, b.h]);
 });
+
+test("starmap: the start title drops out with the ticket titles", () => {
+  const p = load("starmap");
+  const n = S.nodes[0], title = n.title.slice(0, 10);
+  for (const [zoom, shown] of [[0.43, true], [0.41, false]]) {
+    S.cam.s = S.ec.s = zoom;
+    calls.length = 0;
+    p.labels(1);
+    assert.ok(texts().includes("START"), `START at ${zoom}`);
+    assert.equal(texts().includes(S.graph.name), shown, `start title at ${zoom}`);
+    assert.equal(texts().some((t) => t.includes(title)), shown, `ticket title at ${zoom}`);
+  }
+});
