@@ -10,7 +10,7 @@ const ctx = new Proxy(state, {
   get(t, k) {
     if (k in t) return t[k];
     if (k === "measureText") return (s) => ({ width: s.length * 6 });
-    if (k === "createRadialGradient") return () => ({ addColorStop() {} });
+    if (k === "createRadialGradient" || k === "createLinearGradient") return () => ({ addColorStop() {} });
     return (...args) => calls.push({ op: k, args, alpha: t.globalAlpha });
   },
 });
@@ -150,6 +150,20 @@ test("flowchart: the start box is as large as a ticket", () => {
   load("flowchart");
   const { w, h } = S.flow.start, b = S.flow.nodes[0];
   assert.deepEqual([w, h], [b.w, b.h]);
+});
+
+test("starmap: light draws a paper halo under its labels, dark a shadow", () => {
+  const p = load("starmap");
+  S.cam.s = S.ec.s = 1;
+  for (const light of [false, true]) {
+    S.light = light;
+    calls.length = 0;
+    p.backdrop(1000, 700);
+    p.world(1);
+    p.labels(1);
+    assert.equal(calls.some((c) => c.op === "strokeText"), light);
+  }
+  S.light = false;
 });
 
 test("starmap: the start title drops out with the ticket titles", () => {

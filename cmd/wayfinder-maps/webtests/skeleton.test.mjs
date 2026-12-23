@@ -62,9 +62,8 @@ test("the bar keeps its last height and fold", () => {
 test("it keeps the look the map last had", () => {
   const b = browser(map("/a"));
   const look = (v) => { b.local.setItem("wayfinder.look", v); const r = load(b); return [r.root, r.classes]; };
-  assert.deepEqual(look("light"), [["light"], ["flowskel", "loading"]]);
-  assert.deepEqual(look("flow"), [[], ["flowskel", "loading"]]);
-  assert.deepEqual(look("stars"), [[], ["loading"]]);
+  assert.deepEqual(look("light"), [["light"], ["loading"]]);
+  assert.deepEqual(look("dark"), [[], ["loading"]]);
 });
 
 test("blocked or garbled storage means no skeleton", () => {

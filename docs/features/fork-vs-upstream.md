@@ -15,15 +15,16 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Split `status`, lint, graph JSON](implement-tickets.md#status-lint-and-graph-json) | Decisions and implementation counted apart |
 | [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog, where an item [clicks through](start-and-goal.md#click-through-the-fog) to the ticket that clears it |
 | [Flowchart mode](flowchart.md) | A button by the compass switches the star map to a flowchart, in four directions, dark or light, with tickets without dependencies boxed together, that morphs on live updates, also in exports; Stable layout keeps tickets in place on an update |
+| [Light map](settings.md#theme) | A sun and moon button turns the star map or flowchart light, also in exports |
 | [Focus mode](focus-mode.md) | Click a ticket to light its dependency chain and dim the rest, with a setting for full chain, direct links, upstream or downstream |
 | [Focus on category](focus-on-category.md) | Click a status chip or legend item in the bottom bar to light its tickets and dim the rest |
 | [Focus on unresolved](focus-on-todo.md) | A bottom bar switch that dims resolved and out of scope tickets and the edges touching them |
-| [Compass](compass.md) | The map flows in any of 8 directions or radially |
+| [Compass](compass.md) | The map flows in any of 8 directions or radially, picked in the top right beside the style, theme, `?` help and settings buttons |
 | [Tickets placed by age](ticket-placement.md#age-nudges-it-forward) | Later tickets drift toward the goal without stretching the map |
 | [Narrower columns on deep maps](ticket-placement.md#columns-narrow-with-depth) | Column gaps shrink with depth, so long chains fit the screen at a larger zoom |
 | [Settings menu](settings.md) | A gear popover for viewer toggles with hover notes, saved across restarts; Freeze nodes stops the idle drift of the stars, Zoom with buttons swaps scroll-zoom for +/- buttons (handy in embeds), `?zoom=`, `?freeze=` and `?compass=` override the settings per embed, Update check turns the outdated notice on or off and has a Check now button, gh account sets the default account for pulls |
 | [`export` to a static site](export.md) | A map as a static, still interactive website to host, share, or embed in a page or presentation, no install needed to view it; the [demo](../demo.md) is one |
-| [Narrow-screen layout](narrow-screens.md) | Wrapping top bar and a status bar that collapses to a corner, its fold tab always beside the compass |
+| [Narrow-screen layout](narrow-screens.md) | Wrapping top bar and a status bar that collapses to a corner |
 | [Custom scrollbars](narrow-screens.md#scrollbars) | Slim scrollbars in the viewer's palette instead of the browser's default ones; long text in the ticket panel wraps |
 | [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/`, with account choice and progress. It uses GraphQL to [fetch 50 tickets per query](pull.md#fast-on-large-maps) where upstream's script goes one ticket at a time, which speeds up pulls a lot |
 | [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer, in the gear popover with auto-refresh on and in the top bar with it off |

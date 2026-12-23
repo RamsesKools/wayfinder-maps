@@ -1,8 +1,10 @@
-// The star map painter: glowing status-coloured stars and stations, curved
-// dependency edges and decluttered labels, drawn in the frame draw.js sets up.
+// The star map painter: status-coloured stars and stations, dependency edges and
+// decluttered labels, drawn in the frame draw.js sets up. Dark is a glowing night
+// sky, light a printed star chart (printchart.js).
 import {S, ctx} from "./state.js";
 import {mod, clamp, hexA, pad2, mulberry32} from "./util.js";
-import {LABELCOL, STATION, GLYPH, col, palette} from "./theme.js";
+import {STATION, GLYPH, col, palette, mapText} from "./theme.js";
+import {chartBackdrop, chartStar} from "./printchart.js";
 import {drawFog, drawFogLabels, fogAt} from "./fog.js";
 import {drawEndpoints, drawEndpointLabels, TITLE_ZOOM} from "./endpoints.js";
 import {w2s} from "./draw.js";
@@ -21,6 +23,7 @@ export function initStars() {
   });
 }
 function backdrop(W, H) {
+  if (S.light) return chartBackdrop(W, H, starLayers);
   ctx.fillStyle = "#05070d"; ctx.fillRect(0, 0, W, H);
   starLayers.forEach(function(L) {
     ctx.fillStyle = "rgba(255,255,255," + L.a + ")";
@@ -53,8 +56,13 @@ function drawStation(n, c, x, y, en) {
   g.addColorStop(0, hexA(c.core, 1)); g.addColorStop(0.65, hexA(c.core, 0.94)); g.addColorStop(1, hexA(c.glow, 0.95));
   hexPath(x, y, R); ctx.fillStyle = g; ctx.fill();
   hexPath(x, y, R * 0.5); ctx.strokeStyle = "rgba(5,7,13,0.35)"; ctx.lineWidth = 1; ctx.stroke();
+  stationRing(n, x, y, R + 4 * boost, en);
+}
+
+// The teal outer ring of a station, brighter while the ticket is live.
+function stationRing(n, x, y, R, en) {
   var live = n.status === "frontier" || n.status === "claimed";
-  hexPath(x, y, R + 4 * boost); ctx.strokeStyle = hexA(STATION, (live ? 0.7 : 0.4) * en); ctx.lineWidth = 1.2; ctx.stroke();
+  hexPath(x, y, R); ctx.strokeStyle = hexA(STATION, (live ? 0.7 : 0.4) * en); ctx.lineWidth = 1.2; ctx.stroke();
 }
 
 // drawWho badges a frontier ticket with who can take it.
@@ -76,9 +84,10 @@ function drawEdge(e) {
   var mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
   var nx = -dy / len, ny = dx / len, bow = Math.min(46, len * 0.13);
   var cx = mx + nx * bow, cy = my + ny * bow;
+  var sky = palette(S.light).sky;
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(cx, cy, bx, by);
-  if (e.satisfied) { ctx.strokeStyle = "rgba(160,192,166,0.62)"; ctx.lineWidth = 1.8; ctx.setLineDash([]); }
-  else { ctx.strokeStyle = "rgba(132,146,168,0.34)"; ctx.lineWidth = 1.3; ctx.setLineDash([4, 6]); }
+  if (e.satisfied) { ctx.strokeStyle = sky.done; ctx.lineWidth = sky.doneWidth; ctx.setLineDash([]); }
+  else { ctx.strokeStyle = sky.pending; ctx.lineWidth = sky.pendingWidth; ctx.setLineDash([4, 6]); }
   ctx.stroke(); ctx.setLineDash([]);
   // Flow particles: on a SATISFIED edge, motes drift blocker->dependent, reading
   // as energy having unlocked the next step. Staggered phases, dim at the ends.
@@ -87,7 +96,7 @@ function drawEdge(e) {
     for (var k = 0; k < nm; k++) {
       var u = mod(S.clock * 0.10 + k / nm + (e.from * 0.13 + e.to * 0.07), 1);
       var m = 1 - u, fx = m * m * ax + 2 * m * u * cx + u * u * bx, fy = m * m * ay + 2 * m * u * cy + u * u * by;
-      ctx.fillStyle = "rgba(190,225,200," + (0.16 + 0.44 * Math.sin(u * Math.PI)) + ")";
+      ctx.fillStyle = hexA(sky.mote, sky.moteAlpha + 0.44 * Math.sin(u * Math.PI));
       ctx.beginPath(); ctx.arc(fx, fy, 1.7, 0, 6.2831853); ctx.fill();
     }
   }
@@ -107,54 +116,79 @@ function drawEdge(e) {
   // Opaque fill: a translucent arrow over the translucent line (or over another
   // arrow near a hub) compounds alpha and reads as two stacked shapes. The
   // satisfied/unsatisfied distinction rides on hue, not transparency.
-  ctx.fillStyle = e.satisfied ? "#aecdb6" : "#6f7889";
+  ctx.fillStyle = e.satisfied ? sky.arrowDone : sky.arrow;
   ctx.fill();
 }
 
-function drawNode(n) {
-  var c = col(n), x = n._x, y = n._y;
-  var en = (n.enter != null) ? n.enter : 1; // 0..1 grow-in for a newly-added ticket
-  var fl = n.flare || 0;                    // 1..0 burst on a status change
-  // Frontier stars breathe: their glow pulses gently so the eye is drawn to what
-  // is takeable now. Claimed stars carry orbital rings instead — someone is
-  // already circling them.
+// A night body is a glow with a lit core.
+function darkBody(n, c, x, y, en, beat) {
+  var fl = n.flare || 0;
   var isF = n.status === "frontier";
-  var isC = n.status === "claimed";
-  var beat = 0.5 + 0.5 * Math.sin(S.clock * 2.8);
   var pulse = isF ? (0.8 + 0.2 * beat) : 1;
   var gr = (isF ? c.gr * (0.92 + 0.16 * beat) : c.gr) * (0.55 + 0.45 * en) * (1 + fl * 0.5);
   var g = ctx.createRadialGradient(x, y, 0, x, y, gr);
   g.addColorStop(0, hexA(c.glow, Math.min(1, (0.85 * pulse + fl * 0.5) * en))); g.addColorStop(0.4, hexA(c.glow, 0.22 * pulse * en)); g.addColorStop(1, hexA(c.glow, 0));
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, gr, 0, 6.2831853); ctx.fill();
-  if (n.kind === "implement") drawStation(n, c, x, y, en);
-  else {
-    // Core: solid to ~0.6 of its radius, then feathered to nothing over the outer
-    // 40%. A hard-edged disc reads as a flat sticker against the near-black sky;
-    // letting the rim fall off makes the star look lit from within.
-    var cr = c.r * (0.4 + 0.6 * en);
-    var cg = ctx.createRadialGradient(x, y, 0, x, y, cr * 1.35);
-    cg.addColorStop(0, hexA(c.core, 1)); cg.addColorStop(0.6, hexA(c.core, 0.92));
-    cg.addColorStop(0.82, hexA(c.core, 0.45)); cg.addColorStop(1, hexA(c.core, 0));
-    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, cr * 1.35, 0, 6.2831853); ctx.fill();
+  if (n.kind === "implement") return drawStation(n, c, x, y, en);
+  // Core: solid to ~0.6 of its radius, then feathered to nothing over the outer
+  // 40%. A hard-edged disc reads as a flat sticker against the near-black sky;
+  // letting the rim fall off makes the star look lit from within.
+  var cr = c.r * (0.4 + 0.6 * en);
+  var cg = ctx.createRadialGradient(x, y, 0, x, y, cr * 1.35);
+  cg.addColorStop(0, hexA(c.core, 1)); cg.addColorStop(0.6, hexA(c.core, 0.92));
+  cg.addColorStop(0.82, hexA(c.core, 0.45)); cg.addColorStop(1, hexA(c.core, 0));
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, cr * 1.35, 0, 6.2831853); ctx.fill();
+}
+
+function circlePath(x, y, R) { ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2831853); }
+
+// A day body is a chart symbol; only what is live glows, and the frontier pulses.
+function lightBody(n, c, x, y, en, beat) {
+  var station = n.kind === "implement", isF = n.status === "frontier";
+  var boost = Math.max(1, 0.5 / S.ec.s);
+  var R = c.r * (station ? 1.15 : 1) * boost * (0.4 + 0.6 * en);
+  if (isF || n.status === "claimed") {
+    var gr = c.gr * (isF ? 0.92 + 0.16 * beat : 1) * (0.55 + 0.45 * en), a = (isF ? 0.4 + 0.2 * beat : 0.4) * en;
+    var g = ctx.createRadialGradient(x, y, 0, x, y, gr);
+    g.addColorStop(0, hexA(c.glow, a)); g.addColorStop(0.45, hexA(c.glow, a * 0.4)); g.addColorStop(1, hexA(c.glow, 0));
+    ctx.fillStyle = g; circlePath(x, y, gr); ctx.fill();
   }
+  chartStar(n, c.core, x, y, R, station ? hexPath : circlePath);
+  if (station) stationRing(n, x, y, R + 7 * boost, en);
+}
+
+function drawNode(n) {
+  var P = palette(S.light), x = n._x, y = n._y;
+  var c = Object.assign({}, col(n), P.status[n.status] || P.status.blocked);
+  var out = S.light ? 1 : 0; // rings clear the chart symbol's outline
+  var en = (n.enter != null) ? n.enter : 1; // 0..1 grow-in for a newly-added ticket
+  var fl = n.flare || 0;                    // 1..0 burst on a status change
+  // Frontier stars breathe: their glow pulses gently so the eye is drawn to what
+  // is takeable now. Claimed stars carry orbital rings instead — someone
+  // is already circling them.
+  var isF = n.status === "frontier";
+  var isC = n.status === "claimed";
+  var beat = 0.5 + 0.5 * Math.sin(S.clock * 2.8);
+  if (S.light) lightBody(n, c, x, y, en, beat);
+  else darkBody(n, c, x, y, en, beat);
   // Flare: an expanding ring pulse marking a just-changed status.
   if (fl > 0) { ctx.strokeStyle = hexA(c.core, fl * 0.7); ctx.lineWidth = 1.5 + 2 * fl; ctx.beginPath(); ctx.arc(x, y, c.r + (1 - fl) * 40, 0, 6.2831853); ctx.stroke(); }
   if (isC) {
     ctx.strokeStyle = hexA(c.core, 0.45 + 0.25 * beat); ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(x, y, c.r + 5 + 1.2 * beat, 0, 6.2831853); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, c.r + out + 5 + 1.2 * beat, 0, 6.2831853); ctx.stroke();
     ctx.strokeStyle = hexA(c.core, 0.18 + 0.14 * beat); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(x, y, c.r + 11 + 1.8 * beat, 0, 6.2831853); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, c.r + out + 11 + 1.8 * beat, 0, 6.2831853); ctx.stroke();
   }
   // Undermined: a red cracked halo — an uneven dashed ring, its gaps travelling,
   // marking a decision resting on a premise a later ticket destroyed.
   if (n.undermined) {
-    ctx.strokeStyle = hexA("#e06c75", 0.55 + 0.2 * Math.sin(S.clock * 3.5 + n.num));
+    ctx.strokeStyle = hexA(P.undermined, 0.55 + 0.2 * Math.sin(S.clock * 3.5 + n.num));
     ctx.lineWidth = 1.6; ctx.setLineDash([5, 4, 2, 4]); ctx.lineDashOffset = -S.clock * 9;
     ctx.beginPath(); ctx.arc(x, y, c.r + 9, 0, 6.2831853); ctx.stroke();
     ctx.setLineDash([]); ctx.lineDashOffset = 0;
   }
-  if (isF && S.cam.s >= 0.25) drawWho(x + c.r + 9, y - c.r - 9, n.afk, en);
-  if (S.selected === n) { ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, c.r + 11, 0, 6.2831853); ctx.stroke(); }
+  if (isF && S.cam.s >= 0.25) drawWho(x + c.r + 9 + 2 * out, y - c.r - 9 - 2 * out, n.afk, en);
+  if (S.selected === n) { ctx.strokeStyle = P.selected; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, c.r + 11, 0, 6.2831853); ctx.stroke(); }
 }
 
 function drawLabels(a) {
@@ -162,7 +196,7 @@ function drawLabels(a) {
   var numOnly = S.cam.s < TITLE_ZOOM;       // far out: ticket number only
   var fs = clamp(11 * Math.pow(S.cam.s, 0.3), 8, 13); // subtle shrink as you zoom out
   ctx.textAlign = "center"; ctx.font = fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
-  ctx.shadowBlur = 4;
+  var P = palette(S.light);
   // Greedy declutter: each label prefers to sit just under its star, but if that
   // box would collide with one already placed it is nudged down (then up) until
   // it clears. Deterministic order (nodes are number-sorted) keeps it stable.
@@ -172,7 +206,7 @@ function drawLabels(a) {
     var s = w2s(n), c = col(n);
     var label = pad2(n.num);
     if (!numOnly) { var t = n.title.length > 30 ? n.title.slice(0, 29) + "…" : n.title; label += "  " + t; }
-    var w = ctx.measureText(label).width, cx = s.x, cy = s.y + c.r * S.cam.s + fs + 3, fy = cy;
+    var w = ctx.measureText(label).width, cx = s.x, cy = s.y + c.r * S.cam.s + fs + (S.light ? 7 : 3), fy = cy;
     for (var ti = 0; ti < tries.length; ti++) {
       var ty = cy + tries[ti], ok = true;
       for (var pi = 0; pi < placed.length; pi++) {
@@ -184,9 +218,8 @@ function drawLabels(a) {
     placed.push({x: cx, y: fy, w: w});
     var la = a * n.fa * n.ha;
     if (la <= 0.002) return;
-    ctx.shadowColor = "rgba(0,0,0," + (0.85 * la).toFixed(3) + ")";
-    ctx.fillStyle = hexA(LABELCOL[n.status] || "#c8ccd6", la);
-    ctx.fillText(label, cx, fy);
+    ctx.fillStyle = hexA(P.label[n.status] || P.text, la);
+    mapText(ctx, S.light, label, cx, fy, la);
   });
   ctx.shadowBlur = 0;
 }

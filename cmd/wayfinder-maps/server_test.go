@@ -457,7 +457,7 @@ func TestSettingsEndpoint(t *testing.T) {
 	}
 }
 
-// A map opened at start is served marked with the flowchart's look, so no star map flashes first.
+// A map opened at start is served marked with its look, so no other one flashes first.
 func TestBootLook(t *testing.T) {
 	cfg := t.TempDir()
 	t.Setenv("HOME", cfg)
@@ -471,7 +471,8 @@ func TestBootLook(t *testing.T) {
 	for _, c := range []struct {
 		style, theme, initial, want string
 	}{
-		{"starmap", "light", effort, "<html>"},
+		{"starmap", "dark", effort, "<html>"},
+		{"starmap", "light", effort, `<html class="light">`},
 		{"flowchart", "dark", effort, `<html data-boot="flowchart">`},
 		{"flowchart", "light", effort, `<html data-boot="flowchart" class="light">`},
 		{"flowchart", "light", "", "<html>"},

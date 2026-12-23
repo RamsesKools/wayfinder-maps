@@ -2,11 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isLight, palette } from "../web/js/theme.js";
 
-test("only the flowchart on the map screen goes light", () => {
-  assert.equal(isLight("light", "flowchart", "map"), true);
-  assert.equal(isLight("dark", "flowchart", "map"), false);
-  assert.equal(isLight("light", "starmap", "map"), false);
-  assert.equal(isLight("light", "flowchart", "splash"), false);
+test("only the map screen goes light", () => {
+  assert.equal(isLight("light", "map"), true);
+  assert.equal(isLight("dark", "map"), false);
+  assert.equal(isLight("light", "splash"), false);
 });
 
 test("both palettes define the same colours", () => {

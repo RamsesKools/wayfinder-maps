@@ -41,15 +41,25 @@ export const GLYPH = {
 
 export function col(n) { return (n.kind === "implement" ? COL_IMPL : COL)[n.status] || COL.blocked; }
 
-// The flowchart's colours. There is no light star map, so only the flowchart has two.
+// The canvas colours of both styles; sky is what only the star map uses.
 const DARK = {
   status: COL, label: LABELCOL, text: "#c8ccd6", afk: AFKCOL, hitl: HITLCOL, decision: DECISIONCOL,
-  dim: 0.15, bg: "#08090c", box: "#0b0e15", tint: 0.18, tintLit: 0.28, halo: 1, selected: "rgba(255,255,255,0.85)", undermined: "#e06c75",
+  dim: 0.15, bg: "#08090c", grid: "rgba(139,169,255,0.13)", box: "#0b0e15", tint: 0.18, tintLit: 0.28, halo: 1, selected: "rgba(255,255,255,0.85)", undermined: "#e06c75",
   route: "#6f7889", routeDone: "#8fb99a", end: "#3b4252", endDone: "#54705f",
   startFill: "#121a28", startLine: "#a8c8f0", startText: "#c4daf6",
   goalFill: "#11100f", goalLine: "rgba(255,214,150,0.6)", goalText: "#ffd696",
   fogHead: "#8b93a3", fogFill: "rgba(140,112,216,0.12)", fogLine: "rgba(150,132,205,0.55)", fogText: "#c4b4e8",
-  badge: "5,7,13"
+  badge: "5,7,13",
+  sky: {
+    done: "rgba(160,192,166,0.62)", pending: "rgba(132,146,168,0.34)", doneWidth: 1.8, pendingWidth: 1.3,
+    arrowDone: "#aecdb6", arrow: "#6f7889", end: "rgba(132,146,168,0.22)", halo: "0,0,0",
+    start: "#a8c8f0", goal: "#ffd696", fog: "#b8a8dc",
+    fogLine: "rgba(150,132,205,0.28)", fogDot: "rgba(196,180,232,0.62)", beacon: "#e6dcff", beaconRing: "rgba(214,198,255,0.9)",
+    fogGlow: [["140,112,216", 0.36], ["104,92,186", 0.16], ["92,82,170", 0]],
+    goalGlow: [["255,226,150", 0.2], ["230,170,110", 0.08], ["230,170,110", 0]],
+    mote: "#bee1c8", moteAlpha: 0.16, startRing: "rgba(168,200,240,0.6)",
+    startGlow: [["220,235,255", 0.95], ["150,190,240", 0.35], ["150,190,240", 0]]
+  }
 };
 const LIGHT = {
   status: {
@@ -61,15 +71,34 @@ const LIGHT = {
   },
   label: {resolved: "#2f5a44", frontier: "#0f4f86", claimed: "#6e4a00", blocked: "#6b4444", out_of_scope: "#6f6977"},
   text: "#1b2629", afk: "#146f5e", hitl: "#6e5a2c", decision: "#4a6391",
-  dim: 0.28, bg: "#f8f7f6", box: "#ffffff", tint: 0.12, tintLit: 0.2, halo: 1.5, selected: "rgba(27,38,41,0.85)", undermined: "#c8434f",
+  dim: 0.28, bg: "#f8f7f6", grid: "rgba(62,119,220,0.2)", box: "#ffffff", tint: 0.12, tintLit: 0.2, halo: 1.5, selected: "rgba(27,38,41,0.85)", undermined: "#c8434f",
   route: "#7a878e", routeDone: "#4f8a63", end: "#bcc4c8", endDone: "#9fc3a8",
   startFill: "#eaf1fd", startLine: "#3e77dc", startText: "#1e4a9c",
   goalFill: "#fff8ec", goalLine: "rgba(176,120,30,0.7)", goalText: "#805410",
   fogHead: "#5f757e", fogFill: "rgba(120,90,190,0.08)", fogLine: "rgba(120,90,190,0.5)", fogText: "#54408f",
-  badge: "255,255,255"
+  badge: "255,255,255",
+  sky: {
+    done: "#3f7a5c", pending: "#8a979d", doneWidth: 1.5, pendingWidth: 1.1,
+    arrowDone: "#3f7a5c", arrow: "#8a979d", end: "rgba(27,38,41,0.2)", halo: "248,247,246",
+    start: "#1e4a9c", goal: "#805410", fog: "#6a4fb0",
+    fogLine: "rgba(106,79,176,0.35)", fogDot: "#6a4fb0", beacon: "#6a4fb0", beaconRing: "rgba(106,79,176,0.9)",
+    fogGlow: [["140,112,216", 0.3], ["140,112,216", 0.13], ["140,112,216", 0]],
+    goalGlow: [["232,160,44", 0.24], ["232,160,44", 0.11], ["232,160,44", 0]],
+    mote: "#3f7a5c", moteAlpha: 0.3, startRing: "rgba(62,119,220,0.8)",
+    startGlow: [["62,119,220", 0.95], ["62,119,220", 0.3], ["62,119,220", 0]]
+  }
 };
 
-// A star map has no light look, and neither do the splash and the map list.
-export function isLight(theme, drawn, screen) { return theme === "light" && drawn === "flowchart" && screen === "map"; }
+// The splash and the map list have no light look.
+export function isLight(theme, screen) { return theme === "light" && screen === "map"; }
 
 export function palette(light) { return light ? LIGHT : DARK; }
+
+
+// mapText writes a star map label over a halo: a dark shadow, or a paper outline on the light chart.
+export function mapText(ctx, light, text, x, y, a) {
+  var halo = "rgba(" + palette(light).sky.halo + "," + (0.85 * a).toFixed(3) + ")";
+  if (light) { ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = halo; ctx.strokeText(text, x, y); }
+  else { ctx.shadowColor = halo; ctx.shadowBlur = 4; }
+  ctx.fillText(text, x, y);
+}

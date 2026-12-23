@@ -1,6 +1,6 @@
 // The flowchart painter: boxes and orthogonal routes from flowlayout.js, drawn in the frame draw.js sets up.
 import {S, ctx} from "./state.js";
-import {clamp, hexA, pad2} from "./util.js";
+import {clamp, hexA, mod, pad2} from "./util.js";
 import {palette} from "./theme.js";
 import {flowLayout} from "./flowlayout.js";
 import {tween} from "./flowtween.js";
@@ -262,8 +262,16 @@ function drawGroup() {
 }
 
 // --- painter ----------------------------------------------------------------
+// The docs site's flowchart dot grid (docs/assets/flowfield.js), drifting with a pan.
+var CELL = 28, DRIFT = 0.12;
+
 function backdrop(W, H) {
-  ctx.fillStyle = palette(S.light).bg; ctx.fillRect(0, 0, W, H);
+  var P = palette(S.light);
+  ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = P.grid;
+  for (var y = mod(S.cam.y * DRIFT, CELL); y < H; y += CELL) {
+    for (var x = mod(CELL / 2 + S.cam.x * DRIFT, CELL); x < W; x += CELL) ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+  }
 }
 
 function world(fogDim) {

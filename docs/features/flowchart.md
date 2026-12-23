@@ -9,21 +9,23 @@ The same map as a flowchart, in four directions, dark or light, for when you wan
 The round button next to the [compass](compass.md) flips between the star map and the flowchart.
 Its icon shows the style you switch to.
 
-![The style button next to the compass](../images/flowchart-toggle.png)
+![The map controls in the top right, the style button next to the compass](../images/flowchart-toggle.png)
 
 The choice is saved as the `style` [setting](settings.md#style), and an exported site keeps it in the browser.
 
 ## Dark or light
 
-In flowchart mode, a sun or moon button next to the style button switches the theme.
+A sun or moon button next to the style button switches the theme.
 The sun switches to light, the moon back to dark, just like on this site.
+
+Behind the boxes sits the same faint dot grid as the docs site, in dark and light, drifting slightly as you pan.
 
 ![The same flowchart in the light theme](../images/flowchart-light.png)
 
 ![A selected ticket in the light theme, its chain lit and the rest dimmed](../images/flowchart-light-select.png)
 
 The choice is saved as the `theme` [setting](settings.md#theme), and an exported site keeps it in the browser.
-The star map has no light theme yet, so it stays dark.
+The same button switches the [star map](settings.md#theme) too.
 
 ## What you see
 

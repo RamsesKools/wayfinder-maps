@@ -20,7 +20,7 @@ test("the screens and overlays are siblings of the top bar, not inside it", () =
     if (depth === 0) { end = top + m.index + m[0].length; break; }
   }
   assert.notEqual(end, -1, "#topbar never closes");
-  for (const id of ["compass", "hud", "panel", "splash", "maplist"]) {
+  for (const id of ["hud", "panel", "splash", "maplist"]) {
     assert.ok(html.indexOf(`id="${id}"`) > end, `#${id} sits inside #topbar`);
   }
 });

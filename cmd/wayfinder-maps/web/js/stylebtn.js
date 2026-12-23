@@ -12,7 +12,7 @@ export function mountStyle(btn, onPick) {
   };
 }
 
-// mountTheme wires the button and returns sync(), which follows S.theme and hides it for the star map.
+// mountTheme wires the button and returns sync(), which follows S.theme.
 export function mountTheme(btn, onPick) {
   btn.onclick = function() { onPick(S.theme === "light" ? "dark" : "light"); };
   return function sync() {
@@ -20,6 +20,5 @@ export function mountTheme(btn, onPick) {
     btn.title = light ? "Switch to dark" : "Switch to light";
     btn.setAttribute("aria-label", btn.title);
     btn.classList.toggle("light", light);
-    btn.hidden = S.style !== "flowchart";
   };
 }

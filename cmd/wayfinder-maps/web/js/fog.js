@@ -6,7 +6,8 @@
 // one spread by the golden angle. A patch with a ticket carries a ringed beacon and its number,
 // and is clickable.
 import {S, ctx} from "./state.js";
-import {clamp, mulberry32, pad2} from "./util.js";
+import {clamp, hexA, mulberry32, pad2} from "./util.js";
+import {palette, mapText} from "./theme.js";
 
 export function setupFog() {
   S.fogPts = [];
@@ -34,21 +35,20 @@ function setupRimFog() {
 }
 
 export function drawFog() {
+  var sky = palette(S.light).sky;
   for (var i = 0; i < S.fogPts.length; i++) {
     var f = S.fogPts[i];
     if (f.anchor) {
-      ctx.strokeStyle = "rgba(150,132,205,0.28)"; ctx.lineWidth = 1; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -S.clock * 4;
+      ctx.strokeStyle = sky.fogLine; ctx.lineWidth = 1; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -S.clock * 4;
       ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.anchor._x, f.anchor._y); ctx.stroke();
       ctx.setLineDash([]); ctx.lineDashOffset = 0;
     }
     var breathe = 0.85 + 0.18 * Math.sin(S.clock * 0.8 + f.x * 0.01), R = 92;
     var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R);
-    g.addColorStop(0, "rgba(140,112,216," + (0.36 * breathe) + ")");
-    g.addColorStop(0.45, "rgba(104,92,186," + (0.16 * breathe) + ")");
-    g.addColorStop(1, "rgba(92,82,170,0)");
+    [0, 0.45, 1].forEach(function(at, i) { g.addColorStop(at, "rgba(" + sky.fogGlow[i][0] + "," + sky.fogGlow[i][1] * breathe + ")"); });
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 6.2831853); ctx.fill();
     if (f.anchor) drawBeacon(f);
-    else { ctx.fillStyle = "rgba(196,180,232,0.62)"; ctx.beginPath(); ctx.arc(f.x, f.y, 2.4, 0, 6.2831853); ctx.fill(); }
+    else { ctx.fillStyle = sky.fogDot; ctx.beginPath(); ctx.arc(f.x, f.y, 2.4, 0, 6.2831853); ctx.fill(); }
   }
 }
 
@@ -58,9 +58,9 @@ function ringPx() { return RING * boost() * S.ec.s; }
 function boost() { return Math.max(1, 0.5 / S.ec.s); }
 
 function drawBeacon(f) {
-  var k = boost();
-  ctx.fillStyle = "#e6dcff"; ctx.beginPath(); ctx.arc(f.x, f.y, 4 * k, 0, 6.2831853); ctx.fill();
-  ctx.strokeStyle = "rgba(214,198,255,0.9)"; ctx.lineWidth = k;
+  var k = boost(), sky = palette(S.light).sky;
+  ctx.fillStyle = sky.beacon; ctx.beginPath(); ctx.arc(f.x, f.y, 4 * k, 0, 6.2831853); ctx.fill();
+  ctx.strokeStyle = sky.beaconRing; ctx.lineWidth = k;
   ctx.beginPath(); ctx.arc(f.x, f.y, RING * k, 0, 6.2831853); ctx.stroke();
 }
 
@@ -99,11 +99,10 @@ export function fogAt(mx, my, pad) {
 export function drawFogLabels(a) {
   if (S.cam.s < LABEL_ZOOM || !S.fogPts.length || a <= 0.002) return;
   ctx.textAlign = "center"; ctx.font = labelFont();
-  ctx.shadowColor = "rgba(0,0,0," + (0.8 * a).toFixed(3) + ")"; ctx.shadowBlur = 4;
-  ctx.fillStyle = "rgba(184,168,220," + (0.8 * a).toFixed(3) + ")";
+  ctx.fillStyle = hexA(palette(S.light).sky.fog, 0.8 * a);
   for (var i = 0; i < S.fogPts.length; i++) {
     var at = labelAt(S.fogPts[i]);
-    ctx.fillText(labelText(S.fogPts[i]), at.x, at.y);
+    mapText(ctx, S.light, labelText(S.fogPts[i]), at.x, at.y, a);
   }
   ctx.shadowBlur = 0;
 }

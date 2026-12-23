@@ -19,7 +19,7 @@ const exportUsage = "usage: wayfinder-maps export [--no-comments] <map-dir> <out
 const staticFlag = `<meta name="wayfinder-static" content="1">`
 
 // staticBoot is serveBootLook for an export, whose settings are in the browser.
-const staticBoot = `<script>try{if(localStorage.getItem("wayfinder.style")==="flowchart"){var h=document.documentElement;h.dataset.boot="flowchart";if(localStorage.getItem("wayfinder.theme")==="light")h.className="light"}}catch(e){}</script>`
+const staticBoot = `<script>try{var h=document.documentElement;if(localStorage.getItem("wayfinder.style")==="flowchart")h.dataset.boot="flowchart";if(localStorage.getItem("wayfinder.theme")==="light")h.className="light"}catch(e){}</script>`
 
 // exportCmd writes a map as a self-contained static site: the viewer assets plus
 // a graph.json snapshot, servable by any plain file server.

@@ -83,14 +83,14 @@ export function setStyle(style) {
 }
 
 function applyTheme() {
-  S.light = isLight(S.theme, S.drawn, S.screen);
+  S.light = isLight(S.theme, S.screen);
   document.documentElement.classList.toggle("light", S.light);
   if (S.screen === "map") keepLook();
 }
 
 // The loading skeleton draws the next load in this look.
 function keepLook() {
-  try { localStorage.setItem("wayfinder.look", S.light ? "light" : S.drawn === "flowchart" ? "flow" : "stars"); } catch (e) {}
+  try { localStorage.setItem("wayfinder.look", S.light ? "light" : "dark"); } catch (e) {}
 }
 
 export function setTheme(theme) {
@@ -251,9 +251,6 @@ export function leaveMap(next) {
   S.currentEffort = null; // stop the poller applying mid-dissolve
   document.getElementById("hud").style.display = "none";
   document.getElementById("topbar").style.display = "none";
-  document.getElementById("compass").style.display = "none";
-  document.getElementById("stylebtn").style.display = "none";
-  document.getElementById("themebtn").style.display = "none";
   closePanel();
   if (S.screen !== "map" || !S.nodes.length) { unmountMap(); next(); return; }
   next();                                  // destination appears at once
@@ -268,9 +265,6 @@ function setScreen(s) {
   document.getElementById("maplist").style.display = s === "maplist" ? "flex" : "none";
   document.getElementById("hud").style.display = s === "map" ? "flex" : "none";
   document.getElementById("topbar").style.display = s === "map" ? "flex" : "none";
-  document.getElementById("compass").style.display = s === "map" ? "grid" : "none";
-  document.getElementById("stylebtn").style.display = s === "map" ? "flex" : "none";
-  document.getElementById("themebtn").style.display = s === "map" ? "flex" : "none";
   if (s !== "map") closePanel();
 }
 
