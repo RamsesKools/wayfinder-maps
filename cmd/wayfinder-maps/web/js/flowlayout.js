@@ -1,0 +1,271 @@
+// Layered flowchart layout. No DOM, no state.
+// Everything is computed in a local frame (x = rank along the flow, y = across)
+// and rotated to the flow direction at the end.
+import {columns} from "./columns.js";
+import {toWorld} from "./direction.js";
+import {clamp} from "./util.js";
+
+var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6;
+
+// flowLayout(graph, {dir, sizes, prev}) places graph.nodes ({num, blockers, status}).
+//   dir    "E", "S" or "N"
+//   sizes  {ticket, start, goal}, each {w, h} on screen
+//   prev   an earlier result, to keep tickets in their order
+// Returns {nodes: [{num,x,y,w,h}], start, goal, loose: [num], routes: [{from,to,satisfied,pts}],
+// bbox: {x,y,w,h}, seed}. x,y are box centres; from/to are ticket numbers, "start" or "goal".
+export function flowLayout(graph, opts) {
+  var dir = opts.dir, sizes = opts.sizes, vertical = dir === "S" || dir === "N";
+  function local(s) { return vertical ? {a: s.h, b: s.w} : {a: s.w, b: s.h}; }
+  var ticket = local(sizes.ticket);
+  var pitch = ticket.a + (vertical ? 56 : 84), slot = ticket.b + (vertical ? 26 : 24);
+
+  var nodes = graph.nodes || []; // Go sends null for an empty list
+  var rank = columns(nodes, {});
+  var edges = blockerEdges(nodes, rank);
+  var linked = {}, blocked = {}, blocking = {};
+  edges.forEach(function(e) { linked[e.from] = linked[e.to] = blocked[e.to] = blocking[e.from] = true; });
+
+  var items = new Map(), maxRank = 0;
+  nodes.forEach(function(n) {
+    if (!linked[n.num]) return;
+    maxRank = Math.max(maxRank, rank[n.num]);
+    items.set(n.num, {id: n.num, l: rank[n.num], up: [], down: []});
+  });
+  var start = {id: "start", l: -1}, goal = {id: "goal", l: maxRank + 1};
+
+  // A chain has one item per rank it spans, so long edges get their own slot.
+  var chains = [];
+  function chain(from, to, satisfied) {
+    var pts = [from];
+    for (var l = from.l + 1; l < to.l; l++) {
+      var id = from.id + ">" + to.id + ":" + l;
+      items.set(id, {id: id, l: l, up: [], down: []});
+      pts.push(items.get(id));
+    }
+    pts.push(to);
+    for (var i = 0; i + 1 < pts.length; i++) {
+      var a = pts[i], b = pts[i + 1];
+      if (a !== start && b !== goal) { a.down.push(b); b.up.push(a); }
+    }
+    chains.push({from: from.id, to: to.id, satisfied: satisfied, items: pts});
+  }
+  edges.forEach(function(e) { chain(items.get(e.from), items.get(e.to), e.satisfied); });
+  nodes.forEach(function(n) {
+    if (!linked[n.num]) return;
+    if (!blocked[n.num]) chain(start, items.get(n.num), true);
+    if (!blocking[n.num]) chain(items.get(n.num), goal, n.status === "resolved");
+  });
+
+  var hint = (opts.prev && opts.prev.seed) || {};
+  var top = 0;
+  components(items, chains).forEach(function(comp) {
+    var rows = order(comp, maxRank, hint);
+    top = place(rows, slot, top) + slot;
+  });
+  var span = Math.max(top - slot, 0), mid = Math.round(span / 2);
+
+  var pill = local(sizes.start), box = local(sizes.goal);
+  items.forEach(function(it) { it.x = it.l * pitch; it.a = ticket.a; });
+  Object.assign(start, {x: -pitch, y: mid, a: pill.a});
+  Object.assign(goal, {x: goal.l * pitch + (box.a - ticket.a) / 2, y: mid, a: box.a});
+
+  var routes = route(chains, goal, Math.max(box.b / 2 - GOAL_INSET, 0));
+
+  // Unconnected tickets get a row of their own past everything else.
+  var looseY = Math.max(span, mid + box.b / 2) + slot * 1.1;
+  var loose = nodes.filter(function(n) { return !linked[n.num]; }).map(function(n) { return n.num; });
+  loose.forEach(function(num, i) { items.set(num, {x: i * pitch, y: looseY}); });
+
+  function screen(it, size) {
+    var p = toWorld(dir, it.x, it.y);
+    return {x: p.x, y: p.y, w: size.w, h: size.h};
+  }
+  var out = {
+    nodes: nodes.map(function(n) { return Object.assign({num: n.num}, screen(items.get(n.num), sizes.ticket)); }),
+    start: screen(start, sizes.start),
+    goal: screen(goal, sizes.goal),
+    loose: loose,
+    routes: routes.map(function(r) {
+      return {from: r.from, to: r.to, satisfied: r.satisfied, pts: r.pts.map(function(p) { return toWorld(dir, p.x, p.y); })};
+    }),
+    seed: {}
+  };
+  out.bbox = bounds(out);
+  items.forEach(function(it, id) { out.seed[id] = it.y; });
+  return out;
+}
+
+function blockerEdges(nodes, rank) {
+  var by = {}, edges = [];
+  nodes.forEach(function(n) { by[n.num] = n; });
+  nodes.forEach(function(n) {
+    new Set(n.blockers || []).forEach(function(b) {
+      // An edge that does not advance a rank closes a cycle on disk; it is not drawn.
+      if (by[b] && rank[b] < rank[n.num]) edges.push({from: b, to: n.num, satisfied: by[b].status === "resolved"});
+    });
+  });
+  return edges;
+}
+
+// Connected groups of items, in order of their lowest ticket number.
+function components(items, chains) {
+  var parent = new Map();
+  items.forEach(function(it) { parent.set(it, it); });
+  function find(x) {
+    while (parent.get(x) !== x) x = parent.get(x);
+    return x;
+  }
+  chains.forEach(function(c) {
+    var own = c.items.filter(function(it) { return parent.has(it); });
+    own.forEach(function(it) { parent.set(find(it), find(own[0])); });
+  });
+  var groups = new Map();
+  items.forEach(function(it) {
+    var root = find(it);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(it);
+  });
+  function lowest(g) { return Math.min.apply(null, g.map(function(it) { return typeof it.id === "number" ? it.id : Infinity; })); }
+  return Array.from(groups.values()).sort(function(a, b) { return lowest(a) - lowest(b); });
+}
+
+// Rows of one component, one per rank, ordered to cross as little as possible.
+function order(comp, maxRank, hint) {
+  function seed(it) {
+    if (hint[it.id] != null) return hint[it.id];
+    var known = it.up.concat(it.down).filter(function(m) { return hint[m.id] != null; });
+    return known.length ? mean(known.map(function(m) { return hint[m.id]; })) : Number.MAX_VALUE;
+  }
+  var best = [];
+  for (var l = 0; l <= maxRank; l++) best.push([]);
+  comp.forEach(function(it) { best[it.l].push(it); });
+  best.forEach(function(row) {
+    row.sort(function(a, b) { return seed(a) - seed(b) || String(a.id).localeCompare(String(b.id), "en", {numeric: true}); });
+  });
+
+  // Restart from the best order until nothing improves, so feeding a result back changes nothing.
+  var count = crossings(best), before;
+  do {
+    before = count;
+    var rows = copy(best);
+    for (var i = 0; i < SWEEPS && count > 0; i++) {
+      sweep(rows, i % 2 === 0);
+      var c = crossings(rows);
+      if (c < count) { count = c; best = copy(rows); }
+    }
+  } while (count < before);
+  return best;
+}
+
+// Sort each row by the mean position of its neighbours in the row before it.
+function sweep(rows, down) {
+  for (var i = 1; i < rows.length; i++) {
+    var k = down ? i : rows.length - 1 - i;
+    var ref = rows[down ? k - 1 : k + 1], key = new Map();
+    rows[k].forEach(function(it, j) {
+      var nb = down ? it.up : it.down;
+      key.set(it, nb.length ? mean(nb.map(function(m) { return ref.indexOf(m); })) : j);
+    });
+    rows[k].sort(function(a, b) { return key.get(a) - key.get(b); });
+  }
+}
+
+function crossings(rows) {
+  var n = 0;
+  for (var l = 0; l + 1 < rows.length; l++) {
+    var links = [];
+    rows[l].forEach(function(a, i) { a.down.forEach(function(b) { links.push([i, rows[l + 1].indexOf(b)]); }); });
+    for (var i = 0; i < links.length; i++)
+      for (var j = i + 1; j < links.length; j++)
+        if ((links[i][0] - links[j][0]) * (links[i][1] - links[j][1]) < 0) n++;
+  }
+  return n;
+}
+
+// Sets y by averaging towards neighbours with at least a slot between them,
+// starting at top. Returns the lowest y used.
+function place(rows, slot, top) {
+  rows.forEach(function(row) { row.forEach(function(it, i) { it.y = i * slot; }); });
+  function pull(row, side) {
+    var want = row.map(function(it) { return it[side].length ? mean(it[side].map(function(m) { return m.y; })) : it.y; });
+    var fwd = [], back = [], i;
+    for (i = 0; i < row.length; i++) fwd[i] = Math.max(want[i], i ? fwd[i - 1] + slot : -Infinity);
+    for (i = row.length - 1; i >= 0; i--) back[i] = Math.min(want[i], i < row.length - 1 ? back[i + 1] - slot : Infinity);
+    row.forEach(function(it, i) { it.y = (fwd[i] + back[i]) / 2; });
+  }
+  for (var r = 0; r < PLACE_ROUNDS; r++) {
+    for (var k = 1; k < rows.length; k++) pull(rows[k], "up");
+    for (k = rows.length - 2; k >= 0; k--) pull(rows[k], "down");
+  }
+  var all = rows.flat(), lo = Math.min.apply(null, all.map(function(it) { return it.y; })), hi = top;
+  all.forEach(function(it) { it.y = Math.round(it.y - lo) + top; hi = Math.max(hi, it.y); });
+  return hi;
+}
+
+// Orthogonal routes: every bend sits in the gap after a rank, on its own track.
+function route(chains, goal, goalReach) {
+  var gaps = new Map();
+  var routed = chains.map(function(c) {
+    var segs = c.items.slice(1).map(function(b, i) {
+      var a = c.items[i];
+      var s = {a: a, b: b, ay: a.y, by: b === goal ? clamp(a.y, goal.y - goalReach, goal.y + goalReach) : b.y, at: 0.5};
+      if (!gaps.has(a.l)) gaps.set(a.l, []);
+      gaps.get(a.l).push(s);
+      return s;
+    });
+    return {chain: c, segs: segs};
+  });
+  gaps.forEach(assignTracks);
+  return routed.map(function(r) {
+    var pts = [];
+    r.segs.forEach(function(s) {
+      var x0 = s.a.x + s.a.a / 2, x1 = s.b.x - s.b.a / 2;
+      pts.push({x: x0, y: s.ay});
+      if (s.ay !== s.by) {
+        var x = x0 + TRACK_INSET + (x1 - x0 - 2 * TRACK_INSET) * s.at;
+        pts.push({x: x, y: s.ay}, {x: x, y: s.by});
+      }
+      pts.push({x: x1, y: s.by});
+    });
+    return {from: r.chain.from, to: r.chain.to, satisfied: r.chain.satisfied, pts: straighten(pts)};
+  });
+}
+
+// Spreads the cross runs of one gap so overlapping ones do not share a line.
+function assignTracks(segs) {
+  var bent = segs.filter(function(s) { return s.ay !== s.by; }), ends = [];
+  bent.sort(function(p, q) { return Math.min(p.ay, p.by) - Math.min(q.ay, q.by); });
+  bent.forEach(function(s) {
+    var lo = Math.min(s.ay, s.by) - 4, t = 0;
+    while (ends[t] > lo) t++;
+    ends[t] = Math.max(s.ay, s.by) + 4;
+    s.track = t;
+  });
+  bent.forEach(function(s) { s.at = (s.track + 1) / (ends.length + 1); });
+}
+
+// Drops repeated points and points in the middle of a straight run.
+function straighten(pts) {
+  var out = [];
+  pts.forEach(function(p) {
+    var a = out[out.length - 2], b = out[out.length - 1];
+    if (b && b.x === p.x && b.y === p.y) return;
+    if (a && ((a.x === b.x && b.x === p.x) || (a.y === b.y && b.y === p.y))) out.pop();
+    out.push(p);
+  });
+  return out;
+}
+
+function bounds(out) {
+  var xs = [], ys = [];
+  out.nodes.concat(out.start, out.goal).forEach(function(b) {
+    xs.push(b.x - b.w / 2, b.x + b.w / 2);
+    ys.push(b.y - b.h / 2, b.y + b.h / 2);
+  });
+  out.routes.forEach(function(r) { r.pts.forEach(function(p) { xs.push(p.x); ys.push(p.y); }); });
+  var x = Math.min.apply(null, xs), y = Math.min.apply(null, ys);
+  return {x: x, y: y, w: Math.max.apply(null, xs) - x, h: Math.max.apply(null, ys) - y};
+}
+
+function mean(list) { return list.reduce(function(s, v) { return s + v; }, 0) / list.length; }
+function copy(rows) { return rows.map(function(row) { return row.slice(); }); }
