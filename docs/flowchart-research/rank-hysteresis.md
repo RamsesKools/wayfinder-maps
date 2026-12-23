@@ -51,4 +51,8 @@ Keeping them across reloads would need extra storage, and the drift would then o
 
 ## Decision
 
-Pending.
+Adopt behind a setting, with a reset:
+
+- A "Sticky columns" switch in the gear popover, off by default.
+- A "Reset layout" button under it, which morphs the map to its fresh layout.
+- Columns are only kept while the map is open, nothing is saved.
