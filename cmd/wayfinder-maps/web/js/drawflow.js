@@ -200,7 +200,10 @@ function drawGoal(fogDim) {
   var P = palette(S.light), g = S.shown.goal, left = g.x - g.w / 2, top = g.y - g.h / 2;
   roundRect(g.x, g.y, g.w, g.h, 14);
   ctx.fillStyle = P.goalFill; ctx.fill(); ctx.strokeStyle = P.goalLine; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = P.goalText;
+  if (S.cam.s < 0.2) return;
+  ctx.textAlign = "center"; ctx.fillStyle = P.goalText;
+  if (S.cam.s < NUM_ONLY) { ctx.font = "600 24px " + SANS; ctx.fillText("GOAL", g.x, g.y + 8); return; }
+  ctx.font = "600 13px " + SANS;
   ctx.fillText(fit("GOAL" + (S.graph.name ? ": " + S.graph.name : ""), g.w - 24), g.x, top + 28);
   if (!g.rows.length) return;
   ctx.save(); roundRect(g.x, g.y, g.w, g.h, 14); ctx.clip(); // the box may still be growing

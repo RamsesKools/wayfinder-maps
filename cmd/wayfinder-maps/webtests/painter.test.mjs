@@ -106,6 +106,14 @@ test("flowchart: the world names every ticket and puts every undecided item in t
   assert.ok(all.includes("START") && all.includes("GOAL"));
 });
 
+test("flowchart: far out the goal is only its name", () => {
+  const p = load("flowchart");
+  S.cam.s = S.ec.s = 0.5;
+  p.world(1);
+  assert.ok(texts().includes("GOAL"));
+  S.graph.fog.forEach((f) => assert.ok(!texts().some((t) => t.includes(f.title.slice(0, 12))), f.title));
+});
+
 test("flowchart: a dimmed ticket is drawn faint", () => {
   const p = load("flowchart");
   S.cam.s = S.ec.s = 1;

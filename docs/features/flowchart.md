@@ -33,7 +33,7 @@ The star map has no light theme yet, so it stays dark.
 - The goal is one box listing everything not yet specified, with the ticket that will clear each item.
 - Tickets without any blocking link sit in a row of their own at the bottom.
 
-Below 75% zoom, boxes show only their ticket number.
+Below 75% zoom, boxes show only their ticket number, and the start and goal boxes just say START and GOAL.
 
 ## Live updates
 
