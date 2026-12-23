@@ -1,5 +1,5 @@
-// Star sky (dark) and printed star chart (light): parallax layers that twinkle and drift very slightly.
-// Colors, alphas and mark shapes come from the --sf-* tokens in custom.css.
+// The page backdrop: star sky (dark) or printed star chart (light), and flowfield.js in flowchart style.
+// Colors, alphas and mark shapes come from the --sf-* and --ff-* tokens in custom.css.
 (() => {
   const LAYERS = [[0.15, 220, 0.7], [0.30, 120, 1.1], [0.50, 50, 1.8]];
   const CONSTELLATIONS = 6, DOT = 2.4;
@@ -8,8 +8,7 @@
   const nextGap = () => 10000 + -Math.log(1 - Math.random()) * 50000;
   const TRAIL = 110, CORNER = 44, TRIPLE_MS = 900;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-
-
+  const flowchart = () => document.documentElement.dataset.wfStyle === "flowchart";
   const canvas = document.createElement("canvas");
   canvas.className = "starfield";
   canvas.setAttribute("aria-hidden", "true");
@@ -71,6 +70,7 @@
     pal.trail = parse(get("--sf-trail"));
     pal.head = get("--sf-head");
     pal.halo = parse(get("--sf-halo"));
+    for (const k of ["grid", "line", "box", "open", "done", "claim"]) pal[k] = get("--ff-" + k);
   }
 
   let W = 0, H = 0, raf = 0, shot = null, nextShot = 0;
@@ -98,6 +98,7 @@
   }
 
   function drawShot(now) {
+    if (flowchart()) { shot = null; return; }
     if (!shot) {
       if (nextShot === 0) nextShot = now + nextGap();
       // Overdue by more than a few seconds means the tab was hidden: reschedule instead of firing on return.
@@ -138,7 +139,7 @@
   const bare = (el) => el instanceof Element && !el.closest(INTERACTIVE) &&
     ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   const armed = (e) => e.clientX >= innerWidth - CORNER && e.clientY >= innerHeight - CORNER &&
-    bare(e.target) && !still.matches && canvas.style.display !== "none";
+    bare(e.target) && !still.matches && !flowchart() && canvas.style.display !== "none";
   // A repeat click selects the nearest text, even from blank space.
   document.addEventListener("mousedown", (e) => { if (e.detail > 1 && armed(e)) e.preventDefault(); });
   let clicks = [];
@@ -170,6 +171,7 @@
     ctx.clearRect(0, 0, W, H);
     const t = still.matches ? 0 : now / 1000;
     const sy = still.matches ? 0 : scrollY;
+    if (flowchart()) { window.flowfield.draw(ctx, W, H, t, sy, pal); return; }
     const twinkle = (s, f) => still.matches ? 1 : 0.65 + 0.35 * Math.sin(s.t * 6.2832 + t * 0.9 * TWINKLE * (0.5 + f));
     layers.forEach((L, i) => {
       const front = i === layers.length - 1;
@@ -224,5 +226,6 @@
     resize();
     sync();
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-wf-style"] });
   });
 })();
