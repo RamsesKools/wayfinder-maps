@@ -52,17 +52,19 @@ export function drawFog() {
   }
 }
 
+function ringPx() { return RING * boost() * S.ec.s; }
+
 // boost keeps the beacon visible when zoomed far out.
 function boost() { return Math.max(1, 0.5 / S.ec.s); }
 
 function drawBeacon(f) {
   var k = boost();
-  ctx.fillStyle = "#e6dcff"; ctx.beginPath(); ctx.arc(f.x, f.y, 4.5 * k, 0, 6.2831853); ctx.fill();
-  ctx.strokeStyle = "rgba(214,198,255,0.9)"; ctx.lineWidth = 1.6 * k;
-  ctx.beginPath(); ctx.arc(f.x, f.y, 11 * k, 0, 6.2831853); ctx.stroke();
+  ctx.fillStyle = "#e6dcff"; ctx.beginPath(); ctx.arc(f.x, f.y, 4 * k, 0, 6.2831853); ctx.fill();
+  ctx.strokeStyle = "rgba(214,198,255,0.9)"; ctx.lineWidth = k;
+  ctx.beginPath(); ctx.arc(f.x, f.y, RING * k, 0, 6.2831853); ctx.stroke();
 }
 
-var LABEL_ZOOM = 0.42, LABEL_DROP = 18, BEACON_DROP = 26;
+var LABEL_ZOOM = 0.42, LABEL_DROP = 18, RING = 7.5;
 
 function labelFont() {
   return "italic " + clamp(10 * Math.pow(S.cam.s, 0.3), 7.5, 11.5).toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
@@ -75,7 +77,7 @@ function labelText(f) {
 
 // labelAt places a patch's label in screen space, below its dot or beacon.
 function labelAt(f) {
-  return {x: f.x * S.ec.s + S.ec.x, y: f.y * S.ec.s + S.ec.y + (f.anchor ? BEACON_DROP : LABEL_DROP)};
+  return {x: f.x * S.ec.s + S.ec.x, y: f.y * S.ec.s + S.ec.y + (f.anchor ? Math.max(LABEL_DROP, ringPx() + 13) : LABEL_DROP)};
 }
 
 // fogAt returns the ticket that clears the patch at a screen point, or null.
@@ -88,7 +90,7 @@ export function fogAt(mx, my, pad) {
     var d = Math.hypot(f.x * S.ec.s + S.ec.x - mx, f.y * S.ec.s + S.ec.y - my);
     var onLabel = labelled && Math.abs(mx - at.x) <= ctx.measureText(labelText(f)).width / 2 && Math.abs(my - at.y + 4) <= 9;
     if (onLabel) d = 0;
-    else if (d > Math.max(pad || 15, 11 * boost() * S.ec.s + 6)) return;
+    else if (d > Math.max(pad || 15, ringPx() + 6)) return;
     if (d < bd) { bd = d; best = f; }
   });
   return best ? best.anchor : null;

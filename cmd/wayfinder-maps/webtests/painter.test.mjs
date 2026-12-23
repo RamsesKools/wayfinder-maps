@@ -335,3 +335,17 @@ test("flowchart: a fog item is clicked where the morph has it", () => {
   assert.notDeepEqual(mid, before);
   assert.equal(p.fogAt(mid.x, mid.y), S.byNum[18]);
 });
+
+test("starmap: a linked patch's label stays clear of its ring at any zoom", () => {
+  const p = load("starmap", FOG);
+  for (const zoom of [0.5, 1, 4]) {
+    S.cam.s = S.ec.s = zoom;
+    calls.length = 0;
+    p.world(1);
+    p.labels(1);
+    const f = S.fogPts[0];
+    const ring = Math.max(...calls.filter((c) => c.op === "arc" && c.args[0] === f.x && c.args[1] === f.y && c.args[2] < 40).map((c) => c.args[2]));
+    const baseline = calls.find((c) => c.op === "fillText" && c.args[0] === "Alpha #18").args[2];
+    assert.ok(baseline - 10 > w2s({ x: f.x, y: f.y }).y + ring * zoom, `zoom ${zoom}`);
+  }
+});
