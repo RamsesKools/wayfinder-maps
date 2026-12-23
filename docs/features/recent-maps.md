@@ -21,6 +21,10 @@ The viewer remembers the open map in your browser, so a reload never drops you o
 
 `app` picks a new port on each launch, so nothing carries over between launches.
 
+While a map is loading, the page shows the empty top and bottom bars, and the map then fades in.
+
+![The loading skeleton: top bar, compass and a status bar with placeholder blocks](../images/loading-skeleton.png){ width="720" }
+
 ## On the home screen
 
 On a wide window (at least 900px wide, and no taller than it is wide), Recent gets its own column to the right of `Open Folder` and [Open from GitHub](open-from-github.md), with room for more entries.

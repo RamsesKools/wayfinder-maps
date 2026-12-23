@@ -555,3 +555,16 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 
 /* Exported static site: no server, so nothing marked as needing one. !important beats the id and inline display rules. */
 body.static [data-server-only]{display:none!important}
+/* Loading skeleton (skeleton.js): the chrome without its data, until setScreen takes over. */
+body.loading #topbar,body.loading #hud,body.loading #stylebtn,body.loading.flowskel #themebtn{display:flex}
+body.loading #compass{display:block}
+body.loading #topbar>*,body.loading #hud,body.loading #compass,body.loading #stylebtn,body.loading #themebtn{pointer-events:none}
+body.loading #hud{min-height:var(--skelh,62px)}
+body.loading #hud::before,body.loading #hud::after{content:"";height:32px;border-radius:6px;animation:skel 1.2s ease-in-out infinite alternate}
+body.loading #hud::before{flex:1 1 180px;max-width:320px;
+  background:linear-gradient(var(--c-track),var(--c-track)) 0 3px/60% 12px no-repeat,linear-gradient(var(--c-wash-3),var(--c-wash-3)) 0 21px/100% 9px no-repeat}
+body.loading #hud::after{flex:0 1 420px;margin-left:auto;background:var(--c-wash-2)}
+body.loading.hudfolded #hud::before{flex:0 0 160px}
+body.loading.hudfolded #hud::after{display:none}
+@keyframes skel{to{opacity:.55}}
+@media (prefers-reduced-motion:reduce){body.loading #hud::before,body.loading #hud::after{animation:none}}

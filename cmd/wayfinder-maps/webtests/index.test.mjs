@@ -71,3 +71,8 @@ test("the style toggle works without a server", () => {
 test("the theme button works without a server", () => {
   assert.match(html, /<button id="themebtn" type="button">/);
 });
+
+// A classic script at the top of the body runs before the first paint; the module script does not.
+test("the skeleton script runs first", () => {
+  assert.match(html, /<body>\s*<script src="js\/skeleton\.js"><\/script>/);
+});

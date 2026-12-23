@@ -42,9 +42,15 @@ function syncPanelBottom() {
   var h = hudEl.getBoundingClientRect(), under = h.height > 0 && h.right > innerWidth - panelEl.offsetWidth;
   document.documentElement.style.setProperty("--panelbottom", (under ? innerHeight - h.top : 0) + "px");
 }
-new ResizeObserver(function() { document.documentElement.style.setProperty("--hudh", hudEl.offsetHeight + "px"); syncPanelBottom(); }).observe(hudEl);
+new ResizeObserver(function() { document.documentElement.style.setProperty("--hudh", hudEl.offsetHeight + "px"); syncPanelBottom(); keepHudHeight(); }).observe(hudEl);
 addEventListener("resize", syncPanelBottom);
 syncPanelBottom();
+
+// The loading skeleton draws the open bar at this height.
+function keepHudHeight() {
+  if (S.screen !== "map" || !hudEl.offsetHeight || hudEl.classList.contains("folded")) return;
+  try { sessionStorage.setItem("wayfinder.hudh", hudEl.offsetHeight); } catch (e) {}
+}
 
 // The detail panel starts under the top bar, whose height changes as it wraps.
 var topbarEl = document.getElementById("topbar");
@@ -92,5 +98,6 @@ function bootServer() {
 if (document.documentElement.dataset.boot === "flowchart") {
   S.style = S.drawn = "flowchart"; S.light = document.documentElement.classList.contains("light");
 }
+S.light = document.documentElement.classList.contains("light"); // the skeleton's look, until a screen is set
 resize(); initStars(); render();
 if (S.static) bootStatic(); else bootServer();

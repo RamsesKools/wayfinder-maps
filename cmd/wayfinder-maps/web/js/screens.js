@@ -65,6 +65,12 @@ export function setStyle(style) {
 function applyTheme() {
   S.light = isLight(S.theme, S.drawn, S.screen);
   document.documentElement.classList.toggle("light", S.light);
+  if (S.screen === "map") keepLook();
+}
+
+// The loading skeleton draws the next load in this look.
+function keepLook() {
+  try { localStorage.setItem("wayfinder.look", S.light ? "light" : S.drawn === "flowchart" ? "flow" : "stars"); } catch (e) {}
 }
 
 export function setTheme(theme) {
@@ -237,6 +243,7 @@ export function leaveMap(next) {
 function setScreen(s) {
   S.screen = s;
   applyTheme();
+  document.body.classList.remove("loading");
   document.getElementById("splash").style.display = s === "splash" ? "flex" : "none";
   document.getElementById("maplist").style.display = s === "maplist" ? "flex" : "none";
   document.getElementById("hud").style.display = s === "map" ? "flex" : "none";
