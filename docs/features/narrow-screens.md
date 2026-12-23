@@ -41,6 +41,6 @@ A horizontal bar appears only for content that is still wider than the panel, su
 
 ## Scrollbars
 
-Scrollbars across the viewer are slim and dark, matching the palette, instead of the browser's white ones.
+Scrollbars across the viewer are slim, matching the palette, instead of the browser's default ones.
 
 ![A ticket panel with a thin dark scrollbar on the right and a code block with its own bar at the bottom](../images/custom-scrollbars-live.png)

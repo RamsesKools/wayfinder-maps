@@ -11,6 +11,7 @@ import {startFade} from "./draw.js";
 import {createPulls, schedule} from "./pulls.js";
 import {refreshGithub} from "./ghpicker.js";
 import {savePrefs, localStore} from "./static.js";
+import {isLight} from "./theme.js";
 import {arrangeFlow} from "./drawflow.js";
 
 function sortNodes(g) { return (g.nodes || []).slice().sort(function(a, b) { return a.num - b.num; }); }
@@ -58,9 +59,8 @@ export function setStyle(style) {
   redraw();
 }
 
-// applyTheme lights the map screen; a star map has no light look and stays dark.
 function applyTheme() {
-  S.light = S.theme === "light" && S.drawn === "flowchart" && S.screen === "map";
+  S.light = isLight(S.theme, S.drawn, S.screen);
   document.documentElement.classList.toggle("light", S.light);
 }
 
@@ -69,9 +69,7 @@ export function setTheme(theme) {
   S.theme = theme;
   save({theme: theme});
   applyTheme();
-  if (!S.graph) return;
-  buildHud();
-  if (S.selected) fillPanel(S.selected);
+  if (S.graph) buildHud();
 }
 
 function save(patch) {
@@ -81,7 +79,7 @@ function save(patch) {
 
 // redraw dissolves the open map, lays it out again and fades it back in.
 function redraw() {
-  if (!S.currentEffort || !S.nodes.length) return;
+  if (!S.currentEffort || !S.graph) return;
   startFade(S.mapAlpha, 0, 0.25, function() {
     layoutFresh(); buildHud();
     startFade(0, 1, 0.45);

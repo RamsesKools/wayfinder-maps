@@ -40,6 +40,8 @@
   --c-st-blocked-line:#6e5252;
   --c-st-oos:#8a8496;
   --c-st-oos-line:#4a4550;
+  --c-afk:#8fe0cf;
+  --c-hitl:#e6dcc8;
   --c-st-under:#e06c75;
   --c-st-under-line:#6a3b3b;
   --c-impl:#86f5d2;
@@ -103,6 +105,8 @@
   --c-st-blocked-line:#cfaaaa;
   --c-st-oos:#6f6977;
   --c-st-oos-line:#c4c0ca;
+  --c-afk:#146f5e;
+  --c-hitl:#6e5a2c;
   --c-st-under:#b8323e;
   --c-st-under-line:#e0a3a8;
   --c-impl:#146f5e;
@@ -192,6 +196,8 @@ body.hudfolded #stylebtn,body.hudfolded #themebtn{bottom:calc(var(--hudh,80px) +
 .c.undermined{color:var(--c-st-under);border-color:var(--c-st-under-line)}
 .c.type.impl{color:var(--c-impl);border-color:var(--c-impl-line)}
 .c.who{color:var(--c-text-body);border-color:var(--c-line-strong)}
+.c.who svg{color:var(--c-hitl)}
+.c.who.afk svg{color:var(--c-afk)}
 a.c.pr{color:var(--c-impl);border-color:var(--c-impl-line);text-decoration:none;cursor:pointer}
 a.c.pr:hover{background:var(--c-impl-wash);border-color:var(--c-impl-accent)}
 .glyph{width:10px;height:10px;margin-right:5px;vertical-align:-1px}

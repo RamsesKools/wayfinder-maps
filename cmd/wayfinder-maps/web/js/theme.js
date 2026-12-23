@@ -69,4 +69,7 @@ const LIGHT = {
   badge: "255,255,255"
 };
 
+// A star map has no light look, and neither do the splash and the map list.
+export function isLight(theme, drawn, screen) { return theme === "light" && drawn === "flowchart" && screen === "map"; }
+
 export function palette(light) { return light ? LIGHT : DARK; }
