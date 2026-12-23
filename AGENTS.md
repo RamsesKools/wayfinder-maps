@@ -3,7 +3,7 @@
 ## Checks
 
 - `go build ./... && go vet ./... && go test ./...`
-- `node --test cmd/wayfinder-maps/webtests/*.test.mjs` for the viewer.
+- `node --test cmd/wayfinder-maps/webtests/*.test.mjs` for the viewer; read [its README](cmd/wayfinder-maps/webtests/README.md) before adding tests or test data.
 - `uv run mkdocs build --strict` for the docs site.
 - Verify viewer changes in a headless browser (see the `verify` skill).
 
