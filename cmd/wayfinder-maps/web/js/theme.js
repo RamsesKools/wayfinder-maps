@@ -41,7 +41,7 @@ export const GLYPH = {
 
 export function col(n) { return (n.kind === "implement" ? COL_IMPL : COL)[n.status] || COL.blocked; }
 
-// The canvas colours of both styles; sky is what only the star map draws.
+// The canvas colours of both styles; sky is what only the star map uses.
 const DARK = {
   status: COL, label: LABELCOL, text: "#c8ccd6", afk: AFKCOL, hitl: HITLCOL, decision: DECISIONCOL,
   dim: 0.15, bg: "#08090c", box: "#0b0e15", tint: 0.18, tintLit: 0.28, halo: 1, selected: "rgba(255,255,255,0.85)", undermined: "#e06c75",
@@ -51,14 +51,9 @@ const DARK = {
   fogHead: "#8b93a3", fogFill: "rgba(140,112,216,0.12)", fogLine: "rgba(150,132,205,0.55)", fogText: "#c4b4e8",
   badge: "5,7,13",
   sky: {
-    bg: ["#05070d", "#05070d", "#05070d"], specks: ["#ffffff", "#ffffff", "#ffffff"], speckAlpha: [0.45, 0.65, 0.9], halo: "0,0,0",
     done: "rgba(160,192,166,0.62)", pending: "rgba(132,146,168,0.34)", doneWidth: 1.8, pendingWidth: 1.3,
-    arrowDone: "#aecdb6", arrow: "#6f7889", mote: "#bee1c8", moteAlpha: 0.16, rim: "#ffffff",
-    end: "rgba(132,146,168,0.22)", startRing: "rgba(168,200,240,0.6)", startDot: "rgba(0,0,0,0)",
+    arrowDone: "#aecdb6", arrow: "#6f7889", end: "rgba(132,146,168,0.22)", halo: "0,0,0",
     start: "#a8c8f0", goal: "#ffd696", fog: "#b8a8dc",
-    startGlow: [["220,235,255", 0.95], ["150,190,240", 0.35], ["150,190,240", 0]],
-    goalGlow: [["255,226,150", 0.2], ["230,170,110", 0.08], ["230,170,110", 0]],
-    fogGlow: [["140,112,216", 0.36], ["104,92,186", 0.16], ["92,82,170", 0]],
     fogLine: "rgba(150,132,205,0.28)", fogDot: "rgba(196,180,232,0.62)", beacon: "#e6dcff", beaconRing: "rgba(214,198,255,0.9)"
   }
 };
@@ -79,14 +74,9 @@ const LIGHT = {
   fogHead: "#5f757e", fogFill: "rgba(120,90,190,0.08)", fogLine: "rgba(120,90,190,0.5)", fogText: "#54408f",
   badge: "255,255,255",
   sky: {
-    bg: ["#dbe7fb", "#eef3fb", "#fbf6ee"], specks: ["#ffffff", "#5b86d6", "#d99a2b"], speckAlpha: [0.18, 0.3, 0.42], halo: "238,243,251",
-    done: "#4f8a63", pending: "#9aa6b8", doneWidth: 1.5, pendingWidth: 1.1,
-    arrowDone: "#4f8a63", arrow: "#9aa6b8", mote: "#3f7a5c", moteAlpha: 0.2, rim: "#ffffff",
-    end: "rgba(27,38,41,0.2)", startRing: "#3e77dc", startDot: "#3e77dc",
+    done: "#3f7a5c", pending: "#8a979d", doneWidth: 1.5, pendingWidth: 1.1,
+    arrowDone: "#3f7a5c", arrow: "#8a979d", end: "rgba(27,38,41,0.2)", halo: "248,247,246",
     start: "#1e4a9c", goal: "#805410", fog: "#6a4fb0",
-    startGlow: [["62,119,220", 0.4], ["62,119,220", 0.16], ["62,119,220", 0]],
-    goalGlow: [["232,160,44", 0.22], ["232,160,44", 0.09], ["232,160,44", 0]],
-    fogGlow: [["140,106,216", 0.28], ["140,106,216", 0.11], ["140,106,216", 0]],
     fogLine: "rgba(106,79,176,0.35)", fogDot: "#6a4fb0", beacon: "#6a4fb0", beaconRing: "rgba(106,79,176,0.9)"
   }
 };
@@ -96,14 +86,8 @@ export function isLight(theme, screen) { return theme === "light" && screen === 
 
 export function palette(light) { return light ? LIGHT : DARK; }
 
-// glowFill is a round gradient fading through three [rgb, alpha] stops, scaled by k.
-export function glowFill(ctx, x, y, r, stops, mid, k) {
-  var g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  [0, mid, 1].forEach(function(at, i) { g.addColorStop(at, "rgba(" + stops[i][0] + "," + stops[i][1] * k + ")"); });
-  return g;
-}
 
-// mapText writes a star map label over a halo: a dark shadow, or a pale outline on the light sky.
+// mapText writes a star map label over a halo: a dark shadow, or a paper outline on the light chart.
 export function mapText(ctx, light, text, x, y, a) {
   var halo = "rgba(" + palette(light).sky.halo + "," + (0.85 * a).toFixed(3) + ")";
   if (light) { ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = halo; ctx.strokeText(text, x, y); }

@@ -86,9 +86,9 @@ The default is the star map.
 
 Dark or light map, for both the star map and the [flowchart](flowchart.md#dark-or-light), picked with the sun and moon button on the map instead of from this menu.
 The default is dark.
-Light turns the night sky into a daylight sky, with the same stars, glows and fog.
+Light turns the night sky into a printed star chart, on the same stone-white as the light flowchart and this site.
 
-![The star map in the light theme: a pale blue daylight sky with glowing status-coloured stars](../images/starmap-light.png)
+![The star map in the light theme: a printed star chart with status-coloured symbols on a stone-white page](../images/starmap-light.png)
 
 ## gh account
 

@@ -4,7 +4,8 @@
 // so neither is selectable. The radial layout has neither.
 import {S, ctx} from "./state.js";
 import {clamp, hexA} from "./util.js";
-import {palette, glowFill, mapText} from "./theme.js";
+import {palette, mapText} from "./theme.js";
+import {chartEndpoints} from "./printchart.js";
 import {NONE, placeEndpoints} from "./direction.js";
 
 export function setupEndpoints() {
@@ -34,8 +35,7 @@ export function drawEndpoints() {
   var s = S.startPt, g = S.goalPt; if (!s || !g) return;
   var hasDep = {};
   S.edges.forEach(function(e) { hasDep[e.from] = true; });
-  var sky = palette(S.light).sky;
-  ctx.strokeStyle = sky.end; ctx.lineWidth = 1.1; ctx.setLineDash([2, 8]);
+  ctx.strokeStyle = palette(S.light).sky.end; ctx.lineWidth = 1.1; ctx.setLineDash([2, 8]);
   var base = ctx.globalAlpha;
   S.nodes.forEach(function(n) {
     if (n.ha < 0.002) return;
@@ -45,12 +45,18 @@ export function drawEndpoints() {
   });
   ctx.globalAlpha = base;
   ctx.setLineDash([]);
+  if (S.light) return chartEndpoints(s, g);
   var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6);
-  ctx.fillStyle = glowFill(ctx, g.x, g.y, g.r * 1.15, sky.goalGlow, 0.5, breathe); ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 1.15, 0, 6.2831853); ctx.fill();
-  ctx.fillStyle = glowFill(ctx, s.x, s.y, s.r * 2.2, sky.startGlow, 0.4, 1); ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2.2, 0, 6.2831853); ctx.fill();
-  ctx.strokeStyle = sky.startRing; ctx.lineWidth = 1.4;
+  var cg = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 1.15);
+  cg.addColorStop(0, "rgba(255,226,150," + (0.2 * breathe) + ")");
+  cg.addColorStop(0.5, "rgba(230,170,110," + (0.08 * breathe) + ")");
+  cg.addColorStop(1, "rgba(230,170,110,0)");
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 1.15, 0, 6.2831853); ctx.fill();
+  var sg = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.2);
+  sg.addColorStop(0, "rgba(220,235,255,0.95)"); sg.addColorStop(0.4, "rgba(150,190,240,0.35)"); sg.addColorStop(1, "rgba(150,190,240,0)");
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2.2, 0, 6.2831853); ctx.fill();
+  ctx.strokeStyle = hexA("#a8c8f0", 0.6); ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.6, 0, 6.2831853); ctx.stroke();
-  ctx.fillStyle = sky.startDot; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.25, 0, 6.2831853); ctx.fill();
 }
 
 export function drawEndpointLabels(a) {
