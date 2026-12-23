@@ -48,6 +48,18 @@ Edit the map on disk or on GitHub and the flowchart morphs to its new layout ove
 - Your pan and zoom stay put.
 - Switching to the star map and back lays the flowchart out afresh, handy after many edits.
 
+## Stable layout
+
+Removing a ticket or a dependency pulls everything behind it back towards the start.
+Turn on Stable layout in the [settings menu](settings.md#stable-layout) and a live update keeps tickets in their column, unless a blocker pushes them further.
+It is off by default.
+
+![After four edits: on the left the stable layout holds the tickets in place, on the right the same map after Reset layout](../images/stable-reset.png)
+
+The price is that a ticket can end up further along than its dependencies ask for.
+Reset layout, next to the switch, morphs the map back to its true depth.
+Nothing is saved: reopening the map or switching styles resets it too.
+
 ## Same controls
 
 Click a box to open its ticket, as you would a star.
