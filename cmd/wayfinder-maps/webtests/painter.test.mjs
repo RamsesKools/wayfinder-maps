@@ -38,7 +38,7 @@ const fixture = JSON.parse(readFileSync(new URL("./testdata/implement-demo.json"
 
 function load(style) {
   const nodes = structuredClone(fixture.nodes).sort((a, b) => a.num - b.num);
-  Object.assign(S, { drawn: style, dir: "E", graph: { name: fixture.name, fog: fixture.fog }, nodes, flow: null, selected: null, mapAlpha: 1, clock: 0 });
+  Object.assign(S, { drawn: style, dir: "E", graph: { name: fixture.name, fog: fixture.fog }, nodes, flow: null, shown: null, morph: null, selected: null, mapAlpha: 1, clock: 0 });
   S.byNum = Object.fromEntries(nodes.map((n) => [n.num, n]));
   S.edges = nodes.flatMap((n) => n.blockers.map((b) => ({ from: b, to: n.num, satisfied: S.byNum[b].status === "resolved" })));
   S.startPt = S.goalPt = null;
@@ -56,7 +56,7 @@ const texts = () => calls.filter((c) => c.op === "fillText").map((c) => c.args[0
 
 for (const style of ["starmap", "flowchart"]) {
   test(`${style}: a painter has every part of the contract`, () => {
-    for (const k of ["backdrop", "place", "world", "labels", "hit"]) assert.equal(typeof painters[style]?.[k], "function", k);
+    for (const k of ["begin", "backdrop", "place", "world", "labels", "hit"]) assert.equal(typeof painters[style]?.[k], "function", k);
   });
 
   test(`${style}: hit finds each ticket where it is drawn, and nothing off the map`, () => {
@@ -153,4 +153,57 @@ test("starmap: the start title drops out with the ticket titles", () => {
     assert.equal(texts().includes(S.graph.name), shown, `start title at ${zoom}`);
     assert.equal(texts().some((t) => t.includes(title)), shown, `ticket title at ${zoom}`);
   }
+});
+
+// A second ticket waiting on #01 arrives while the map is open.
+function update(p) {
+  const nn = { ...structuredClone(S.nodes[0]), num: 90, title: "Late arrival", blockers: [1], enter: 1 };
+  S.nodes.push(nn);
+  S.byNum[90] = nn;
+  S.edges.push({ from: 1, to: 90, satisfied: false, fa: 1 });
+  arrangeFlow(true);
+  nn.fa = nn.ha = 1;
+  return (clock) => { S.clock = clock; p.begin(); calls.length = 0; p.world(1); };
+}
+
+test("flowchart: a live update morphs there over 600 ms, then rests", () => {
+  const p = load("flowchart");
+  S.cam.s = S.ec.s = 1;
+  const at = () => S.nodes.map((n) => [n._x, n._y]).slice(0, -1);
+  const before = S.nodes.map((n) => [n._x, n._y]);
+  const frame = update(p);
+  assert.deepEqual(at(), before, "nothing moves until a frame is drawn");
+  frame(10);
+  assert.deepEqual(at(), before);
+  frame(10.3);
+  const mid = at();
+  assert.notDeepEqual(mid, before);
+  frame(10.61);
+  assert.notDeepEqual(at(), mid);
+  S.flow.nodes.forEach((b) => assert.deepEqual([S.byNum[b.num]._x, S.byNum[b.num]._y], [b.x, b.y]));
+  assert.equal(S.morph, null);
+});
+
+test("flowchart: a removed ticket fades out, a new one fades in", () => {
+  const p = load("flowchart");
+  S.cam.s = S.ec.s = 1;
+  let frame = update(p);
+  frame(1); frame(1.6);
+  S.nodes.pop(); delete S.byNum[90]; S.edges.pop();
+  arrangeFlow(true);
+  const alpha = () => calls.find((c) => c.op === "fillText" && c.args[0].startsWith("#90"))?.alpha;
+  frame = (clock) => { S.clock = clock; p.begin(); calls.length = 0; p.world(1); };
+  frame(2);
+  assert.equal(alpha(), 1);
+  frame(2.15);
+  assert.ok(alpha() > 0 && alpha() < 1, `${alpha()}`);
+  frame(2.6);
+  assert.equal(alpha(), undefined);
+});
+
+test("flowchart: a layout that is not a live update is there at once", () => {
+  load("flowchart");
+  arrangeFlow();
+  assert.equal(S.morph, null);
+  S.flow.nodes.forEach((b) => assert.deepEqual([S.byNum[b.num]._x, S.byNum[b.num]._y], [b.x, b.y]));
 });

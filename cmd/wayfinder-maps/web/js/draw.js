@@ -1,8 +1,8 @@
 // The frame: the render loop, camera easing, focus dimming and the map
 // fade-in/out transition. The painter of the style on screen draws inside it.
 //
-// A painter is {backdrop(W,H), place(n), world(fogDim), labels(fogDim), hit(mx,my,pad)}:
-// backdrop fills the screen, place sets a node's display position _x/_y from its
+// A painter is {begin(), backdrop(W,H), place(n), world(fogDim), labels(fogDim), hit(mx,my,pad)}:
+// begin runs first in a frame, backdrop fills the screen, place sets a node's display position _x/_y from its
 // eased px/py, world draws under the camera transform, labels draws in screen
 // space, and hit returns the ticket at a screen point, "start" or null. Both draws
 // apply S.mapAlpha and each node's and edge's focus alpha (fa, ha) themselves.
@@ -80,6 +80,7 @@ export function render() {
   // structural update tweens rather than jumps; let the painter place it; decay the
   // status-change flare and ramp a new node's grow-in. Edges/labels/hit-testing
   // all read _x/_y, so nothing detaches.
+  paint.begin();
   for (var i = 0; i < S.nodes.length; i++) {
     var n = S.nodes[i];
     if (n.px == null) { n.px = n.x; n.py = n.y; }

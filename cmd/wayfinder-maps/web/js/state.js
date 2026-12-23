@@ -57,8 +57,11 @@ export const S = {
   // Map style: the chosen setting, and the style the open map is currently drawn in.
   style: "starmap",
   drawn: "starmap",
-  // The last flowchart layout (see flowlayout.js), which also keeps tickets in order.
+  // The last flowchart layout (see flowlayout.js), which also keeps tickets in order,
+  // the frame on screen (see flowtween.js), and the morph running towards the layout.
   flow: null,
+  shown: null,
+  morph: null,
 
   clock: 0,
   lastClock: 0,

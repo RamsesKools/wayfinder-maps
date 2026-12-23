@@ -28,7 +28,7 @@ function applyGraph(g) {
 function arrange(warm) {
   if (S.drawn !== S.style) warm = false;
   S.drawn = S.style;
-  if (S.drawn === "flowchart") { S.startPt = S.goalPt = null; S.fogPts = []; arrangeFlow(); return; }
+  if (S.drawn === "flowchart") { S.startPt = S.goalPt = null; S.fogPts = []; arrangeFlow(warm); return; }
   if (warm) relayoutWarm(); else layout();
   setupEndpoints(); setupFog();
 }
@@ -74,7 +74,7 @@ function redraw() {
 // updateGraph folds a freshly-fetched graph into the live scene: surviving nodes
 // are mutated in place (so selection and screen position persist), status changes
 // fire a flare, new tickets grow in, and layout re-runs with a warm start so
-// positions tween. The camera is deliberately left alone.
+// positions tween (the flowchart morphs from what it shows, see arrangeFlow). The camera is deliberately left alone.
 function updateGraph(ng) {
   var incoming = sortNodes(ng), keep = [];
   incoming.forEach(function(nn) {
@@ -90,8 +90,8 @@ function updateGraph(ng) {
   S.nodes = keep; S.byNum = {}; S.nodes.forEach(function(n) { S.byNum[n.num] = n; });
   S.edges = ng.edges || []; S.graph = ng;
   arrange(true); // star map: survivors pinned, only new nodes placed
-  // New nodes appear at their final spot; flowchart boxes move at once, with their routes.
-  S.nodes.forEach(function(n) { if (n.px == null || S.drawn === "flowchart") { n.px = n.x; n.py = n.y; } });
+  // New nodes appear at their final spot.
+  S.nodes.forEach(function(n) { if (n.px == null) { n.px = n.x; n.py = n.y; } });
   buildHud(); // note: no fitCamera, keep the user's view
   if (S.selected) { if (S.byNum[S.selected.num]) fillPanel(S.selected); else closePanel(); }
   else if (S.mapOpen) fillMapPanel();
@@ -190,7 +190,7 @@ export function startPolling() {
 // poller goes idle because currentEffort is cleared.
 function unmountMap() {
   S.currentEffort = null; S.lastVersion = null; S.selected = null;
-  S.graph = null; S.flow = null; S.nodes = []; S.edges = []; S.byNum = {}; S.fogPts = []; S.startPt = S.goalPt = null;
+  S.graph = null; S.flow = S.shown = S.morph = null; S.nodes = []; S.edges = []; S.byNum = {}; S.fogPts = []; S.startPt = S.goalPt = null;
   closePanel();
 }
 

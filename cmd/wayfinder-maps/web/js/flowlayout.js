@@ -10,7 +10,7 @@ var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP =
 // flowLayout(graph, {dir, sizes, prev}) places graph.nodes ({num, blockers, status}).
 //   dir    "E", "S" or "N"
 //   sizes  {ticket, start, goal}, each {w, h} on screen
-//   prev   an earlier result, to keep tickets in their order
+//   prev   an earlier result: tickets that still share a column keep its order
 // Returns {nodes: [{num,x,y,w,h}], start, goal, loose: [num], routes: [{from,to,satisfied,pts}],
 // bbox: {x,y,w,h}, seed}. x,y are box centres; from/to are ticket numbers, "start" or "goal".
 export function flowLayout(graph, opts) {
@@ -94,7 +94,8 @@ export function flowLayout(graph, opts) {
     seed: {}
   };
   out.bbox = bounds(out);
-  items.forEach(function(it, id) { out.seed[id] = it.y; });
+  // An unconnected ticket has no place in the order yet: once linked it is placed like a new one.
+  items.forEach(function(it, id) { if (it.l != null) out.seed[id] = it.y; });
   return out;
 }
 
@@ -156,7 +157,7 @@ function order(comp, maxRank, hint) {
     before = count;
     var rows = copy(best);
     for (var i = 0; i < SWEEPS && count > 0; i++) {
-      sweep(rows, i % 2 === 0);
+      sweep(rows, i % 2 === 0, hint);
       var c = crossings(rows);
       if (c < count) { count = c; best = copy(rows); }
     }
@@ -165,7 +166,7 @@ function order(comp, maxRank, hint) {
 }
 
 // Sort each row by the mean position of its neighbours in the row before it.
-function sweep(rows, down) {
+function sweep(rows, down, hint) {
   for (var i = 1; i < rows.length; i++) {
     var k = down ? i : rows.length - 1 - i;
     var ref = rows[down ? k - 1 : k + 1], key = new Map();
@@ -174,7 +175,20 @@ function sweep(rows, down) {
       key.set(it, nb.length ? mean(nb.map(function(m) { return ref.indexOf(m); })) : j);
     });
     rows[k].sort(function(a, b) { return key.get(a) - key.get(b); });
+    hold(rows[k], hint);
   }
+}
+
+// Puts the tickets of the previous layout back in its order; new tickets and dummies stay put.
+function hold(row, hint) {
+  var at = [], held = [];
+  row.forEach(function(it, i) {
+    if (typeof it.id !== "number" || hint[it.id] == null) return;
+    at.push(i);
+    held.push(it);
+  });
+  held.sort(function(a, b) { return hint[a.id] - hint[b.id]; });
+  at.forEach(function(i, k) { row[i] = held[k]; });
 }
 
 function crossings(rows) {

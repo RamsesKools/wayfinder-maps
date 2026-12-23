@@ -255,3 +255,52 @@ test("a long route with room beside it does not step like a staircase", () => {
   const { pts } = lay(g).routes.find((r) => r.from === 2 && r.to === 5);
   assert.ok(pts.length <= 6, JSON.stringify(pts));
 });
+
+// The connected group of every ticket: groups are stacked as blocks, so order only holds within one.
+function groups(nodes) {
+  const root = new Map(nodes.map((n) => [n.num, n.num]));
+  const find = (n) => (root.get(n) === n ? n : find(root.get(n)));
+  nodes.forEach((n) => (n.blockers || []).filter((b) => root.has(b)).forEach((b) => root.set(find(b), find(n.num))));
+  return (num) => find(num);
+}
+
+// Column by column, the tickets that share it before and after an edit, in the order each layout has them.
+function shared(before, after, d) {
+  const was = Object.values(columnOrder(before, d)), now = Object.values(columnOrder(after, d));
+  return was.flatMap((col) => now.map((next) => [col.filter((n) => next.includes(n)), next.filter((n) => col.includes(n))]));
+}
+
+test("adding a leaf keeps the order of the tickets already there", () => {
+  for (const [name, g] of graphs().slice(0, 40)) {
+    const before = lay(g);
+    for (const leafOf of g.nodes) {
+      const after = lay({ nodes: [...g.nodes, node(1000, [leafOf.num])] }, "E", before);
+      for (const [was, now] of shared(before, after, "E")) assert.deepEqual(now, was, `${name}: after #${leafOf.num}`);
+    }
+  }
+});
+
+test("after any edit, linked tickets that still share a column keep their order", () => {
+  for (const [name, g] of graphs().slice(0, 60)) {
+    if (!g.nodes.length) continue;
+    const before = lay(g), rnd = mulberry32(7), pick = () => g.nodes[Math.floor(rnd() * g.nodes.length)];
+    for (let i = 0; i < 5; i++) {
+      const [a, b] = [pick(), pick()].sort((x, y) => x.num - y.num), gone = pick();
+      const relink = (num, blockers) => g.nodes.map((n) => (n.num === num ? { ...n, blockers } : n));
+      const edits = {
+        "add a link": relink(b.num, [...(b.blockers || []), a.num]),
+        "drop the links of a ticket": relink(a.num, []),
+        "delete a ticket": g.nodes.filter((n) => n !== gone).map((n) => ({ ...n, blockers: (n.blockers || []).filter((x) => x !== gone.num) })),
+      };
+      for (const [edit, nodes] of Object.entries(edits)) {
+        const group = groups(nodes);
+        for (const [was, now] of shared(before, lay({ nodes }, "E", before), "E")) {
+          for (const root of new Set(was.map(group))) {
+            const own = (list) => list.filter((n) => group(n) === root);
+            assert.deepEqual(own(now), own(was), `${name}: ${edit}`);
+          }
+        }
+      }
+    }
+  }
+});

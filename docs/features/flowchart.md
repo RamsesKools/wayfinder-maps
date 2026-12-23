@@ -23,6 +23,17 @@ The choice is saved as the `style` [setting](settings.md#style), and an exported
 
 Zoomed out, boxes show only their ticket number.
 
+## Live updates
+
+Edit the map on disk or on GitHub and the flowchart morphs to its new layout over 600 ms, no reload needed.
+
+![A flowchart taking four edits in turn: two tickets added, one resolved, one new dependency and one ticket removed, shown at half speed](../images/flowchart-live.gif)
+
+- Tickets and arrows glide to their new places, new ones fade in and removed ones fade out.
+- Tickets that stay together in a column keep their order, so the map does not reshuffle under you.
+- A new or dropped dependency can still move a ticket, and everything behind it, to another column.
+- Your pan and zoom stay put.
+
 ## Same controls
 
 Click a box to open its ticket, as you would a star.

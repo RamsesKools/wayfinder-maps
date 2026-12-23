@@ -231,4 +231,4 @@ function hit(mx, my, pad) {
   return Math.hypot(p.x - mx, p.y - my) < Math.max(minHit, S.startPt.r * S.cam.s + 8) ? "start" : null;
 }
 
-export var starMap = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};
+export var starMap = {begin: function() {}, backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};
