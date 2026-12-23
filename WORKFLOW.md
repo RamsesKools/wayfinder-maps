@@ -25,7 +25,7 @@ What works well on top of it:
 - Show before and after (or both themes) side by side, from the same camera position: reload between shots, since selecting a ticket pans the map.
 - Cover all statuses, focus dimming, an open panel, the gear popover and switching back to the star map.
 - For load-time flashes, delay `/api/settings` or `graph.json` with `page.route` and screenshot during the gap.
-- Check the [static export](AGENTS.md#static-export) too: `wayfinder-maps export <map-dir> <out-dir>`, served by `python3 -m http.server`.
+- Check the [static export](AGENTS.md#static-export) too: `wayfinder-maps export --format web <map-dir> <out-dir>`, served by `python3 -m http.server`.
 
 ## 3. Open a PR and get it green
 

@@ -4,7 +4,9 @@
 // State touched by only one module (starfield layers, drag tracking) stays
 // local to that module instead.
 export const canvas = document.getElementById("sky");
-export const ctx = canvas.getContext("2d");
+export var ctx = canvas.getContext("2d");
+// The SVG export paints into its own context (see svgexport.js).
+export function setContext(c) { ctx = c; }
 export const dpr = Math.max(1, window.devicePixelRatio || 1);
 
 export const S = {

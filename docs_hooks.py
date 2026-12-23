@@ -43,7 +43,7 @@ def on_post_build(config):
         return
     out = os.path.join(config.site_dir, DEMO_DIR)
     result = subprocess.run(
-        ["go", "run", "./cmd/wayfinder-maps", "export", DEMO_MAP, out],
+        ["go", "run", "./cmd/wayfinder-maps", "export", "--format", "web", DEMO_MAP, out],
         cwd=root,
         env={**os.environ, "CGO_ENABLED": "0"},
         capture_output=True,

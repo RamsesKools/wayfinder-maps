@@ -50,7 +50,8 @@ Pinned releases, drop-in skills and updates are on the [install page](docs/insta
 wayfinder-maps status .plan/<effort>   # resolved, in flight, and ready to claim
 wayfinder-maps lint .plan/<effort>     # does the map still tell the truth?
 wayfinder-maps app .plan/<effort>      # the star map in a native window (serve for a browser)
-wayfinder-maps export .plan/<effort> site   # the map as a static website to host, share or embed
+wayfinder-maps export --format web .plan/<effort> site      # the map as a static website to host, share or embed
+wayfinder-maps export --format svg .plan/<effort> map.svg   # or as one picture
 ```
 
 The [guide](docs/guide/usage.md) covers every command, the map format and maps kept as GitHub issues.

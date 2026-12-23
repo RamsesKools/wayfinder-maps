@@ -20,7 +20,7 @@ func runExport(t *testing.T, args ...string) (code int, stderr string) {
 
 func TestExportWritesStaticSite(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "site")
-	if code, stderr := runExport(t, demoDir, out); code != 0 {
+	if code, stderr := runExport(t, "--format", "web", demoDir, out); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 
@@ -65,16 +65,26 @@ func TestExportKeepsTheSourceIndexUnflagged(t *testing.T) {
 }
 
 func TestExportArgs(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "o")
 	for _, tc := range []struct {
 		name string
 		args []string
 		msg  string
 	}{
-		{"no args", nil, "usage:"},
-		{"one arg", []string{demoDir}, "usage:"},
-		{"too many", []string{demoDir, "a", "b"}, "usage:"},
+		{"no args", nil, "export needs --format\nformats:\n  web"},
+		{"no format", []string{demoDir, "a"}, "export needs --format"},
+		{"unknown format", []string{"--format", "pdf", demoDir, "a"}, "unknown format \"pdf\"\nformats:\n  web"},
+		{"no value", []string{demoDir, "a", "--format"}, "--format needs a value"},
+		{"one arg", []string{"--format", "web", demoDir}, "usage:"},
+		{"too many", []string{"--format=svg", demoDir, "a", "b"}, "usage:"},
 		{"unknown flag", []string{"--nope", demoDir, "a"}, "unknown option --nope"},
-		{"not a map", []string{t.TempDir(), filepath.Join(t.TempDir(), "o")}, "wayfinder-maps:"},
+		{"svg flag on web", []string{"--format", "web", "--status-bar", demoDir, "a"}, "--status-bar does not go with --format web"},
+		{"web flag on svg", []string{"--format", "svg", "--no-comments", demoDir, "a"}, "--no-comments does not go with --format svg"},
+		{"unknown style", []string{"--format", "svg", "--style", "tree", demoDir, "a"}, "unknown style"},
+		{"unknown theme", []string{"--format", "svg", "--theme", "blue", demoDir, "a"}, "unknown theme"},
+		{"compass the flowchart lacks", []string{"--format", "svg", "--style", "flowchart", "--compass", "NE", demoDir, "a"}, "E, S, W, N"},
+		{"not a map", []string{"--format", "web", t.TempDir(), missing}, "wayfinder-maps:"},
+		{"not a map for svg", []string{"--format", "svg", t.TempDir(), missing}, "wayfinder-maps:"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if code, stderr := runExport(t, tc.args...); code != 2 || !strings.Contains(stderr, tc.msg) {
@@ -85,8 +95,10 @@ func TestExportArgs(t *testing.T) {
 }
 
 func TestExportRefusesToWriteIntoTheMap(t *testing.T) {
-	if code, stderr := runExport(t, demoDir, filepath.Join(demoDir, "tickets")); code != 2 || !strings.Contains(stderr, "inside the map") {
-		t.Errorf("code %d, stderr %q", code, stderr)
+	for _, format := range []string{"web", "svg"} {
+		if code, stderr := runExport(t, "--format", format, demoDir, filepath.Join(demoDir, "tickets", "x")); code != 2 || !strings.Contains(stderr, "inside the map") {
+			t.Errorf("%s: code %d, stderr %q", format, code, stderr)
+		}
 	}
 }
 

@@ -10,4 +10,4 @@ The buttons in the header switch it to a flowchart, and between dark and light.
 [Open demo full screen](../demo-fullscreen/){ .md-button }
 </div>
 
-This is a static demo, made with [`wayfinder-maps export`](features/export.md).
+This is a static demo, made with [`wayfinder-maps export --format web`](features/export.md#static-site).

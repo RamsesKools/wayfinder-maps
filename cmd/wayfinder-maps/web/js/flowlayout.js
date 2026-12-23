@@ -3,7 +3,7 @@
 // and turned to the flow direction at the end.
 import {columns} from "./columns.js";
 import {flowToWorld} from "./direction.js";
-import {clamp} from "./util.js";
+import {clamp, naturalCompare} from "./util.js";
 
 var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP = 6, MIN_STEP = 24, CLEARANCE = 6;
 var GROUP_PAD = 14, GROUP_HEAD = 40, GROUP_GAP = 28, STACK_GAP = 12;
@@ -199,7 +199,7 @@ function order(comp, last, hint) {
   for (var l = 0; l <= last; l++) rows.push([]);
   comp.forEach(function(it) { rows[it.l].push(it); });
   rows.forEach(function(row) {
-    row.sort(function(a, b) { return seed(a) - seed(b) || String(a.id).localeCompare(String(b.id), "en", {numeric: true}); });
+    row.sort(function(a, b) { return seed(a) - seed(b) || naturalCompare(a.id, b.id); });
   });
   var best = improve(rows, hint), held = {};
   best.forEach(function(row, l) { row.forEach(function(it, i) { held[it.id] = {y: i, l: l}; }); });

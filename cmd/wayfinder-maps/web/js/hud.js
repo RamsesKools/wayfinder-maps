@@ -3,7 +3,7 @@
 import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
 import {GLYPH, STATION, palette} from "./theme.js";
-import {catKey, countCategory, isFinished} from "./category.js";
+import {catKey, countCategory, isFinished, frontierSplit, blockedCount} from "./category.js";
 import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
 import {commentCountLabel} from "./comments.js";
 
@@ -33,7 +33,7 @@ export function buildHud() {
   hud.classList.toggle("hasimpl", !!impl);
   if (!hud.dataset.foldInit) { hud.dataset.foldInit = "1"; try { hud.classList.toggle("folded", localStorage.getItem("hudFolded") === "1"); } catch (e) {} }
   document.body.classList.toggle("hudfolded", hud.classList.contains("folded"));
-  var counts = el("div", "counts"), f = frontierSplit();
+  var counts = el("div", "counts"), f = frontierSplit(S.nodes);
   if (impl) {
     var front = el("div", "cfront");
     front.appendChild(todoSwitch());
@@ -46,7 +46,7 @@ export function buildHud() {
     chip(counts, "resolved", c.resolved + " resolved", null, null, {status: "resolved"});
     counts.appendChild(todoSwitch());
     if (c.claimed) chip(counts, "claimed", c.claimed + " claimed", null, null, {status: "claimed"});
-    chip(counts, "blocked", blockedCount() + " blocked", null, null, {status: "blocked"});
+    chip(counts, "blocked", blockedCount(S.nodes) + " blocked", null, null, {status: "blocked"});
     if (c.outOfScope) chip(counts, "oos", c.outOfScope + " out of scope", null, null, {status: "out_of_scope"});
   }
   hud.appendChild(counts);
@@ -198,14 +198,7 @@ function kindRow(label, k, kind) {
   row.appendChild(el("span", "klabel", label));
   chip(row, "resolved", k.resolved + "/" + k.total + " resolved", null, null, {kind: kind, status: "resolved"});
   if (k.claimed) chip(row, "claimed", k.claimed + " claimed", null, null, {kind: kind, status: "claimed"});
-  chip(row, "blocked", blockedCount(kind) + " blocked", null, null, {kind: kind, status: "blocked"});
+  chip(row, "blocked", blockedCount(S.nodes, kind) + " blocked", null, null, {kind: kind, status: "blocked"});
   if (k.outOfScope) chip(row, "oos", k.outOfScope + " out of scope", null, null, {kind: kind, status: "out_of_scope"});
   return row;
 }
-
-function frontierSplit() {
-  var f = {afk: 0, hitl: 0, total: 0};
-  S.nodes.forEach(function(x) { if (x.status === "frontier") { f.total++; if (x.afk) f.afk++; else f.hitl++; } });
-  return f;
-}
-function blockedCount(kind) { var n = 0; S.nodes.forEach(function(x) { if (x.status === "blocked" && (!kind || (x.kind || "decision") === kind)) n++; }); return n; }

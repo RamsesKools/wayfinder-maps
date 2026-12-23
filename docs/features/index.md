@@ -19,7 +19,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Compass](compass.md): point the map in any of 8 directions, or go radial, from the map controls in the top right.
 - [How tickets are placed](ticket-placement.md): depth and age set the column, and physics spreads the rest.
 - [Settings menu](settings.md): the gear popover with the viewer's toggles.
-- [Export to a static site](export.md): share or embed a map, no install needed to view it.
+- [Export](export.md): a map as a static website to share or embed, or as an SVG picture.
 - [Narrow screens](narrow-screens.md): stays usable in a narrow window or side panel.
 
 ## Opening maps

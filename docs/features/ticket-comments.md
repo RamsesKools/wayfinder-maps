@@ -36,4 +36,4 @@ See [Maps kept as GitHub issues](../guide/github-issues.md#comments).
 ## Export
 
 A [static export](export.md) includes the comments.
-`wayfinder-maps export --no-comments` leaves the comment text out and keeps the counts.
+`wayfinder-maps export --format web --no-comments` leaves the comment text out and keeps the counts.

@@ -27,8 +27,13 @@ usage:
       -q, --quiet                      no progress bar or "pulled N/M items" lines
   wayfinder-maps serve  [path]         open in a browser (local web server)
   wayfinder-maps app    [path]         open in a native window
-  wayfinder-maps export [--no-comments] <map-dir> <out-dir>
+  wayfinder-maps export --format web [--no-comments] <map-dir> <out-dir>
                                        write a static site of a map (viewer + graph.json), for any file server
+  wayfinder-maps export --format svg [flags] <map-dir> <out.svg>
+      --style starmap|flowchart        which look (default starmap)
+      --theme dark|light               (default dark)
+      --compass <point>                flow direction, as in the viewer (default E)
+      --status-bar                     add the bottom bar with title, counts and legend
   wayfinder-maps self-update           upgrade a release install in place
                  [--version vX.Y.Z] [--check] [--force]
   wayfinder-maps install-skill         write the matching skills into your agent skills dirs

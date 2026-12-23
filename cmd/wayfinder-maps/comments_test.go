@@ -108,7 +108,7 @@ func TestExportKeepsCommentsUnlessNoCommentsIsGiven(t *testing.T) {
 	dir := githubDemo(t)
 
 	withBodies := filepath.Join(t.TempDir(), "site")
-	if code, stderr := runExport(t, dir, withBodies); code != 0 {
+	if code, stderr := runExport(t, "--format", "web", dir, withBodies); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	g := readGraph(t, withBodies)
@@ -117,7 +117,7 @@ func TestExportKeepsCommentsUnlessNoCommentsIsGiven(t *testing.T) {
 	}
 
 	noBodies := filepath.Join(t.TempDir(), "site")
-	if code, stderr := runExport(t, "--no-comments", dir, noBodies); code != 0 {
+	if code, stderr := runExport(t, "--format", "web", "--no-comments", dir, noBodies); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	raw, err := os.ReadFile(filepath.Join(noBodies, "graph.json"))

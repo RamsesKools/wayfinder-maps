@@ -21,6 +21,16 @@ export function countCategory(nodes, c) {
   return nodes.filter((n) => matchesCategory(n, c)).length;
 }
 
+export function frontierSplit(nodes) {
+  var f = {afk: 0, hitl: 0, total: 0};
+  nodes.forEach(function(x) { if (x.status === "frontier") { f.total++; if (x.afk) f.afk++; else f.hitl++; } });
+  return f;
+}
+
+export function blockedCount(nodes, kind) {
+  return nodes.filter((n) => n.status === "blocked" && (!kind || (n.kind || "decision") === kind)).length;
+}
+
 // litCategory returns the lit nodes (ticket numbers) and edges: an edge lights only when both ends do.
 export function litCategory(nodes, edges, c) {
   var lit = new Set(nodes.filter((n) => matchesCategory(n, c)).map((n) => n.num));

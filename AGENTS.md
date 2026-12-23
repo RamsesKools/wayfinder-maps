@@ -29,13 +29,21 @@ To add a setting to the gear popover:
 
 ## Static export
 
-`wayfinder-maps export` (and the docs demo, rebuilt by every `mkdocs build`) has no server behind it, so the viewer runs with `S.static` set.
+`wayfinder-maps export --format web` (and the docs demo, rebuilt by every `mkdocs build`) has no server behind it, so the viewer runs with `S.static` set.
 
 - Mark every element in `index.html` that needs the server with `data-server-only`: one CSS rule hides it in static mode, so never hide things by id in CSS or JS.
 - Make the JS behind it skip its `/api` call when `S.static` is set.
 - A setting that still makes sense without a server is kept in `localStorage` via `loadPrefs` and `savePrefs` in `js/static.js`; one that needs the server gets `data-server-only` on its `.setrow`.
 - `webtests/index.test.mjs` pins the marked elements: add yours there.
 - Check a viewer change against the export too: serve a built `site/demo-fullscreen/` with a plain file server and confirm no `/api` requests, console errors or dead buttons.
+
+## SVG export
+
+`wayfinder-maps export --format svg` runs the viewer's layout and painters outside a browser (`svg.go`, `js/svgexport.js`).
+
+- A painter that uses a new canvas call or browser global needs it in `js/svgcanvas.js` or `svghost.js`.
+- The embedded engine has no `Intl`, so keep `localeCompare` options out of layout code.
+- `js/svgstatus.js` redraws the status bar: a change to `hud.js` or its styles needs a matching one there.
 
 ## Git and PRs
 

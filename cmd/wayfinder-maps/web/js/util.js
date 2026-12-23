@@ -3,6 +3,18 @@ export function mod(a, n) { return ((a % n) + n) % n; }
 export function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 export function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
+// localeCompare's numeric option without Intl, which the SVG export's JS engine lacks.
+export function naturalCompare(a, b) {
+  var x = String(a).match(/\d+|\D+/g) || [], y = String(b).match(/\d+|\D+/g) || [];
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    if (x[i] === y[i]) continue;
+    var d = x[i] - y[i];
+    if (d) return d;
+    return x[i] < y[i] ? -1 : 1;
+  }
+  return x.length - y.length;
+}
+
 // Deterministic PRNG: same seed, same sequence, so layouts are reproducible.
 export function mulberry32(a) {
   return function() {
