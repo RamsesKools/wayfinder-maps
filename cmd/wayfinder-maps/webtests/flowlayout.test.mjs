@@ -307,3 +307,42 @@ test("after any edit, linked tickets that still share a column keep their order"
     }
   }
 });
+
+const chain = () => ({ nodes: [node(1), node(2, [1]), node(3, [2]), node(4, [3])] });
+const cut = () => ({ nodes: [node(1), node(2, [1]), node(3), node(4, [3])] });
+const column = (l, num) => l.seed[num].l;
+const relay = (g, prev, stable = true) => flowLayout(g, { dir: "E", sizes: SIZES, prev, stable });
+
+test("a stable layout keeps a ticket in place when its blocker goes", () => {
+  const l = relay(cut(), lay(chain()));
+  assert.deepEqual([1, 2, 3, 4].map((n) => column(l, n)), [0, 1, 2, 3]);
+  assert.equal(l.drifted, true);
+});
+
+test("a stable layout still moves a ticket that a blocker pushes further", () => {
+  const g = { nodes: [node(1), node(2, [1]), node(3, [2]), node(4), node(5, [4])] };
+  const before = relay(g);
+  g.nodes[3] = node(4, [3]);
+  const l = relay(g, before);
+  assert.deepEqual([4, 5].map((n) => column(l, n)), [3, 4]);
+  assert.equal(l.drifted, false);
+});
+
+test("without a stable layout or a previous layout, tickets sit at their depth", () => {
+  const drifted = relay(cut(), lay(chain()));
+  for (const l of [relay(cut(), drifted, false), relay(cut())]) {
+    assert.deepEqual([1, 2, 3, 4].map((n) => column(l, n)), [0, 1, 0, 1]);
+    assert.equal(l.drifted, false);
+  }
+});
+
+test("a stable layout keeps blockers first and settle, on any map", () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const g = randomDag(seed), rnd = mulberry32(seed + 1000);
+    const before = relay(g);
+    g.nodes.forEach((n) => { n.blockers = n.blockers.filter(() => rnd() < 0.6); });
+    const l = relay(g, before);
+    for (const n of g.nodes) for (const b of n.blockers) assert.ok(column(l, b) < column(l, n.num), `random ${seed}: ${b}>${n.num}`);
+    assert.deepEqual(relay(g, l), l, `random ${seed}`);
+  }
+});
