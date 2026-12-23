@@ -5,7 +5,7 @@ import {columns} from "./columns.js";
 import {toWorld} from "./direction.js";
 import {clamp} from "./util.js";
 
-var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6;
+var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP = 6;
 
 // flowLayout(graph, {dir, sizes, prev}) places graph.nodes ({num, blockers, status}).
 //   dir    "E", "S" or "N"
@@ -58,7 +58,7 @@ export function flowLayout(graph, opts) {
 
   var hint = (opts.prev && opts.prev.seed) || {};
   var top = 0;
-  components(items, chains).forEach(function(comp) {
+  components(items, chains, hint).forEach(function(comp) {
     var rows = order(comp, maxRank, hint);
     top = place(rows, slot, top) + slot;
   });
@@ -66,7 +66,8 @@ export function flowLayout(graph, opts) {
 
   var pill = local(sizes.start), box = local(sizes.goal);
   items.forEach(function(it) { it.x = it.l * pitch; it.a = ticket.a; });
-  Object.assign(start, {x: -pitch, y: mid, a: pill.a});
+  // A box longer than a ticket grows away from the map.
+  Object.assign(start, {x: -pitch - Math.max(0, pill.a - ticket.a) / 2, y: mid, a: pill.a});
   Object.assign(goal, {x: goal.l * pitch + (box.a - ticket.a) / 2, y: mid, a: box.a});
 
   var routes = route(chains, goal, Math.max(box.b / 2 - GOAL_INSET, 0));
@@ -107,8 +108,8 @@ function blockerEdges(nodes, rank) {
   return edges;
 }
 
-// Connected groups of items, in order of their lowest ticket number.
-function components(items, chains) {
+// Connected groups of items, in their previous order, new ones by lowest ticket number.
+function components(items, chains, hint) {
   var parent = new Map();
   items.forEach(function(it) { parent.set(it, it); });
   function find(x) {
@@ -126,7 +127,11 @@ function components(items, chains) {
     groups.get(root).push(it);
   });
   function lowest(g) { return Math.min.apply(null, g.map(function(it) { return typeof it.id === "number" ? it.id : Infinity; })); }
-  return Array.from(groups.values()).sort(function(a, b) { return lowest(a) - lowest(b); });
+  function previous(g) {
+    var known = g.filter(function(it) { return hint[it.id] != null; });
+    return known.length ? mean(known.map(function(it) { return hint[it.id]; })) : Number.MAX_VALUE;
+  }
+  return Array.from(groups.values()).sort(function(a, b) { return previous(a) - previous(b) || lowest(a) - lowest(b); });
 }
 
 // Rows of one component, one per rank, ordered to cross as little as possible.
@@ -204,18 +209,24 @@ function place(rows, slot, top) {
 
 // Orthogonal routes: every bend sits in the gap after a rank, on its own track.
 function route(chains, goal, goalReach) {
-  var gaps = new Map();
+  var gaps = [];
   var routed = chains.map(function(c) {
     var segs = c.items.slice(1).map(function(b, i) {
-      var a = c.items[i];
-      var s = {a: a, b: b, ay: a.y, by: b === goal ? clamp(a.y, goal.y - goalReach, goal.y + goalReach) : b.y, at: 0.5};
-      if (!gaps.has(a.l)) gaps.set(a.l, []);
-      gaps.get(a.l).push(s);
+      var a = c.items[i], s = {a: a, b: b, at: 0.5};
+      (gaps[a.l + 1] = gaps[a.l + 1] || []).push(s);
       return s;
     });
     return {chain: c, segs: segs};
   });
-  gaps.forEach(assignTracks);
+  // In rank order, since a gap may move the dummy that the next one starts from.
+  gaps.forEach(function(segs) {
+    segs.forEach(function(s) {
+      s.ay = s.a.y;
+      s.by = s.b === goal ? clamp(s.ay, goal.y - goalReach, goal.y + goalReach) : s.b.y;
+    });
+    assignTracks(segs);
+    segs.forEach(function(s) { if (s.b !== goal && typeof s.b.id === "string") s.b.y = s.by; });
+  });
   return routed.map(function(r) {
     var pts = [];
     r.segs.forEach(function(s) {
@@ -231,17 +242,46 @@ function route(chains, goal, goalReach) {
   });
 }
 
-// Spreads the cross runs of one gap so overlapping ones do not share a line.
+// Spreads the cross runs of one gap over tracks, so no two routes share a line.
+// A run leaving at the y where another arrives needs the earlier track.
 function assignTracks(segs) {
-  var bent = segs.filter(function(s) { return s.ay !== s.by; }), ends = [];
-  bent.sort(function(p, q) { return Math.min(p.ay, p.by) - Math.min(q.ay, q.by); });
-  bent.forEach(function(s) {
-    var lo = Math.min(s.ay, s.by) - 4, t = 0;
-    while (ends[t] > lo) t++;
-    ends[t] = Math.max(s.ay, s.by) + 4;
+  function low(s) { return Math.min(s.ay, s.by); }
+  var left = segs.filter(function(s) { return s.ay !== s.by; }).sort(function(p, q) { return low(p) - low(q); });
+  var placed = [], tracks = [], taken = new Set();
+  segs.forEach(function(s) { taken.add(s.ay).add(s.by); });
+  function waitsOn(q) { return left.find(function(p) { return p.ay === q.by; }); }
+  function free(s) {
+    var lo = low(s) - 4, hi = Math.max(s.ay, s.by) + 4;
+    return function(t) { return (tracks[t] || []).every(function(r) { return lo >= r[1] || hi <= r[0]; }); };
+  }
+  while (left.length) {
+    var s = left.find(function(q) { return !waitsOn(q); });
+    if (!s) {
+      // Runs waiting on each other, such as a straight swap: move one arrival aside.
+      var seen = new Set();
+      for (s = left[0]; !seen.has(s); s = waitsOn(s)) seen.add(s);
+      s.by = aside(s.by, taken);
+      continue;
+    }
+    var t = 0, fits = free(s);
+    placed.forEach(function(p) { if (p.ay === s.by) t = Math.max(t, p.track + 1); });
+    while (!fits(t)) t++;
+    (tracks[t] = tracks[t] || []).push([low(s) - 4, Math.max(s.ay, s.by) + 4]);
     s.track = t;
-  });
-  bent.forEach(function(s) { s.at = (s.track + 1) / (ends.length + 1); });
+    placed.push(s);
+    left.splice(left.indexOf(s), 1);
+  }
+  placed.forEach(function(s) { s.at = (s.track + 1) / (tracks.length + 1); });
+}
+
+// The nearest port offset from y that no run in the gap uses.
+function aside(y, taken) {
+  for (var d = PORT_STEP; ; d = d > 0 ? -d : PORT_STEP - d) {
+    if (!taken.has(y + d)) {
+      taken.add(y + d);
+      return y + d;
+    }
+  }
 }
 
 // Drops repeated points and points in the middle of a straight run.

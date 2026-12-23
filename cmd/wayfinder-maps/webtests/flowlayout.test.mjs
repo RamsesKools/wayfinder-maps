@@ -166,3 +166,53 @@ test("laying out a map again from its own result changes nothing", () => {
     assert.deepEqual(columnOrder(lay(g, d, first), d), columnOrder(first, d), `${name} ${d}`);
   }
 });
+
+test("routes without a shared end never run along the same line", () => {
+  for (const [name, g] of graphs()) for (const d of DIRS) {
+    const segs = lay(g, d).routes.flatMap((r) => r.pts.slice(1).map((q, i) => ({ r, p: r.pts[i], q })));
+    for (const [k, other] of [["x", "y"], ["y", "x"]]) {
+      const lines = new Map();
+      for (const s of segs.filter((s) => Math.abs(s.p[k] - s.q[k]) < EPS)) {
+        const at = Math.round(s.p[k] * 1000);
+        if (!lines.has(at)) lines.set(at, []);
+        const span = { r: s.r, lo: Math.min(s.p[other], s.q[other]), hi: Math.max(s.p[other], s.q[other]) };
+        for (const t of lines.get(at)) {
+          if (t.r.from === span.r.from || t.r.to === span.r.to) continue;
+          assert.ok(Math.min(t.hi, span.hi) - Math.max(t.lo, span.lo) < EPS,
+            `${name} ${d}: ${t.r.from}>${t.r.to} and ${span.r.from}>${span.r.to} share ${k}=${s.p[k]}`);
+        }
+        lines.get(at).push(span);
+      }
+    }
+  }
+});
+
+test("bbox is the tight box around every box and route point", () => {
+  for (const [name, g] of graphs()) for (const d of DIRS) {
+    const l = lay(g, d);
+    const pts = [...boxes(l).flatMap((b) => [{ x: b.x - b.w / 2, y: b.y - b.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }]), ...l.routes.flatMap((r) => r.pts)];
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const { x, y, w, h } = l.bbox;
+    [[x, Math.min(...xs)], [y, Math.min(...ys)], [x + w, Math.max(...xs)], [y + h, Math.max(...ys)]]
+      .forEach(([got, want]) => assert.ok(Math.abs(got - want) < EPS, `${name} ${d}: ${got} != ${want}`));
+  }
+});
+
+test("linking an unconnected low ticket does not swap the groups", () => {
+  const nodes = [node(1), node(2), node(3, [2]), node(4), node(5, [4])];
+  const linked = nodes.map((n) => (n.num === 5 ? node(5, [4, 1]) : n));
+  for (const d of DIRS) {
+    const across = (l, num) => toLocal(d, l.nodes[num - 1].x, l.nodes[num - 1].y).y;
+    const after = lay({ nodes: linked }, d, lay({ nodes }, d));
+    assert.ok(across(after, 2) < across(after, 4), d);
+  }
+});
+
+test("start and goal boxes of any size stay clear of the tickets", () => {
+  const big = { w: 900, h: 900 };
+  for (const d of DIRS) {
+    const l = flowLayout(fixture("implement-demo"), { dir: d, sizes: { ...SIZES, start: big, goal: big } });
+    const all = boxes(l);
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), `${d}: ${a.num} over ${b.num}`)));
+  }
+});
