@@ -43,6 +43,8 @@ To add a setting to the gear popover:
 - Push to the fork (`origin`, RamsesKools) and open PRs there, not on `rengwu/wayfinder-maps`, until merging back upstream has been discussed.
 - Link upstream issues without closing keywords (`Refs rengwu/wayfinder-maps#N`) so merging in the fork does not close them.
 - Add visual proof to every PR that touches the viewer: screenshots of the change working, embedded in the PR body.
+- Update a PR branch by merging `main` (`gh pr update-branch <pr>`, then `git pull`), never by rebasing; [stacked PRs](#stacked-prs) are the exception.
+- Only update a PR when it is about to merge or needs something new from `main`, then check its version bump is still above `main`'s.
 
 ### Stacked PRs
 
