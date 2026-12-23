@@ -8,7 +8,6 @@
 import {S, ctx} from "./state.js";
 import {clamp, hexA, mulberry32, pad2} from "./util.js";
 import {palette, mapText} from "./theme.js";
-import {chartCloud} from "./printchart.js";
 
 export function setupFog() {
   S.fogPts = [];
@@ -44,15 +43,10 @@ export function drawFog() {
       ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.anchor._x, f.anchor._y); ctx.stroke();
       ctx.setLineDash([]); ctx.lineDashOffset = 0;
     }
-    if (S.light) chartCloud(f);
-    else {
-      var breathe = 0.85 + 0.18 * Math.sin(S.clock * 0.8 + f.x * 0.01), R = 92;
-      var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R);
-      g.addColorStop(0, "rgba(140,112,216," + (0.36 * breathe) + ")");
-      g.addColorStop(0.45, "rgba(104,92,186," + (0.16 * breathe) + ")");
-      g.addColorStop(1, "rgba(92,82,170,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 6.2831853); ctx.fill();
-    }
+    var breathe = 0.85 + 0.18 * Math.sin(S.clock * 0.8 + f.x * 0.01), R = 92;
+    var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R);
+    [0, 0.45, 1].forEach(function(at, i) { g.addColorStop(at, "rgba(" + sky.fogGlow[i][0] + "," + sky.fogGlow[i][1] * breathe + ")"); });
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 6.2831853); ctx.fill();
     if (f.anchor) drawBeacon(f);
     else { ctx.fillStyle = sky.fogDot; ctx.beginPath(); ctx.arc(f.x, f.y, 2.4, 0, 6.2831853); ctx.fill(); }
   }

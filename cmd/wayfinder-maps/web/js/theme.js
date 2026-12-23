@@ -54,7 +54,8 @@ const DARK = {
     done: "rgba(160,192,166,0.62)", pending: "rgba(132,146,168,0.34)", doneWidth: 1.8, pendingWidth: 1.3,
     arrowDone: "#aecdb6", arrow: "#6f7889", end: "rgba(132,146,168,0.22)", halo: "0,0,0",
     start: "#a8c8f0", goal: "#ffd696", fog: "#b8a8dc",
-    fogLine: "rgba(150,132,205,0.28)", fogDot: "rgba(196,180,232,0.62)", beacon: "#e6dcff", beaconRing: "rgba(214,198,255,0.9)"
+    fogLine: "rgba(150,132,205,0.28)", fogDot: "rgba(196,180,232,0.62)", beacon: "#e6dcff", beaconRing: "rgba(214,198,255,0.9)",
+    fogGlow: [["140,112,216", 0.36], ["104,92,186", 0.16], ["92,82,170", 0]]
   }
 };
 const LIGHT = {
@@ -77,7 +78,8 @@ const LIGHT = {
     done: "#3f7a5c", pending: "#8a979d", doneWidth: 1.5, pendingWidth: 1.1,
     arrowDone: "#3f7a5c", arrow: "#8a979d", end: "rgba(27,38,41,0.2)", halo: "248,247,246",
     start: "#1e4a9c", goal: "#805410", fog: "#6a4fb0",
-    fogLine: "rgba(106,79,176,0.35)", fogDot: "#6a4fb0", beacon: "#6a4fb0", beaconRing: "rgba(106,79,176,0.9)"
+    fogLine: "rgba(106,79,176,0.35)", fogDot: "#6a4fb0", beacon: "#6a4fb0", beaconRing: "rgba(106,79,176,0.9)",
+    fogGlow: [["140,112,216", 0.3], ["140,112,216", 0.13], ["140,112,216", 0]]
   }
 };
 

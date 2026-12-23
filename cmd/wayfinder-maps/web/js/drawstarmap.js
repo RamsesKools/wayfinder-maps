@@ -80,13 +80,7 @@ function drawEdge(e) {
   var nx = -dy / len, ny = dx / len, bow = Math.min(46, len * 0.13);
   var cx = mx + nx * bow, cy = my + ny * bow;
   var sky = palette(S.light).sky;
-  ctx.beginPath();
-  if (S.light) {
-    // Chart lines are ruled straight and stop short of the stars.
-    cx = mx; cy = my;
-    var ga = (col(a).r + 9) / len, gb = (col(b).r + 9) / len;
-    ctx.moveTo(ax + dx * ga, ay + dy * ga); ctx.lineTo(bx - dx * gb, by - dy * gb);
-  } else { ctx.moveTo(ax, ay); ctx.quadraticCurveTo(cx, cy, bx, by); }
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(cx, cy, bx, by);
   if (e.satisfied) { ctx.strokeStyle = sky.done; ctx.lineWidth = sky.doneWidth; ctx.setLineDash([]); }
   else { ctx.strokeStyle = sky.pending; ctx.lineWidth = sky.pendingWidth; ctx.setLineDash([4, 6]); }
   ctx.stroke(); ctx.setLineDash([]);

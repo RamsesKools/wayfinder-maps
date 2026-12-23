@@ -1,5 +1,5 @@
 // The light star map's own shapes, after a printed star chart: paper, ink specks,
-// symbol stars, a ruled goal and stippled fog.
+// symbol stars and a ringed start.
 import {S, ctx} from "./state.js";
 import {mod, mulberry32} from "./util.js";
 import {palette} from "./theme.js";
@@ -69,21 +69,8 @@ export function chartStar(n, color, x, y, R, shape) {
   }
 }
 
-export function chartEndpoints(s, g) {
-  ctx.strokeStyle = "rgba(168,111,0,0.5)"; ctx.lineWidth = 1.2;
-  circle(g.x, g.y, g.r); ctx.stroke();
-  ctx.setLineDash([3, 5]); circle(g.x, g.y, g.r * 1.08); ctx.stroke(); ctx.setLineDash([]);
+export function chartStart(s) {
   ctx.strokeStyle = ctx.fillStyle = "#3e77dc"; ctx.lineWidth = 1.4;
   circle(s.x, s.y, s.r * 0.7); ctx.stroke();
   circle(s.x, s.y, s.r * 0.3); ctx.fill();
-}
-
-// chartCloud stipples a printed nebula, the same dots every frame.
-export function chartCloud(f) {
-  var r = mulberry32(Math.round(Math.abs(f.x * 7 + f.y * 13)) + 1);
-  ctx.fillStyle = "rgba(106,79,176,0.32)";
-  for (var i = 0; i < 260; i++) {
-    var a = r() * TAU, d = Math.pow(r(), 0.8) * 62;
-    ctx.fillRect(f.x + Math.cos(a) * d * 1.2, f.y + Math.sin(a) * d * 0.85, 1.3, 1.3);
-  }
 }

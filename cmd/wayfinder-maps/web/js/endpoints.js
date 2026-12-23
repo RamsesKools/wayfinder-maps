@@ -5,7 +5,7 @@
 import {S, ctx} from "./state.js";
 import {clamp, hexA} from "./util.js";
 import {palette, mapText} from "./theme.js";
-import {chartEndpoints} from "./printchart.js";
+import {chartStart} from "./printchart.js";
 import {NONE, placeEndpoints} from "./direction.js";
 
 export function setupEndpoints() {
@@ -45,7 +45,7 @@ export function drawEndpoints() {
   });
   ctx.globalAlpha = base;
   ctx.setLineDash([]);
-  if (S.light) return chartEndpoints(s, g);
+  if (S.light) return chartStart(s);
   var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6);
   var cg = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 1.15);
   cg.addColorStop(0, "rgba(255,226,150," + (0.2 * breathe) + ")");
