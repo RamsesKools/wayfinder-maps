@@ -53,7 +53,7 @@ test("routes stay orthogonal and attached to their boxes all the way, fading one
   for (const dir of DIRS) for (const edit of Object.keys(EDITS)) {
     const [a, b] = pair(edit, dir);
     for (const p of [0, 0.25, 0.5, 0.75, 1]) {
-      const f = tween(a, b, p), by = new Map([...f.nodes.map((n) => [n.num, n]), ["start", f.start], ["goal", f.goal]]);
+      const f = tween(a, b, p), by = new Map([...f.nodes.map((n) => [n.num, n]), ["start", f.start], ["goal", f.goal], ["loose", f.group]]);
       for (const r of f.routes) {
         const at = `${dir} ${edit} ${p} ${r.from}>${r.to}`;
         r.pts.slice(1).forEach((q, i) => assert.ok(Math.abs(q.x - r.pts[i].x) < 1e-6 || Math.abs(q.y - r.pts[i].y) < 1e-6, `${at}: diagonal`));
@@ -104,4 +104,12 @@ test("fog rows in the goal fade and slide like tickets do", () => {
   assert.deepEqual(rows(0), [["two", 1, 1], ["three", 1, 0], ["one", 0, 1]]);
   assert.deepEqual(rows(0.5), [["two", 0.5, 1], ["three", 1, 0], ["one", 0, 0]]);
   assert.deepEqual(rows(1), [["two", 0, 1], ["three", 1, 1]]);
+});
+
+test("the group of unconnected tickets fades in and out with its routes", () => {
+  const a = lay(chain), b = lay([...chain, node(3)], "E", a);
+  assert.deepEqual([0, 0.5, 1].map((p) => tween(a, b, p).group.alpha), [0, 0, 1]);
+  assert.deepEqual([0, 0.5].map((p) => tween(b, a, p).group.alpha), [1, 0]);
+  assert.equal(tween(b, a, 1).group, null);
+  assert.equal(tween(a, a, 0.5).group, null);
 });

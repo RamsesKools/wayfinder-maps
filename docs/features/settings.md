@@ -195,7 +195,7 @@ They work in the app, `serve` and every [export](export.md), and combine with `&
 | --- | --- | --- |
 | `zoom` | `buttons`, `wheel` | [Zoom with buttons](#zoom-with-buttons) |
 | `freeze` | `on`, `off` | [Freeze nodes](#freeze-nodes) |
-| `compass` | `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`, `none` | The [compass](compass.md) direction, `none` being the radial layout |
+| `compass` | `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`, `none` | The [compass](compass.md) direction, `none` being the radial layout. The [flowchart](flowchart.md#directions) takes only `N`, `E`, `S` and `W` |
 
 ```html
 <iframe src="my-map/?zoom=buttons&freeze=on&compass=S" style="width:100%;height:600px;border:0" title="My wayfinder map"></iframe>
@@ -211,8 +211,8 @@ They work in the app, `serve` and every [export](export.md), and combine with `&
 Settings live in `settings.json` in the `wayfinder-maps` folder of your user config directory (on macOS, `~/Library/Application Support/wayfinder-maps/`), next to `recents.json`.
 They are kept in a file rather than the browser because app mode picks a random port, which would look like a new site every time.
 A missing or invalid file falls back to the defaults.
-The [compass](compass.md) direction, the [style](#style) and the [theme](#theme) are saved there too, but are set on the map, not from this menu.
-In a static [export](export.md) there is no server, so Zoom with buttons, Freeze nodes, the compass direction, the style and the theme are kept in the browser's `localStorage` instead.
+The [compass](compass.md) direction, the [flowchart direction](flowchart.md#directions), the [style](#style) and the [theme](#theme) are saved there too, but are set on the map, not from this menu.
+In a static [export](export.md) there is no server, so Zoom with buttons, Freeze nodes, the compass and flowchart directions, the style and the theme are kept in the browser's `localStorage` instead.
 
 ```json
 {
@@ -224,7 +224,8 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "autoRefresh": true,
   "style": "starmap",
   "theme": "dark",
-  "stableLayout": false
+  "stableLayout": false,
+  "flowDir": "E"
 }
 ```
 

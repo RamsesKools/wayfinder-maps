@@ -22,7 +22,7 @@ export function arrangeFlow(live, fresh) {
   var fog = S.graph.fog || [];
   var goal = {w: GOAL_W, h: GOAL_HEAD + (fog.length ? FOG_HEAD + fog.length * FOG_ROW + 8 : 0)};
   var was = S.flow;
-  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: live && !fresh ? was : null, stable: S.stableLayout});
+  S.flow = flowLayout({nodes: S.nodes}, {dir: S.flowDir, sizes: {ticket: TICKET, start: START, goal: goal}, prev: live && !fresh ? was : null, stable: S.stableLayout});
   S.flow.goal.rows = fog.map(function(f, i) { return {title: f.title, clearsWith: f.clearsWith, i: i}; });
   var same = live && S.morph && look(S.flow) === look(was);
   S.flow.nodes.forEach(function(b, i) { b.n = S.nodes[i]; b.n.x = b.x; b.n.y = b.y; });
@@ -136,7 +136,10 @@ function drawTitle(n, c, x, y) {
 // A route on its way out has lost its tickets or edge, and keeps the dimming it last had.
 function routeStyle(r, edges) {
   var ends = r.from === "start" || r.to === "goal";
-  if (ends) {
+  if (r.from === "loose" || r.to === "loose") {
+    var loose = S.flow.loose.map(function(n) { return S.byNum[n].ha; });
+    if (loose.length) r.dim = Math.max.apply(null, loose);
+  } else if (ends) {
     var end = S.byNum[r.from === "start" ? r.to : r.from];
     if (end) r.dim = end.ha;
   } else {
@@ -243,6 +246,21 @@ function drawGoal(fogDim) {
   ctx.restore();
 }
 
+function drawGroup() {
+  var P = palette(S.light), g = S.shown.group;
+  if (!g) return;
+  // As lit as its brightest ticket; on its way out it keeps the dimming it last had.
+  var lit = S.flow.loose.map(function(n) { return Math.min(S.byNum[n].fa, 1) * S.byNum[n].ha; });
+  if (lit.length) g.dim = Math.max.apply(null, lit);
+  ctx.globalAlpha = S.mapAlpha * g.alpha * (g.dim != null ? g.dim : 1);
+  roundRect(g.x, g.y, g.w, g.h, 14);
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = P.startLine; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
+  if (S.cam.s < 0.2) return;
+  var far = S.cam.s < NUM_ONLY;
+  ctx.textAlign = "center"; ctx.fillStyle = P.startText; ctx.font = "600 " + (far ? 18 : 12) + "px " + SANS;
+  ctx.fillText(fit(far ? "NO DEPENDENCIES" : "Tickets without dependencies", g.w - 16), g.x, g.y - g.h / 2 + (far ? 27 : 24));
+}
+
 // --- painter ----------------------------------------------------------------
 function backdrop(W, H) {
   ctx.fillStyle = palette(S.light).bg; ctx.fillRect(0, 0, W, H);
@@ -250,6 +268,7 @@ function backdrop(W, H) {
 
 function world(fogDim) {
   if (!S.shown) return;
+  drawGroup();
   drawRoutes();
   ctx.globalAlpha = S.mapAlpha; drawStart(); drawGoal(fogDim);
   // Dimmed tickets go first so the lit chain stays on top.
