@@ -11,7 +11,7 @@ import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
 import {DEFAULT, isDir, isFlowDir} from "./direction.js";
-import {isStatic, loadPrefs, localStore, overrides} from "./static.js";
+import {isStatic, loadPrefs, localStore, overrides, watchLook} from "./static.js";
 import {FOCUS_MODES} from "./focus.js";
 
 // An exported site has no server: the map comes from graph.json and the server-only UI is hidden by CSS.
@@ -76,6 +76,7 @@ function ov(override, saved) { return override === null ? saved : override; }
 function bootStatic() {
   var prefs = loadPrefs(localStore());
   S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; S.style = prefs.style; S.theme = prefs.theme; S.flowDir = ov(S.override.flowDir, prefs.flowDir); syncStyle(); syncSettings();
+  watchLook(window, localStore(), function(style, theme) { setTheme(theme); setStyle(style); syncStyle(); });
   loadStaticMap().catch(function(e) { console.error("wayfinder-maps: could not load graph.json", e); });
 }
 
