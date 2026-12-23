@@ -20,6 +20,6 @@ export function mountTheme(btn, onPick) {
     btn.title = light ? "Switch to dark" : "Switch to light";
     btn.setAttribute("aria-label", btn.title);
     btn.classList.toggle("light", light);
-    btn.hidden = S.style !== "flowchart";
+    btn.hidden = false; // PROTOTYPE #137
   };
 }

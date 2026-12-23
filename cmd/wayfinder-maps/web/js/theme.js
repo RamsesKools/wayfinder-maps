@@ -70,6 +70,6 @@ const LIGHT = {
 };
 
 // A star map has no light look, and neither do the splash and the map list.
-export function isLight(theme, drawn, screen) { return theme === "light" && drawn === "flowchart" && screen === "map"; }
+export function isLight(theme, drawn, screen) { return theme === "light" && screen === "map"; } // PROTOTYPE #137: star map too
 
 export function palette(light) { return light ? LIGHT : DARK; }

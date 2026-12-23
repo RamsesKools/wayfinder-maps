@@ -52,7 +52,7 @@ export function drawFog() {
   }
 }
 
-function ringPx() { return RING * boost() * S.ec.s; }
+export function ringPx() { return RING * boost() * S.ec.s; }
 
 // boost keeps the beacon visible when zoomed far out.
 function boost() { return Math.max(1, 0.5 / S.ec.s); }
@@ -66,17 +66,17 @@ function drawBeacon(f) {
 
 var LABEL_ZOOM = 0.42, LABEL_DROP = 18, RING = 7.5;
 
-function labelFont() {
+export function labelFont() {
   return "italic " + clamp(10 * Math.pow(S.cam.s, 0.3), 7.5, 11.5).toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
 }
 
-function labelText(f) {
+export function labelText(f) {
   var t = f.title.length > 26 ? f.title.slice(0, 25) + "…" : f.title;
   return f.anchor ? t + " #" + pad2(f.anchor.num) : t;
 }
 
 // labelAt places a patch's label in screen space, below its dot or beacon.
-function labelAt(f) {
+export function labelAt(f) {
   return {x: f.x * S.ec.s + S.ec.x, y: f.y * S.ec.s + S.ec.y + (f.anchor ? Math.max(LABEL_DROP, ringPx() + 13) : LABEL_DROP)};
 }
 
