@@ -1,0 +1,37 @@
+diff --git a/cmd/wayfinder-maps/web/js/flowlayout.js b/cmd/wayfinder-maps/web/js/flowlayout.js
+index e6f2ae2..d788da7 100644
+--- a/cmd/wayfinder-maps/web/js/flowlayout.js
++++ b/cmd/wayfinder-maps/web/js/flowlayout.js
+@@ -20,7 +20,7 @@ export function flowLayout(graph, opts) {
+   var pitch = ticket.a + (vertical ? 56 : 84), slot = ticket.b + (vertical ? 26 : 24);
+ 
+   var nodes = graph.nodes || []; // Go sends null for an empty list
+-  var rank = columns(nodes, {});
++  var rank = sticky(nodes, columns(nodes, {}), (opts.prev && opts.prev.seed) || {});
+   var edges = blockerEdges(nodes, rank);
+   var linked = {}, blocked = {}, blocking = {};
+   edges.forEach(function(e) { linked[e.from] = linked[e.to] = blocked[e.to] = blocking[e.from] = true; });
+@@ -99,6 +99,23 @@ export function flowLayout(graph, opts) {
+   return out;
+ }
+ 
++// PROTOTYPE (#136): a ticket keeps its previous rank unless a blocker pushes it further.
++function sticky(nodes, depth, prev) {
++  var by = {}, rank = {};
++  nodes.forEach(function(n) { by[n.num] = n; });
++  function place(num) {
++    if (rank[num] != null) return rank[num];
++    var r = prev[num] ? prev[num].l : 0;
++    rank[num] = r;
++    (by[num].blockers || []).forEach(function(b) {
++      if (by[b] && depth[b] < depth[num]) r = Math.max(r, place(b) + 1);
++    });
++    return (rank[num] = r);
++  }
++  nodes.forEach(function(n) { place(n.num); });
++  return rank;
++}
++
+ function blockerEdges(nodes, rank) {
+   var by = {}, edges = [];
+   nodes.forEach(function(n) { by[n.num] = n; });

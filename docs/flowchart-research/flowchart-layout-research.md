@@ -96,6 +96,7 @@ The numbers below come from the prototype findings ([#116](https://github.com/Ra
 The large moves are rank moves, not reordering.
 X comes from `columns()` in all three, so one long-range link or one removed blocker slides whole subtrees by one to six columns.
 Only a change to the rank logic (rank hysteresis: keep a ticket's previous rank unless a blocker forces it) would reduce that, not a different engine.
+The [rank hysteresis prototype](rank-hysteresis.md) measures that.
 Inside a stable rank, the custom seeding keeps the order calm and the morph reads as sliding rather than scrambling.
 
 ## Decision
