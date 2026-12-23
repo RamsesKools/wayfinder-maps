@@ -48,18 +48,11 @@ export function chartBackdrop(W, H, layers) {
   });
 }
 
-// chartStar draws a ticket's symbol: status reads from colour and shape. shape(x, y, r) traces the outline, and beat (0..1) pulses the frontier rays.
-export function chartStar(n, color, x, y, R, shape, beat) {
+// chartStar draws a ticket's symbol: status reads from colour and shape. shape(x, y, r) traces the outline.
+export function chartStar(n, color, x, y, R, shape) {
   var paper = palette(true).bg;
   shape(x, y, R + 3); ctx.fillStyle = paper; ctx.fill();
   ctx.strokeStyle = ctx.fillStyle = color;
-  if (n.status === "frontier") {
-    ctx.lineWidth = 1.2; ctx.beginPath();
-    [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function(d) {
-      ctx.moveTo(x + d[0] * (R + 3), y + d[1] * (R + 3)); ctx.lineTo(x + d[0] * (R + 10 + 3 * beat), y + d[1] * (R + 10 + 3 * beat));
-    });
-    ctx.stroke();
-  }
   if (n.status === "blocked" || n.status === "out_of_scope") {
     ctx.lineWidth = 1.6; if (n.status === "out_of_scope") ctx.setLineDash([2.5, 2.5]);
     shape(x, y, R); ctx.stroke(); ctx.setLineDash([]);

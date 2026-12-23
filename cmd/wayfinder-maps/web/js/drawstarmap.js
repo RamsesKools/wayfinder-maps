@@ -153,7 +153,7 @@ function lightBody(n, c, x, y, en, beat) {
     g.addColorStop(0, hexA(c.glow, a)); g.addColorStop(0.45, hexA(c.glow, a * 0.4)); g.addColorStop(1, hexA(c.glow, 0));
     ctx.fillStyle = g; circlePath(x, y, gr); ctx.fill();
   }
-  chartStar(n, c.core, x, y, R, station ? hexPath : circlePath, beat);
+  chartStar(n, c.core, x, y, R, station ? hexPath : circlePath);
   if (station) stationRing(n, x, y, R + 7 * boost, en);
 }
 
