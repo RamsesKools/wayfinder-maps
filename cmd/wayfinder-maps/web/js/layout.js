@@ -167,11 +167,13 @@ export function relayoutWarm() {
 
 export function fitCamera() {
   if (!S.nodes.length) { S.cam = {x: innerWidth / 2, y: innerHeight / 2, s: 1}; return; }
+  var flow = S.drawn === "flowchart" && S.flow;
   var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
-  S.nodes.forEach(function(n) { minx = Math.min(minx, n.x); miny = Math.min(miny, n.y); maxx = Math.max(maxx, n.x); maxy = Math.max(maxy, n.y); });
+  if (flow) { minx = flow.bbox.x; miny = flow.bbox.y; maxx = minx + flow.bbox.w; maxy = miny + flow.bbox.h; }
+  else S.nodes.forEach(function(n) { minx = Math.min(minx, n.x); miny = Math.min(miny, n.y); maxx = Math.max(maxx, n.x); maxy = Math.max(maxy, n.y); });
   for (var i = 0; i < S.fogPts.length; i++) { var f = S.fogPts[i]; minx = Math.min(minx, f.x - 90); miny = Math.min(miny, f.y - 90); maxx = Math.max(maxx, f.x + 90); maxy = Math.max(maxy, f.y + 90); }
   [S.startPt, S.goalPt].forEach(function(p) { if (p) { minx = Math.min(minx, p.x - p.r); miny = Math.min(miny, p.y - p.r); maxx = Math.max(maxx, p.x + p.r); maxy = Math.max(maxy, p.y + p.r); } });
-  var pad = 70; minx -= pad; miny -= pad; maxx += pad; maxy += pad;
+  var pad = flow ? 30 : 70; minx -= pad; miny -= pad; maxx += pad; maxy += pad;
   var spanx = maxx - minx || 1, spany = maxy - miny || 1;
   // Leave the top bar and the bottom HUD bar their own bands, and fit/centre the
   // constellation into what is left so no star hides behind the chrome.

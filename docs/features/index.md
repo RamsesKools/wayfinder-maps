@@ -8,8 +8,9 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Implement tickets](implement-tickets.md): the build goes on the same map as the decisions.
 - [AFK or HITL frontier](afk-hitl.md): see which ready tickets an agent can take alone.
 
-## The star-map viewer
+## The viewer
 
+- [Flowchart mode](flowchart.md): switch the star map to a left to right flowchart, and back.
 - [Start and goal](start-and-goal.md): the map reads as a journey, with the fog gathered in the goal.
 - [Focus mode](focus-mode.md): click a ticket to light its dependency chain and dim the rest, with a choice of which part stays lit.
 - [Focus on category](focus-on-category.md): click a status chip or legend item in the bottom bar to light every ticket in that category.

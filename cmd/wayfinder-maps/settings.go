@@ -24,6 +24,8 @@ type settings struct {
 	Focus string `json:"focus"`
 	// FocusCategory lights the tickets of a category clicked in the status bar.
 	FocusCategory bool `json:"focusCategory"`
+	// Style draws the open map as a starmap or a flowchart.
+	Style string `json:"style"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
@@ -36,11 +38,12 @@ type settingsPatch struct {
 	AutoRefresh   *bool   `json:"autoRefresh"`
 	Focus         *string `json:"focus"`
 	FocusCategory *bool   `json:"focusCategory"`
+	Style         *string `json:"style"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -70,6 +73,12 @@ func (p settingsPatch) apply(s *settings) bool {
 	if p.FocusCategory != nil {
 		s.FocusCategory = *p.FocusCategory
 	}
+	if p.Style != nil {
+		if !validStyle(*p.Style) {
+			return false
+		}
+		s.Style = *p.Style
+	}
 	if p.GHAccount != nil {
 		a := strings.TrimSpace(*p.GHAccount)
 		if !validAccount(a) {
@@ -88,6 +97,11 @@ func validAccount(a string) bool { return a == "" || accountRe.MatchString(a) }
 const defaultDirection = "E"
 
 const defaultFocus = "full"
+
+const defaultStyle = "starmap"
+
+// validStyle reports whether s is a map style the viewer knows.
+func validStyle(s string) bool { return s == "starmap" || s == "flowchart" }
 
 // validFocus reports whether f is a focus mode the viewer knows.
 func validFocus(f string) bool {
@@ -118,7 +132,7 @@ func settingsFile() (string, error) {
 // loadSettings reads the file, falling back to defaults for a missing,
 // unreadable or invalid one.
 func loadSettings() settings {
-	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true}
+	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true, Style: defaultStyle}
 	f, err := settingsFile()
 	if err != nil {
 		return s
@@ -137,6 +151,9 @@ func loadSettings() settings {
 		s.FocusCategory = got.FocusCategory
 		if validFocus(got.Focus) {
 			s.Focus = got.Focus
+		}
+		if validStyle(got.Style) {
+			s.Style = got.Style
 		}
 		if validAccount(got.GHAccount) {
 			s.GHAccount = got.GHAccount

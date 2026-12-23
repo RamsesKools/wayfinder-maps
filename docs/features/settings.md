@@ -77,6 +77,11 @@ Off makes nothing in the bar clickable and clears any category that is lit.
 The choice is saved like the other toggles, and an exported site keeps it in the browser.
 See [focus on category](focus-on-category.md) for what each element lights.
 
+## Style
+
+Star map or [flowchart](flowchart.md), picked with the button next to the compass instead of from this menu.
+The default is the star map.
+
 ## gh account
 
 The default `gh` account for [`pull`](pull.md) and [Open from GitHub](open-from-github.md).
@@ -190,8 +195,8 @@ They work in the app, `serve` and every [export](export.md), and combine with `&
 Settings live in `settings.json` in the `wayfinder-maps` folder of your user config directory (on macOS, `~/Library/Application Support/wayfinder-maps/`), next to `recents.json`.
 They are kept in a file rather than the browser because app mode picks a random port, which would look like a new site every time.
 A missing or invalid file falls back to the defaults.
-The [compass](compass.md) direction is saved there too, but is set from the compass on the map, not from this menu.
-In a static [export](export.md) there is no server, so Zoom with buttons, Freeze nodes and the compass direction are kept in the browser's `localStorage` instead.
+The [compass](compass.md) direction and the [style](#style) are saved there too, but are set on the map, not from this menu.
+In a static [export](export.md) there is no server, so Zoom with buttons, Freeze nodes, the compass direction and the style are kept in the browser's `localStorage` instead.
 
 ```json
 {
@@ -200,7 +205,8 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "updateCheck": true,
   "ghAccount": "",
   "zoomButtons": false,
-  "autoRefresh": true
+  "autoRefresh": true,
+  "style": "starmap"
 }
 ```
 

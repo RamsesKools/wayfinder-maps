@@ -54,6 +54,12 @@ export const S = {
   // Default gh account for pull and Open from GitHub; "" means the active one.
   ghAccount: "",
 
+  // Map style: the chosen setting, and the style the open map is currently drawn in.
+  style: "starmap",
+  drawn: "starmap",
+  // The last flowchart layout (see flowlayout.js), which also keeps tickets in order.
+  flow: null,
+
   clock: 0,
   lastClock: 0,
 

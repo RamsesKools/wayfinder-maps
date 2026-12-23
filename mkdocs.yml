@@ -84,6 +84,7 @@ nav:
       - Implement tickets: features/implement-tickets.md
       - AFK or HITL frontier: features/afk-hitl.md
       - Start and goal: features/start-and-goal.md
+      - Flowchart mode: features/flowchart.md
       - Focus mode: features/focus-mode.md
       - Focus on category: features/focus-on-category.md
       - Focus on unresolved: features/focus-on-todo.md

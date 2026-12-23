@@ -19,16 +19,16 @@ test("isStatic follows the wayfinder-static meta", () => {
 });
 
 test("loadPrefs falls back to the defaults", () => {
-  assert.deepEqual(loadPrefs(memory()), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true});
+  assert.deepEqual(loadPrefs(memory()), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap"});
 });
 
 test("savePrefs round-trips and merges partial updates", () => {
   const s = memory();
   savePrefs(s, {direction: "SW"});
   savePrefs(s, {freezeNodes: true});
-  assert.deepEqual(loadPrefs(s), {direction: "SW", freeze: true, zoomButtons: false, focus: "full", focusCategory: true});
+  assert.deepEqual(loadPrefs(s), {direction: "SW", freeze: true, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap"});
   savePrefs(s, {direction: "none"});
-  assert.deepEqual(loadPrefs(s), {direction: "none", freeze: true, zoomButtons: false, focus: "full", focusCategory: true});
+  assert.deepEqual(loadPrefs(s), {direction: "none", freeze: true, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap"});
 });
 
 test("loadPrefs ignores an invalid stored direction", () => {
@@ -38,9 +38,9 @@ test("loadPrefs ignores an invalid stored direction", () => {
 });
 
 test("blocked storage is harmless", () => {
-  assert.deepEqual(loadPrefs(blocked), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true});
+  assert.deepEqual(loadPrefs(blocked), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap"});
   assert.doesNotThrow(() => savePrefs(blocked, {direction: "N"}));
-  assert.deepEqual(loadPrefs(null), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true});
+  assert.deepEqual(loadPrefs(null), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap"});
 });
 
 test("zoomButtons is saved and loaded", () => {
@@ -67,8 +67,19 @@ test("focusCategory is saved, loaded, and on by default", () => {
   assert.equal(loadPrefs(s).focusCategory, true);
   savePrefs(s, {focusCategory: false});
   assert.equal(loadPrefs(s).focusCategory, false);
-  savePrefs(s, {focusCategory: true});
+  savePrefs(s, {focusCategory: true, style: "starmap"});
   assert.equal(loadPrefs(s).focusCategory, true);
+});
+
+test("style is saved, loaded, and an unknown value is ignored", () => {
+  const s = memory();
+  assert.equal(loadPrefs(s).style, "starmap");
+  savePrefs(s, {style: "flowchart"});
+  assert.equal(loadPrefs(s).style, "flowchart");
+  savePrefs(s, {direction: "N"});
+  assert.equal(loadPrefs(s).style, "flowchart");
+  s.setItem("wayfinder.style", "gantt");
+  assert.equal(loadPrefs(s).style, "starmap");
 });
 
 test("overrides reads zoom, freeze and compass from the address, anything else is no override", () => {

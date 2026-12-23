@@ -15,13 +15,15 @@ A file that is not valid JSON, or holds an invalid value, falls back to the defa
   "updateCheck": true,
   "ghAccount": "",
   "zoomButtons": false,
-  "autoRefresh": true
+  "autoRefresh": true,
+  "style": "starmap"
 }
 ```
 
 | Key | Default | What it does |
 | --- | --- | --- |
 | `direction` | `"E"` | Flow direction of the map: a [compass](features/compass.md) point (`N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`) or `"none"` for the radial layout. |
+| `style` | `"starmap"` | `"starmap"` or `"flowchart"`, set with the button by the compass, see [Flowchart mode](features/flowchart.md). |
 | `freezeNodes` | `false` | Stops the idle drift of the stars, see [Freeze nodes](features/settings.md#freeze-nodes). |
 | `zoomButtons` | `false` | Zooms with +/- buttons instead of the wheel, see [Zoom with buttons](features/settings.md#zoom-with-buttons). |
 | `autoRefresh` | `true` | Re-pulls an open GitHub-backed map when it changes on GitHub, see [Auto-refresh from GitHub](features/settings.md#auto-refresh-from-github). |

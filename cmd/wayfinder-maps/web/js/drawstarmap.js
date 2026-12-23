@@ -1,11 +1,38 @@
 // The star map painter: glowing status-coloured stars and stations, curved
 // dependency edges and decluttered labels, drawn in the frame draw.js sets up.
 import {S, ctx} from "./state.js";
-import {mod, clamp, hexA, pad2} from "./util.js";
+import {mod, clamp, hexA, pad2, mulberry32} from "./util.js";
 import {LABELCOL, STATION, AFKCOL, HITLCOL, GLYPH, col} from "./theme.js";
 import {drawFog, drawFogLabels} from "./fog.js";
-import {drawEndpoints, drawEndpointLabels} from "./endpoints.js";
+import {drawEndpoints, drawEndpointLabels, TITLE_ZOOM} from "./endpoints.js";
 import {w2s} from "./draw.js";
+
+// --- parallax starfield ----------------------------------------------------
+var starLayers = [];
+export function initStars() {
+  starLayers = [];
+  var specs = [{f: 0.15, n: 140, sz: 0.7, a: 0.45}, {f: 0.30, n: 80, sz: 1.1, a: 0.65}, {f: 0.50, n: 34, sz: 1.7, a: 0.9}];
+  var rnd = mulberry32(9001);
+  specs.forEach(function(sp) {
+    var arr = [];
+    for (var i = 0; i < sp.n; i++) arr.push({x: rnd(), y: rnd(), t: rnd()});
+    starLayers.push({f: sp.f, sz: sp.sz, a: sp.a, stars: arr});
+  });
+}
+function backdrop(W, H) {
+  ctx.fillStyle = "#05070d"; ctx.fillRect(0, 0, W, H);
+  starLayers.forEach(function(L) {
+    ctx.fillStyle = "rgba(255,255,255," + L.a + ")";
+    for (var i = 0; i < L.stars.length; i++) {
+      var s = L.stars[i];
+      var x = mod(s.x * W + S.cam.x * L.f, W), y = mod(s.y * H + S.cam.y * L.f, H);
+      var tw = 0.65 + 0.35 * Math.sin(s.t * 6.2831853);
+      ctx.globalAlpha = L.a * tw;
+      ctx.fillRect(x, y, L.sz, L.sz);
+    }
+  });
+  ctx.globalAlpha = 1;
+}
 
 // --- stations, glyphs ------------------------------------------------
 var GP = {afk: new Path2D(GLYPH.afk), hitl: new Path2D(GLYPH.hitl)};
@@ -29,12 +56,13 @@ function drawStation(n, c, x, y, en) {
   hexPath(x, y, R + 4 * boost); ctx.strokeStyle = hexA(STATION, (live ? 0.7 : 0.4) * en); ctx.lineWidth = 1.2; ctx.stroke();
 }
 
-function drawWho(n, c, x, y, en) {
-  var gx = x + c.r + 9, gy = y - c.r - 9, color = n.afk ? AFKCOL : HITLCOL;
+// drawWho badges a frontier ticket with who can take it.
+export function drawWho(gx, gy, afk, en) {
+  var color = afk ? AFKCOL : HITLCOL;
   ctx.fillStyle = "rgba(5,7,13," + (0.8 * en) + ")"; ctx.beginPath(); ctx.arc(gx, gy, 7.6, 0, 6.2831853); ctx.fill();
   ctx.strokeStyle = hexA(color, 0.5 * en); ctx.lineWidth = 1; ctx.stroke();
   ctx.save(); ctx.translate(gx - 5, gy - 5); ctx.fillStyle = hexA(color, 0.95 * en);
-  ctx.fill(n.afk ? GP.afk : GP.hitl, "evenodd"); ctx.restore();
+  ctx.fill(afk ? GP.afk : GP.hitl, "evenodd"); ctx.restore();
 }
 
 // --- nodes, edges, labels ---------------------------------------------------
@@ -124,13 +152,13 @@ function drawNode(n) {
     ctx.beginPath(); ctx.arc(x, y, c.r + 9, 0, 6.2831853); ctx.stroke();
     ctx.setLineDash([]); ctx.lineDashOffset = 0;
   }
-  if (isF && S.cam.s >= 0.25) drawWho(n, c, x, y, en);
+  if (isF && S.cam.s >= 0.25) drawWho(x + c.r + 9, y - c.r - 9, n.afk, en);
   if (S.selected === n) { ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, c.r + 11, 0, 6.2831853); ctx.stroke(); }
 }
 
 function drawLabels(a) {
   if (S.cam.s < 0.22 || a <= 0.002) return; // very far out: no text at all
-  var numOnly = S.cam.s < 0.42;             // far out: ticket number only
+  var numOnly = S.cam.s < TITLE_ZOOM;       // far out: ticket number only
   var fs = clamp(11 * Math.pow(S.cam.s, 0.3), 8, 13); // subtle shrink as you zoom out
   ctx.textAlign = "center"; ctx.font = fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
   ctx.shadowBlur = 4;
@@ -191,4 +219,16 @@ function labels(fogDim) {
   drawLabels(S.mapAlpha); drawEndpointLabels(S.mapAlpha); drawFogLabels(S.mapAlpha * fogDim);
 }
 
-export var starMap = {place: place, world: world, labels: labels};
+// hit picks the nearest star within reach, else the start node.
+function hit(mx, my, pad) {
+  var best = null, bd = 1e9, minHit = pad || 15;
+  S.nodes.forEach(function(n) {
+    var s = w2s(n); var d = Math.hypot(s.x - mx, s.y - my);
+    if (d < Math.max(minHit, col(n).r * S.cam.s + 8) && d < bd) { bd = d; best = n; }
+  });
+  if (best || !S.startPt) return best;
+  var p = w2s(S.startPt);
+  return Math.hypot(p.x - mx, p.y - my) < Math.max(minHit, S.startPt.r * S.cam.s + 8) ? "start" : null;
+}
+
+export var starMap = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};

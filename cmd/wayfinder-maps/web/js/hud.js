@@ -2,7 +2,7 @@
 // Chips and legend items light their category on click (see category.js).
 import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
-import {COL, GLYPH, AFKCOL, HITLCOL, STATION} from "./theme.js";
+import {COL, GLYPH, AFKCOL, HITLCOL, STATION, DECISIONCOL} from "./theme.js";
 import {catKey, countCategory, isFinished} from "./category.js";
 import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
 import {commentCountLabel} from "./comments.js";
@@ -29,6 +29,7 @@ export function buildHud() {
   if (S.graph.destination) title.appendChild(el("div", "dest", S.graph.destination));
   hud.appendChild(title);
   var c = S.graph.counts, impl = c.implement && c.implement.total > 0;
+  var flow = S.style === "flowchart";
   hud.classList.toggle("hasimpl", !!impl);
   if (!hud.dataset.foldInit) { hud.dataset.foldInit = "1"; try { hud.classList.toggle("folded", localStorage.getItem("hudFolded") === "1"); } catch (e) {} }
   document.body.classList.toggle("hudfolded", hud.classList.contains("folded"));
@@ -38,8 +39,8 @@ export function buildHud() {
     front.appendChild(todoSwitch());
     counts.appendChild(front);
     var kinds = el("div", "ckinds");
-    kinds.appendChild(kindRow("decisions", "#9fb4d6", null, c.decisions, "decision"));
-    kinds.appendChild(kindRow("implement", STATION, GLYPH.station, c.implement, "implement"));
+    kinds.appendChild(kindRow("decisions", c.decisions, "decision"));
+    kinds.appendChild(kindRow("implement", c.implement, "implement"));
     counts.appendChild(kinds);
   } else {
     chip(counts, "resolved", c.resolved + " resolved", null, null, {status: "resolved"});
@@ -52,11 +53,17 @@ export function buildHud() {
   var bar = el("div", "bar"); var span = document.createElement("span");
   span.style.width = (c.total ? Math.round(c.resolved * 100 / c.total) : 0) + "%"; bar.appendChild(span); hud.appendChild(bar);
   var lg = el("div", "legend");
-  [["frontier", "frontier"], ["claimed", "claimed"], ["blocked", "blocked"], ["resolved", "resolved"]].forEach(function(p) {
-    var b = catEl("", {status: p[0]}); var d = el("span", "dot"); d.style.background = COL[p[0]].core; b.appendChild(d); b.appendChild(document.createTextNode(p[1])); lg.appendChild(b);
-    if (p[0] === "frontier") frontierIcons(lg, f);
+  var colors = legendGroup(lg, "lcolors");
+  ["frontier", "claimed", "blocked", "resolved"].forEach(function(st) {
+    var item = catEl("", {status: st}), d = el("span", "dot"); d.style.background = COL[st].core;
+    item.appendChild(d); item.appendChild(document.createTextNode(st)); colors.appendChild(item);
   });
-  if (impl) legendGlyph(lg, GLYPH.station, STATION, "implement", {kind: "implement"});
+  if (impl) {
+    var shapes = legendGroup(lg, "lshapes");
+    legendGlyph(shapes, flow ? GLYPH.box : GLYPH.star, DECISIONCOL, "decision", {kind: "decision"});
+    legendGlyph(shapes, flow ? GLYPH.hex : GLYPH.station, flow ? DECISIONCOL : STATION, "implement", {kind: "implement"});
+  }
+  if (f.total) frontierIcons(legendGroup(lg, "licons"), f);
   hud.appendChild(lg);
   hud.appendChild(foldButton(hud));
   markCategory();
@@ -160,8 +167,18 @@ function chip(parent, cls, txt, glyph, color, cat) {
   parent.appendChild(s);
 }
 
-function legendGlyph(lg, path, color, txt, cat) {
-  var b = catEl("", cat); b.appendChild(glyphSvg(path, color)); b.appendChild(document.createTextNode(txt)); lg.appendChild(b);
+function legendGroup(lg, cls) {
+  var g = el("div", "lgroup " + cls);
+  lg.appendChild(g);
+  return g;
+}
+
+function legendGlyph(group, path, color, txt, cat) {
+  var b = catEl("", cat), s = glyphSvg(path, color);
+  s.classList.add("shape");
+  // The flowchart boxes are wide and flat, so crop their viewBox to draw them larger.
+  if (path === GLYPH.box || path === GLYPH.hex) { s.classList.add("wide"); s.setAttribute("viewBox", "0 1.5 10 7"); }
+  b.appendChild(s); b.appendChild(document.createTextNode(txt)); group.appendChild(b);
 }
 
 // frontierIcons adds the agent and needs-you glyphs with their AFK and HITL labels and counts to the legend.
@@ -175,12 +192,9 @@ function frontierIcons(lg, f) {
   });
 }
 
-function kindRow(label, color, glyph, k, kind) {
-  var row = el("div", "krow"), lab = el("span", "klabel");
-  if (glyph) lab.appendChild(glyphSvg(glyph, color));
-  else { var d = el("span", "dot"); d.style.background = color; lab.appendChild(d); }
-  lab.appendChild(document.createTextNode(label));
-  row.appendChild(lab);
+function kindRow(label, k, kind) {
+  var row = el("div", "krow");
+  row.appendChild(el("span", "klabel", label));
   chip(row, "resolved", k.resolved + "/" + k.total + " resolved", null, null, {kind: kind, status: "resolved"});
   if (k.claimed) chip(row, "claimed", k.claimed + " claimed", null, null, {kind: kind, status: "claimed"});
   chip(row, "blocked", blockedCount(kind) + " blocked", null, null, {kind: kind, status: "blocked"});

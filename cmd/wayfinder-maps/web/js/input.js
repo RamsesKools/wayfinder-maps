@@ -1,9 +1,8 @@
-// Camera interaction: drag to pan, scroll to zoom, click to select a star.
+// Camera interaction: drag to pan, scroll to zoom, click to select a ticket.
 // All input moves the camera GOAL; the render loop eases the camera toward it.
 import {S, canvas} from "./state.js";
 import {clamp} from "./util.js";
-import {col} from "./theme.js";
-import {w2s} from "./draw.js";
+import {painter} from "./draw.js";
 import {openPanel, openMapPanel, closePanel} from "./panel.js";
 import {clearCategory} from "./hud.js";
 
@@ -110,21 +109,9 @@ canvas.addEventListener("gesturechange", function(ev) {
 canvas.addEventListener("gestureend", function(ev) { ev.preventDefault(); });
 
 function hitTest(mx, my, pad) {
-  var best = null, bd = 1e9, minHit = pad || 15;
-  S.nodes.forEach(function(n) {
-    var s = w2s(n); var d = Math.hypot(s.x - mx, s.y - my);
-    var hit = Math.max(minHit, col(n).r * S.cam.s + 8);
-    if (d < hit && d < bd) { bd = d; best = n; }
-  });
+  var found = painter().hit(mx, my, pad);
   clearCategory();
-  if (best) openPanel(best);
-  else if (startHit(mx, my, pad)) openMapPanel(false);
+  if (found === "start") openMapPanel(false);
+  else if (found) openPanel(found);
   else closePanel();
-}
-
-// startHit reports whether a click landed on the start node, which opens the map panel.
-function startHit(mx, my, pad) {
-  var s = S.startPt; if (!s) return false;
-  var p = w2s(s);
-  return Math.hypot(p.x - mx, p.y - my) < Math.max(pad || 15, s.r * S.cam.s + 8);
 }
