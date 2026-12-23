@@ -1,9 +1,8 @@
 // The frame: the render loop, camera easing, focus dimming and the map
 // fade-in/out transition. The painter of the style on screen draws inside it.
 //
-// A painter is {backdrop(W,H), place(n), world(fogDim), labels(fogDim), hit(mx,my,pad)}:
-// backdrop fills the screen, place sets a node's display position _x/_y from its
-// eased px/py, world draws under the camera transform, labels draws in screen
+// A painter is {backdrop(W,H), place(), world(fogDim), labels(fogDim), hit(mx,my,pad)}:
+// place runs first in a frame and sets every node's display position _x/_y, backdrop fills the screen, world draws under the camera transform, labels draws in screen
 // space, and hit returns the ticket at a screen point, "start" or null. Both draws
 // apply S.mapAlpha and each node's and edge's focus alpha (fa, ha) themselves.
 import {S, ctx, dpr} from "./state.js";
@@ -14,7 +13,6 @@ import {starMap} from "./drawstarmap.js";
 import {flowChart} from "./drawflow.js";
 
 var EASE = 0.28;    // cam eases toward goal each frame
-var POSEASE = 0.12; // node position tweening after a live update
 var FOCUS_DIM = 0.15, FOCUS_RATE = 6; // off-chain opacity; focus fade rate per second
 var T0 = (window.performance && performance.now ? performance.now() : Date.now());
 var focusEdges = null, focusNum = null, focusMode = null, focusSet = null, fogDim = 1;
@@ -76,15 +74,11 @@ export function render() {
   var W = innerWidth, H = innerHeight;
   var now = ((window.performance && performance.now ? performance.now() : Date.now()) - T0) / 1000;
   var dt = now - S.lastClock; if (dt < 0 || dt > 0.1) dt = 0.016; S.lastClock = now; S.clock = now;
-  // Per node: ease the render base (px,py) toward the true layout position so a
-  // structural update tweens rather than jumps; let the painter place it; decay the
-  // status-change flare and ramp a new node's grow-in. Edges/labels/hit-testing
-  // all read _x/_y, so nothing detaches.
+  // Edges, labels and hit-testing all read _x/_y, so nothing detaches.
+  paint.place();
+  // Decay the status-change flare and ramp a new node's grow-in.
   for (var i = 0; i < S.nodes.length; i++) {
     var n = S.nodes[i];
-    if (n.px == null) { n.px = n.x; n.py = n.y; }
-    n.px += (n.x - n.px) * POSEASE; n.py += (n.y - n.py) * POSEASE;
-    paint.place(n);
     if (n.flare > 0) n.flare = Math.max(0, n.flare - dt / 1.1);
     if (n.enter != null && n.enter < 1) n.enter = Math.min(1, n.enter + dt / 0.55);
   }

@@ -1,23 +1,51 @@
 // The flowchart painter: boxes and orthogonal routes from flowlayout.js, drawn in the frame draw.js sets up.
 import {S, ctx} from "./state.js";
-import {hexA, pad2} from "./util.js";
+import {clamp, hexA, pad2} from "./util.js";
 import {LABELCOL, col} from "./theme.js";
 import {flowLayout} from "./flowlayout.js";
+import {tween} from "./flowtween.js";
 import {drawWho} from "./drawstarmap.js";
 import {w2s} from "./draw.js";
 import {startLabel} from "./endpoints.js";
 
 var TICKET = {w: 204, h: 64}, START = {w: 204, h: 64}, GOAL_W = 250;
 var GOAL_HEAD = 46, FOG_HEAD = 24, FOG_ROW = 32;
+var MORPH = 0.6; // seconds a live update takes
 var TIP = 14, RADIUS = 10; // hexagon point depth and corner radius
 var SANS = "ui-sans-serif,system-ui,sans-serif", MONO = "ui-monospace,SFMono-Regular,Menlo,monospace";
 
 // arrangeFlow lays the open map out as a flowchart and moves the tickets onto their boxes.
-export function arrangeFlow() {
+// A live update morphs there from what is on screen, anything else is there at once.
+export function arrangeFlow(live) {
   var fog = S.graph.fog || [];
   var goal = {w: GOAL_W, h: GOAL_HEAD + (fog.length ? FOG_HEAD + fog.length * FOG_ROW + 8 : 0)};
-  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: S.flow});
-  S.flow.nodes.forEach(function(b, i) { S.nodes[i].x = b.x; S.nodes[i].y = b.y; });
+  var was = S.flow;
+  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: live ? was : null});
+  S.flow.goal.rows = fog.map(function(f, i) { return {title: f.title, clearsWith: f.clearsWith, i: i}; });
+  var same = live && S.morph && look(S.flow) === look(was);
+  S.flow.nodes.forEach(function(b, i) { b.n = S.nodes[i]; b.n.x = b.x; b.n.y = b.y; });
+  if (same) return; // the running morph already ends there
+  var from = live ? S.shown : null;
+  S.morph = from ? {from: from, at: null} : null;
+  show(from || S.flow, from ? 0 : 1);
+}
+
+function look(layout) {
+  return JSON.stringify(layout, function(k, v) { return k === "n" || k === "seed" ? undefined : v; });
+}
+
+function show(from, p) {
+  S.shown = tween(from, S.flow, p);
+  S.shown.nodes.forEach(function(b) { b.n._x = b.x; b.n._y = b.y; });
+}
+
+// The clock starts on the first frame drawn, so an update in a hidden tab still morphs.
+function place() {
+  if (!S.morph) return;
+  if (S.morph.at === null) S.morph.at = S.clock;
+  var p = clamp((S.clock - S.morph.at) / MORPH, 0, 1);
+  show(S.morph.from, p);
+  if (p >= 1) S.morph = null;
 }
 
 // --- shapes -----------------------------------------------------------------
@@ -103,21 +131,25 @@ function drawTitle(n, c, x, y) {
 }
 
 // --- routes -----------------------------------------------------------------
+// A route on its way out has lost its tickets or edge, and keeps the dimming it last had.
 function routeStyle(r, edges) {
-  if (r.from === "start" || r.to === "goal") {
+  var ends = r.from === "start" || r.to === "goal";
+  if (ends) {
     var end = S.byNum[r.from === "start" ? r.to : r.from];
-    return {r: r, alpha: end ? end.ha : 1, ends: true};
+    if (end) r.dim = end.ha;
+  } else {
+    var e = edges[r.from + ">" + r.to], a = S.byNum[r.from], b = S.byNum[r.to];
+    if (e && a && b) r.dim = e.fa * Math.min(a.ha, b.ha);
   }
-  var e = edges[r.from + ">" + r.to], a = S.byNum[r.from], b = S.byNum[r.to];
-  return {r: r, alpha: (e ? e.fa : 1) * (a && b ? Math.min(a.ha, b.ha) : 1), ends: false};
+  return {r: r, alpha: (r.dim != null ? r.dim : 1) * r.alpha, ends: ends};
 }
 
-function drawRoute(it, alpha) {
+function drawRoute(it, satisfied, alpha) {
   var r = it.r, pts = r.pts, last = pts[pts.length - 1], prev = pts[pts.length - 2];
-  var color = r.satisfied ? (it.ends ? "#54705f" : "#8fb99a") : (it.ends ? "#3b4252" : "#6f7889");
-  ctx.globalAlpha = alpha * it.alpha;
+  var color = satisfied ? (it.ends ? "#54705f" : "#8fb99a") : (it.ends ? "#3b4252" : "#6f7889");
+  ctx.globalAlpha = alpha;
   ctx.strokeStyle = color; ctx.lineWidth = it.ends ? 1.2 : 1.6;
-  ctx.setLineDash(r.satisfied ? [] : [6, 5]);
+  ctx.setLineDash(satisfied ? [] : [6, 5]);
   ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
   for (var i = 1; i + 1 < pts.length; i++) {
     var p = pts[i - 1], q = pts[i], s = pts[i + 1];
@@ -136,14 +168,20 @@ function drawRoutes() {
   var edges = {};
   S.edges.forEach(function(e) { edges[e.from + ">" + e.to] = e; });
   // Lit and satisfied routes go last, so they stay on top where routes share a line.
-  S.flow.routes.map(function(r) { return routeStyle(r, edges); })
-    .sort(function(a, b) { return a.alpha - b.alpha || a.r.satisfied - b.r.satisfied; })
-    .forEach(function(it) { if (it.alpha >= 0.002) drawRoute(it, S.mapAlpha); });
+  S.shown.routes.map(function(r) { return routeStyle(r, edges); })
+    .sort(function(a, b) { return a.alpha - b.alpha || a.r.sat - b.r.sat; })
+    .forEach(function(it) {
+      // A route whose dependency is turning cross fades between its two looks.
+      [false, true].forEach(function(satisfied) {
+        var alpha = S.mapAlpha * it.alpha * (satisfied ? it.r.sat : 1 - it.r.sat);
+        if (alpha >= 0.002) drawRoute(it, satisfied, alpha);
+      });
+    });
 }
 
 // --- start and goal ---------------------------------------------------------
 function drawStart() {
-  var s = S.flow.start;
+  var s = S.shown.start;
   roundRect(s.x, s.y, s.w, s.h, s.h / 2);
   ctx.fillStyle = "#121a28"; ctx.fill(); ctx.strokeStyle = "#a8c8f0"; ctx.lineWidth = 1.4; ctx.stroke();
   if (S.cam.s < 0.2) return;
@@ -158,17 +196,19 @@ function drawStart() {
 }
 
 function drawGoal(fogDim) {
-  var g = S.flow.goal, left = g.x - g.w / 2, top = g.y - g.h / 2, fog = S.graph.fog || [];
+  var g = S.shown.goal, left = g.x - g.w / 2, top = g.y - g.h / 2;
   roundRect(g.x, g.y, g.w, g.h, 14);
   ctx.fillStyle = "#11100f"; ctx.fill(); ctx.strokeStyle = "rgba(255,214,150,0.6)"; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = "#ffd696";
   ctx.fillText(fit("GOAL" + (S.graph.name ? ": " + S.graph.name : ""), g.w - 24), g.x, top + 28);
-  if (!fog.length) return;
-  ctx.globalAlpha = S.mapAlpha * fogDim;
+  if (!g.rows.length) return;
+  ctx.save(); roundRect(g.x, g.y, g.w, g.h, 14); ctx.clip(); // the box may still be growing
+  ctx.globalAlpha = S.mapAlpha * fogDim * Math.max.apply(null, g.rows.map(function(f) { return f.alpha; }));
   ctx.textAlign = "left"; ctx.font = "600 9.5px " + MONO; ctx.fillStyle = "#8b93a3";
   ctx.fillText("NOT YET SPECIFIED", left + 14, top + GOAL_HEAD + 12);
-  fog.forEach(function(f, i) {
-    var y = top + GOAL_HEAD + FOG_HEAD + i * FOG_ROW + FOG_ROW / 2 - 3;
+  g.rows.forEach(function(f) {
+    var y = top + GOAL_HEAD + FOG_HEAD + f.i * FOG_ROW + FOG_ROW / 2 - 3;
+    ctx.globalAlpha = S.mapAlpha * fogDim * f.alpha;
     roundRect(g.x, y, g.w - 24, FOG_ROW - 5, 6);
     ctx.fillStyle = "rgba(140,112,216,0.12)"; ctx.fill();
     ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(150,132,205,0.55)"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
@@ -178,6 +218,7 @@ function drawGoal(fogDim) {
     ctx.textAlign = "right"; ctx.font = "10px " + MONO;
     ctx.fillText(ref, left + g.w - 20, y + 4);
   });
+  ctx.restore();
 }
 
 // --- painter ----------------------------------------------------------------
@@ -185,15 +226,19 @@ function backdrop(W, H) {
   ctx.fillStyle = "#08090c"; ctx.fillRect(0, 0, W, H);
 }
 
-function place(n) { n._x = n.px; n._y = n.py; }
-
 function world(fogDim) {
-  if (!S.flow) return;
+  if (!S.shown) return;
   drawRoutes();
   ctx.globalAlpha = S.mapAlpha; drawStart(); drawGoal(fogDim);
   // Dimmed tickets go first so the lit chain stays on top.
-  S.nodes.forEach(function(n) { if (n.fa < 1 && n.ha >= 0.002) drawTicket(n, S.mapAlpha * n.fa * n.ha); });
-  S.nodes.forEach(function(n) { if (n.fa >= 1 && n.ha >= 0.002) drawTicket(n, S.mapAlpha * n.ha); });
+  function tickets(lit) {
+    S.shown.nodes.forEach(function(b) {
+      var n = b.n;
+      if ((n.fa >= 1) === lit && n.ha * b.alpha >= 0.002) drawTicket(n, S.mapAlpha * Math.min(n.fa, 1) * n.ha * b.alpha);
+    });
+  }
+  tickets(false);
+  tickets(true);
 }
 
 // All flowchart text sits inside boxes and scales with them, so world() draws it.
@@ -207,9 +252,10 @@ function inBox(n, w, h, mx, my, pad) {
 
 function hit(mx, my, pad) {
   var p = pad || 0;
-  var n = S.nodes.find(function(n) { return inBox(n, TICKET.w, TICKET.h, mx, my, p); });
-  if (n) return n;
-  return S.flow && inBox(S.flow.start, START.w, START.h, mx, my, p) ? "start" : null;
+  // What is on screen, so a ticket that is still faint or already gone takes no clicks.
+  var b = S.shown && S.shown.nodes.find(function(b) { return b.alpha >= 0.5 && S.byNum[b.num] && inBox(b.n, TICKET.w, TICKET.h, mx, my, p); });
+  if (b) return b.n;
+  return S.shown && inBox(S.shown.start, START.w, START.h, mx, my, p) ? "start" : null;
 }
 
 export var flowChart = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};

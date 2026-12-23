@@ -161,9 +161,12 @@ test("unknown blockers, self blockers, repeats and cycles on disk do not break i
 });
 
 test("laying out a map again from its own result changes nothing", () => {
-  for (const [name, g] of graphs()) for (const d of DIRS) {
+  // A graph whose boxes moved when it was laid out again.
+  const moved = [[1], [3, [1]], [4], [5, [4]], [8], [12, [3, 4, 8]], [16, [3, 5]], [17, [8, 16]]].map(([num, blockers]) => node(num, blockers));
+  const shown = ({ seed, ...drawn }) => drawn;
+  for (const [name, g] of [...graphs(), ["moved boxes", { nodes: moved }]]) for (const d of DIRS) {
     const first = lay(g, d);
-    assert.deepEqual(columnOrder(lay(g, d, first), d), columnOrder(first, d), `${name} ${d}`);
+    assert.deepEqual(shown(lay(g, d, first)), shown(first), `${name} ${d}`);
   }
 });
 
@@ -254,4 +257,53 @@ test("a long route with room beside it does not step like a staircase", () => {
   const g = { nodes: [node(1), node(2, [1]), node(3, [1, 2]), node(4, [2, 3]), node(5, [1, 2, 3, 4]), node(6, [2, 4])] };
   const { pts } = lay(g).routes.find((r) => r.from === 2 && r.to === 5);
   assert.ok(pts.length <= 6, JSON.stringify(pts));
+});
+
+// The connected group of every ticket: groups are stacked as blocks, so order only holds within one.
+function groups(nodes) {
+  const root = new Map(nodes.map((n) => [n.num, n.num]));
+  const find = (n) => (root.get(n) === n ? n : find(root.get(n)));
+  nodes.forEach((n) => (n.blockers || []).filter((b) => root.has(b)).forEach((b) => root.set(find(b), find(n.num))));
+  return (num) => find(num);
+}
+
+// Column by column, the tickets that share it before and after an edit, in the order each layout has them.
+function shared(before, after, d) {
+  const was = Object.values(columnOrder(before, d)), now = Object.values(columnOrder(after, d));
+  return was.flatMap((col) => now.map((next) => [col.filter((n) => next.includes(n)), next.filter((n) => col.includes(n))]));
+}
+
+test("adding a leaf keeps the order of the tickets already there", () => {
+  for (const [name, g] of graphs().slice(0, 40)) {
+    const before = lay(g);
+    for (const leafOf of g.nodes) {
+      const after = lay({ nodes: [...g.nodes, node(1000, [leafOf.num])] }, "E", before);
+      for (const [was, now] of shared(before, after, "E")) assert.deepEqual(now, was, `${name}: after #${leafOf.num}`);
+    }
+  }
+});
+
+test("after any edit, linked tickets that still share a column keep their order", () => {
+  for (const [name, g] of graphs().slice(0, 60)) {
+    if (!g.nodes.length) continue;
+    const before = lay(g), rnd = mulberry32(7), pick = () => g.nodes[Math.floor(rnd() * g.nodes.length)];
+    for (let i = 0; i < 5; i++) {
+      const [a, b] = [pick(), pick()].sort((x, y) => x.num - y.num), gone = pick();
+      const relink = (num, blockers) => g.nodes.map((n) => (n.num === num ? { ...n, blockers } : n));
+      const edits = {
+        "add a link": relink(b.num, [...(b.blockers || []), a.num]),
+        "drop the links of a ticket": relink(a.num, []),
+        "delete a ticket": g.nodes.filter((n) => n !== gone).map((n) => ({ ...n, blockers: (n.blockers || []).filter((x) => x !== gone.num) })),
+      };
+      for (const [edit, nodes] of Object.entries(edits)) {
+        const group = groups(nodes);
+        for (const [was, now] of shared(before, lay({ nodes }, "E", before), "E")) {
+          for (const root of new Set(was.map(group))) {
+            const own = (list) => list.filter((n) => group(n) === root);
+            assert.deepEqual(own(now), own(was), `${name}: ${edit}`);
+          }
+        }
+      }
+    }
+  }
 });
