@@ -7,9 +7,31 @@ The choice is saved in the browser, and the first visit follows the system setti
 
 ![The install page in dark mode, on the star sky](../images/dark-mode-dark.png)
 
+## Star map or flowchart
+
+The button next to the moon or sun switches the whole site between the star map and the [flowchart](flowchart.md) look.
+Its icon shows the style you switch to, and the choice is saved in the browser.
+
+![The style button in the header, next to the light and dark button](../images/docs-flowchart-toggle.png)
+
+The [demo](../demo.md) follows both header buttons right away.
+The star map has no light theme, so in that style the demo stays dark.
+
+## Flowchart backdrop
+
+In flowchart style, faint little flowcharts on a dot grid replace the sky.
+
+![The install page in flowchart style, dark](../images/docs-flowchart-dark.png)
+
+![The install page in flowchart style, light](../images/docs-flowchart-light.png)
+
+- Every chart runs from a start point to an end point, and most are small.
+- Each one resolves a step every 30 seconds, then starts over.
+- With `prefers-reduced-motion` they stay still.
+
 ## The sky
 
-Both schemes draw the same sky: three layers of stars that twinkle and drift very slightly, and a few small constellations.
+In star map style, both schemes draw the same sky: three layers of stars that twinkle and drift very slightly, and a few small constellations.
 Stars shift a little as you scroll, and the header, tabs and sidebar are translucent so the sky shows through.
 The text column sits on a faint, blurred panel that mutes the sky behind it, so reading stays easy.
 With `prefers-reduced-motion` the stars stay still and no shooting star appears.
