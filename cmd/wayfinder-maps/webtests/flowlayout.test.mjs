@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { flowLayout } from "../web/js/flowlayout.js";
-import { toLocal } from "../web/js/direction.js";
+import { flowToLocal as toLocal } from "../web/js/direction.js";
 import { mulberry32 } from "../web/js/util.js";
 
-const DIRS = ["E", "S", "N"];
+const DIRS = ["E", "S", "W", "N"];
 const SIZES = { ticket: { w: 204, h: 64 }, start: { w: 112, h: 36 }, goal: { w: 250, h: 180 } };
 const EPS = 1e-6;
 
@@ -42,6 +42,8 @@ function depths(g) {
 const connected = (g) => new Set(g.nodes.flatMap((n) => (n.blockers.length ? [n.num, ...n.blockers] : [])));
 
 const boxes = (l) => [...l.nodes, { num: "start", ...l.start }, { num: "goal", ...l.goal }];
+// What must stay apart, and what a route may end on: the group stands in for the tickets inside it.
+const outer = (l) => [...boxes(l).filter((b) => !l.loose.includes(b.num)), ...(l.group ? [{ num: "loose", ...l.group }] : [])];
 const inside = (p, b) => Math.abs(p.x - b.x) < b.w / 2 - EPS && Math.abs(p.y - b.y) < b.h / 2 - EPS;
 const onEdge = (p, b) => !inside(p, b) && Math.abs(p.x - b.x) <= b.w / 2 + EPS && Math.abs(p.y - b.y) <= b.h / 2 + EPS;
 const overlap = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - EPS && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - EPS;
@@ -52,7 +54,12 @@ function crosses(p, q, b) {
 
 test("every number is finite and no two boxes overlap", () => {
   for (const [name, g] of graphs()) for (const d of DIRS) {
-    const l = lay(g, d), all = boxes(l);
+    const l = lay(g, d), all = outer(l);
+    const held = l.nodes.filter((b) => l.loose.includes(b.num));
+    held.forEach((a, i) => {
+      assert.ok([-1, 1].every((s) => Math.abs(a.x + s * a.w / 2 - l.group.x) < l.group.w / 2 && Math.abs(a.y + s * a.h / 2 - l.group.y) < l.group.h / 2), `${name} ${d}: #${a.num} outside the group`);
+      held.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), `${name} ${d}: ${a.num} over ${b.num}`));
+    });
     assert.equal(l.nodes.length, g.nodes.length, name);
     const nums = [...all.flatMap((b) => [b.x, b.y, b.w, b.h]), ...l.routes.flatMap((r) => r.pts.flatMap((p) => [p.x, p.y])), ...Object.values(l.bbox)];
     assert.ok(nums.every(Number.isFinite), `${name} ${d}: not finite`);
@@ -60,7 +67,7 @@ test("every number is finite and no two boxes overlap", () => {
   }
 });
 
-test("every connected box sits at its dependency depth, unconnected ones in a row apart", () => {
+test("every connected box sits at its dependency depth, unconnected ones in a group apart", () => {
   for (const [name, g] of graphs()) for (const d of DIRS) {
     const l = lay(g, d), depth = depths(g), linked = connected(g);
     const along = new Map(l.nodes.map((b) => [b.num, toLocal(d, b.x, b.y).x]));
@@ -72,16 +79,15 @@ test("every connected box sits at its dependency depth, unconnected ones in a ro
     const loose = g.nodes.filter((n) => !linked.has(n.num)).map((n) => n.num);
     assert.deepEqual(l.loose, loose, `${name} ${d}`);
     if (!loose.length) continue;
-    assert.equal(new Set(loose.map((n) => across.get(n))).size, 1, `${name} ${d}: not one row`);
-    linked.forEach((num) => assert.ok(across.get(num) < across.get(loose[0]), `${name} ${d}: #${num} past the row`));
+    linked.forEach((num) => loose.forEach((n) => assert.ok(across.get(num) < across.get(n), `${name} ${d}: #${num} past #${n}`)));
   }
 });
 
 test("every route runs orthogonally from its source box to its target box, around all others", () => {
   for (const [name, g] of graphs()) for (const d of DIRS) {
-    const l = lay(g, d), by = new Map(boxes(l).map((b) => [b.num, b]));
+    const l = lay(g, d), by = new Map(outer(l).map((b) => [b.num, b]));
     const blockerEdges = g.nodes.flatMap((n) => n.blockers.map((b) => `${b}>${n.num}`));
-    const routed = l.routes.filter((r) => r.from !== "start" && r.to !== "goal").map((r) => `${r.from}>${r.to}`);
+    const routed = l.routes.filter((r) => typeof r.from === "number" && typeof r.to === "number").map((r) => `${r.from}>${r.to}`);
     assert.deepEqual(routed.sort(), blockerEdges.sort(), `${name} ${d}`);
     for (const r of l.routes) {
       const at = `${name} ${d} ${r.from}>${r.to}`, from = by.get(r.from), to = by.get(r.to);
@@ -90,7 +96,7 @@ test("every route runs orthogonally from its source box to its target box, aroun
       r.pts.slice(1).forEach((q, i) => {
         const p = r.pts[i], dx = Math.abs(p.x - q.x), dy = Math.abs(p.y - q.y);
         assert.ok((dx < EPS) !== (dy < EPS), `${at}: segment ${i} is diagonal or empty`);
-        boxes(l).forEach((b) => assert.ok(!crosses(p, q, b), `${at}: crosses ${b.num}`));
+        outer(l).forEach((b) => assert.ok(!crosses(p, q, b), `${at}: crosses ${b.num}`));
       });
     }
   }
@@ -100,12 +106,13 @@ test("start feeds every connected root and every connected leaf feeds the goal",
   const l = lay({ nodes: [node(1), node(2, [1]), { ...node(3, [1]), status: "resolved" }, node(4)] });
   assert.deepEqual(l.routes.map((r) => [r.from, r.to, r.satisfied]).sort(), [
     [1, 2, false], [1, 3, false], [2, "goal", false], [3, "goal", true], ["start", 1, true],
+    ["start", "loose", true], ["loose", "goal", false],
   ].sort());
 });
 
-test("E reads left to right, S top to bottom, N bottom to top", () => {
+test("E reads left to right, S top to bottom, W right to left, N bottom to top", () => {
   const g = { nodes: [node(1), node(2, [1])] };
-  const ahead = { E: (a, b) => b.x > a.x, S: (a, b) => b.y > a.y, N: (a, b) => b.y < a.y };
+  const ahead = { E: (a, b) => b.x > a.x, W: (a, b) => b.x < a.x, S: (a, b) => b.y > a.y, N: (a, b) => b.y < a.y };
   for (const d of DIRS) {
     const l = lay(g, d), [a, b] = l.nodes;
     assert.ok(ahead[d](l.start, a) && ahead[d](a, b) && ahead[d](b, l.goal), d);
@@ -193,7 +200,7 @@ test("routes without a shared end never run along the same line", () => {
 test("bbox is the tight box around every box and route point", () => {
   for (const [name, g] of graphs()) for (const d of DIRS) {
     const l = lay(g, d);
-    const pts = [...boxes(l).flatMap((b) => [{ x: b.x - b.w / 2, y: b.y - b.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }]), ...l.routes.flatMap((r) => r.pts)];
+    const pts = [...[...boxes(l), ...(l.group ? [l.group] : [])].flatMap((b) => [{ x: b.x - b.w / 2, y: b.y - b.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }]), ...l.routes.flatMap((r) => r.pts)];
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     const { x, y, w, h } = l.bbox;
     [[x, Math.min(...xs)], [y, Math.min(...ys)], [x + w, Math.max(...xs)], [y + h, Math.max(...ys)]]
@@ -344,5 +351,31 @@ test("a stable layout keeps blockers first and settle, on any map", () => {
     const l = relay(g, before);
     for (const n of g.nodes) for (const b of n.blockers) assert.ok(column(l, b) < column(l, n.num), `random ${seed}: ${b}>${n.num}`);
     assert.deepEqual(relay(g, l), l, `random ${seed}`);
+  }
+});
+
+test("unconnected tickets close up along the map before they take another line", () => {
+  const map = (n) => ({ nodes: [node(1), node(2, [1]), node(3, [2]), node(4, [3]), ...Array.from({ length: n }, (_, i) => node(10 + i))] });
+  for (const d of DIRS) {
+    const lines = (n) => {
+      const l = lay(map(n), d), at = l.loose.map((num) => toLocal(d, ...Object.values(l.nodes.find((b) => b.num === num)).slice(1, 3)));
+      return { across: new Set(at.map((p) => Math.round(p.y))).size, step: at[1].x - at[0].x };
+    };
+    assert.equal(lines(4).across, 1, d);
+    assert.equal(lines(5).across, 1, d);
+    assert.ok(lines(5).step < lines(4).step, d);
+    assert.ok(lines(40).across > 1, d);
+  }
+});
+
+// The group's title is on top in every direction, so its box and arrows are not mirrored from S to N.
+const unmirrored = (l) => ({ ...l, group: null, routes: l.routes.filter((r) => r.from !== "loose" && r.to !== "loose") });
+
+test("W mirrors E and N mirrors S", () => {
+  const flip = (l, k) => JSON.parse(JSON.stringify([l.nodes, l.start, l.goal, l.group, l.routes], (key, v) => (key === k ? 0 - v : v)));
+  const same = (l) => JSON.parse(JSON.stringify([l.nodes, l.start, l.goal, l.group, l.routes]));
+  for (const [name, g] of graphs()) {
+    assert.deepEqual(same(lay(g, "W")), flip(lay(g, "E"), "x"), `${name} W`);
+    assert.deepEqual(same(unmirrored(lay(g, "N"))), flip(unmirrored(lay(g, "S")), "y"), `${name} N`);
   }
 });

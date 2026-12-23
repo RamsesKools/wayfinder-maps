@@ -418,8 +418,8 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 .cbtn.cnone .cglyph{fill:currentColor;stroke:none}
 .cbtn.on{color:var(--c-on)}
 .cbtn.on .cglyph{filter:drop-shadow(0 0 2px var(--c-on-glow)) drop-shadow(0 0 4px var(--c-on-glow-2))}
-/* The flowchart only flows east for now, so the dial keeps just that arrow. */
-#compass.flow .cbtn:not([data-dir=E]){visibility:hidden}
+/* The flowchart takes fewer directions (FLOW_DIRS in direction.js). */
+#compass.flow .cbtn:not([data-dir=E],[data-dir=S],[data-dir=W],[data-dir=N]){visibility:hidden}
 /* Style, theme and help: small round buttons, the toggles each showing what they switch to. */
 #stylebtn,#themebtn,#helpbtn{display:flex;flex:none;width:32px;height:32px;padding:0;
   align-items:center;justify-content:center;cursor:pointer;color:var(--c-muted);

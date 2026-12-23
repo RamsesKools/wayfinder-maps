@@ -44,7 +44,7 @@ export function col(n) { return (n.kind === "implement" ? COL_IMPL : COL)[n.stat
 // The canvas colours of both styles; sky is what only the star map uses.
 const DARK = {
   status: COL, label: LABELCOL, text: "#c8ccd6", afk: AFKCOL, hitl: HITLCOL, decision: DECISIONCOL,
-  dim: 0.15, bg: "#08090c", box: "#0b0e15", tint: 0.18, tintLit: 0.28, halo: 1, selected: "rgba(255,255,255,0.85)", undermined: "#e06c75",
+  dim: 0.15, bg: "#08090c", grid: "rgba(139,169,255,0.13)", box: "#0b0e15", tint: 0.18, tintLit: 0.28, halo: 1, selected: "rgba(255,255,255,0.85)", undermined: "#e06c75",
   route: "#6f7889", routeDone: "#8fb99a", end: "#3b4252", endDone: "#54705f",
   startFill: "#121a28", startLine: "#a8c8f0", startText: "#c4daf6",
   goalFill: "#11100f", goalLine: "rgba(255,214,150,0.6)", goalText: "#ffd696",
@@ -71,7 +71,7 @@ const LIGHT = {
   },
   label: {resolved: "#2f5a44", frontier: "#0f4f86", claimed: "#6e4a00", blocked: "#6b4444", out_of_scope: "#6f6977"},
   text: "#1b2629", afk: "#146f5e", hitl: "#6e5a2c", decision: "#4a6391",
-  dim: 0.28, bg: "#f8f7f6", box: "#ffffff", tint: 0.12, tintLit: 0.2, halo: 1.5, selected: "rgba(27,38,41,0.85)", undermined: "#c8434f",
+  dim: 0.28, bg: "#f8f7f6", grid: "rgba(62,119,220,0.2)", box: "#ffffff", tint: 0.12, tintLit: 0.2, halo: 1.5, selected: "rgba(27,38,41,0.85)", undermined: "#c8434f",
   route: "#7a878e", routeDone: "#4f8a63", end: "#bcc4c8", endDone: "#9fc3a8",
   startFill: "#eaf1fd", startLine: "#3e77dc", startText: "#1e4a9c",
   goalFill: "#fff8ec", goalLine: "rgba(176,120,30,0.7)", goalText: "#805410",

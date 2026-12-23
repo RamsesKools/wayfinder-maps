@@ -68,9 +68,10 @@ function layoutFresh() {
 // itself out and fades back in. The choice is saved server-side so it survives
 // restarts, including app mode's random port.
 export function setDirection(dir) {
-  if (dir === S.dir) return;
-  S.dir = dir;
-  if (S.override.dir === null) save({direction: dir}); // an address override lasts for this page load only
+  var flow = S.style === "flowchart", key = flow ? "flowDir" : "dir";
+  if (dir === S[key]) return;
+  S[key] = dir;
+  if (S.override[key] === null) save(flow ? {flowDir: dir} : {direction: dir}); // an address override lasts for this page load only
   redraw();
 }
 

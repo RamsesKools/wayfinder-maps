@@ -10,7 +10,7 @@ import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
-import {DEFAULT, isDir} from "./direction.js";
+import {DEFAULT, isDir, isFlowDir} from "./direction.js";
 import {isStatic, loadPrefs, localStore, overrides} from "./static.js";
 import {FOCUS_MODES} from "./focus.js";
 
@@ -57,13 +57,13 @@ var topbarEl = document.getElementById("topbar");
 new ResizeObserver(function() { document.documentElement.style.setProperty("--topbarb", topbarEl.getBoundingClientRect().bottom + "px"); }).observe(topbarEl);
 
 var compassEl = document.getElementById("compass");
-var setCompass = mountCompass(compassEl, function(d) { if (S.style !== "flowchart") setDirection(d); syncCompass(); });
+var setCompass = mountCompass(compassEl, function(d) { setDirection(d); syncCompass(); });
 var syncStyleBtn = mountStyle(document.getElementById("stylebtn"), function(style) { setStyle(style); syncStyle(); });
-// The flowchart flows east whatever the star map's direction is.
+// Each style keeps its own direction, and the flowchart offers fewer (see style.css).
 function syncCompass() {
   var flow = S.style === "flowchart";
   compassEl.classList.toggle("flow", flow);
-  setCompass(flow ? "E" : S.dir);
+  setCompass(flow ? S.flowDir : S.dir);
 }
 var syncThemeBtn = mountTheme(document.getElementById("themebtn"), function(theme) { setTheme(theme); syncThemeBtn(); });
 function syncStyle() { syncStyleBtn(); syncThemeBtn(); syncCompass(); applyZoomMode(); }
@@ -75,7 +75,7 @@ function ov(override, saved) { return override === null ? saved : override; }
 
 function bootStatic() {
   var prefs = loadPrefs(localStore());
-  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; S.style = prefs.style; S.theme = prefs.theme; syncStyle(); syncSettings();
+  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; S.style = prefs.style; S.theme = prefs.theme; S.flowDir = ov(S.override.flowDir, prefs.flowDir); syncStyle(); syncSettings();
   loadStaticMap().catch(function(e) { console.error("wayfinder-maps: could not load graph.json", e); });
 }
 
@@ -85,6 +85,7 @@ function bootServer() {
   // The saved settings have to be known before the first layout runs.
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap"; S.theme = st.theme === "light" ? "light" : "dark";
+    S.flowDir = ov(S.override.flowDir, isFlowDir(st.flowDir) ? st.flowDir : DEFAULT);
     S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     var at = resume.boot(init);

@@ -10,7 +10,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 ## The viewer
 
-- [Flowchart mode](flowchart.md): switch the star map to a left to right flowchart, dark or light, that morphs on live updates, with an optional stable layout, and back.
+- [Flowchart mode](flowchart.md): switch the star map to a flowchart, in four directions, dark or light, that morphs on live updates, with an optional stable layout, and back.
 - [Light map](settings.md#theme): a sun and moon button turns the star map or flowchart light.
 - [Start and goal](start-and-goal.md): the map reads as a journey, with the fog gathered in the goal, where an item [clicks through](start-and-goal.md#click-through-the-fog) to the ticket that clears it.
 - [Focus mode](focus-mode.md): click a ticket to light its dependency chain and dim the rest, with a choice of which part stays lit.

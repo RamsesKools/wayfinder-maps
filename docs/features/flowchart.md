@@ -1,6 +1,6 @@
 # Flowchart mode
 
-The same map as a flowchart, left to right, in dark or light, for when you want to read the dependencies more than watch the stars.
+The same map as a flowchart, in four directions, dark or light, for when you want to read the dependencies more than watch the stars.
 
 ![The release notes generator map as a flowchart, from a start pill with the map's title on the left through ticket boxes to a goal box on the right](../images/flowchart.png)
 
@@ -18,6 +18,8 @@ The choice is saved as the `style` [setting](settings.md#style), and an exported
 A sun or moon button next to the style button switches the theme.
 The sun switches to light, the moon back to dark, just like on this site.
 
+Behind the boxes sits the same faint dot grid as the docs site, in dark and light, drifting slightly as you pan.
+
 ![The same flowchart in the light theme](../images/flowchart-light.png)
 
 ![A selected ticket in the light theme, its chain lit and the rest dimmed](../images/flowchart-light-select.png)
@@ -31,9 +33,24 @@ The same button switches the [star map](settings.md#theme) too.
 - Status colors match the star map, and frontier boxes carry the [AFK or HITL](afk-hitl.md) badge.
 - Solid arrows come from resolved tickets, dashed ones are still waiting.
 - The goal is one box listing everything not yet specified, with the ticket that will clear each item, which you can [click through to](start-and-goal.md#click-through-the-fog).
-- Tickets without any blocking link sit in a row of their own at the bottom.
+- Tickets without any blocking link sit together in a dashed [box of their own](#tickets-without-dependencies).
 
 Below 75% zoom, boxes show only their ticket number, and the start and goal boxes just say START and GOAL.
+
+## Directions
+
+The [compass](compass.md) offers four: left to right (the default), right to left, top to bottom and bottom to top.
+Right to left mirrors left to right, and bottom to top mirrors top to bottom.
+
+![The same flowchart flowing east, west, south and north](../images/flowchart-directions.png)
+
+The flowchart keeps its own direction, the `flowDir` [setting](settings.md#where-settings-are-saved), so switching back finds the star map as you left it.
+
+## Tickets without dependencies
+
+Tickets that block nothing and wait on nothing share a dashed box, with one arrow from the start and one to the goal.
+The box sits below the map, or to its right when the flow is vertical, and its arrow to the goal turns solid once all of them are resolved.
+As it fills up the tickets first move closer together, and only then start another line.
 
 ## Live updates
 
@@ -70,5 +87,3 @@ Click a box to open its ticket, as you would a star.
 The legend swaps the star and the station for the two box shapes.
 
 ![The legend in flowchart mode: status colors, the two box shapes, and the AFK and HITL icons](../images/flowchart-legend.png)
-
-The flowchart always flows left to right, so the compass offers only that direction.
