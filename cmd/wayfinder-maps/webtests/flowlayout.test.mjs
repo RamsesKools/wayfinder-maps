@@ -229,3 +229,29 @@ test("long routes have no small jogs", () => {
     }
   }
 });
+
+// Where each route of a small graph turns across the flow: the x of its first and last cross run.
+const lanes = (l, from, to) => {
+  const { pts } = l.routes.find((r) => r.from === from && r.to === to);
+  return { first: pts[1]?.x, last: pts.at(-2)?.x };
+};
+
+test("a pair leaving or reaching a box from opposite sides shares a lane", () => {
+  const out = lay({ nodes: [node(1), node(2, [1]), node(3, [1])] });
+  assert.equal(lanes(out, 1, 2).first, lanes(out, 1, 3).first);
+  const into = lay({ nodes: [node(1), node(2), node(3, [1, 2])] });
+  assert.equal(lanes(into, 1, 3).last, lanes(into, 2, 3).last);
+});
+
+test("a fan keeps one lane per arrow on each side, the farthest turning first, mirrored", () => {
+  const l = lay({ nodes: [node(1), node(2, [1]), node(3, [1]), node(4, [1]), node(5, [1])] });
+  const x = [2, 3, 4, 5].map((to) => lanes(l, 1, to).first);
+  assert.ok(x[0] < x[1], `${x}`);
+  assert.deepEqual([x[3], x[2]], [x[0], x[1]]);
+});
+
+test("a long route with room beside it does not step like a staircase", () => {
+  const g = { nodes: [node(1), node(2, [1]), node(3, [1, 2]), node(4, [2, 3]), node(5, [1, 2, 3, 4]), node(6, [2, 4])] };
+  const { pts } = lay(g).routes.find((r) => r.from === 2 && r.to === 5);
+  assert.ok(pts.length <= 6, JSON.stringify(pts));
+});

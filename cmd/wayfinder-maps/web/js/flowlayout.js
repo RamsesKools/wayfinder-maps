@@ -5,7 +5,7 @@ import {columns} from "./columns.js";
 import {toWorld} from "./direction.js";
 import {clamp} from "./util.js";
 
-var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP = 6, MIN_STEP = 24;
+var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP = 6, MIN_STEP = 24, CLEARANCE = 6;
 
 // flowLayout(graph, {dir, sizes, prev}) places graph.nodes ({num, blockers, status}).
 //   dir    "E", "S" or "N"
@@ -70,7 +70,9 @@ export function flowLayout(graph, opts) {
   Object.assign(start, {x: -pitch - Math.max(0, pill.a - ticket.a) / 2, y: mid, a: pill.a});
   Object.assign(goal, {x: goal.l * pitch + (box.a - ticket.a) / 2, y: mid, a: box.a});
 
-  var routes = route(chains, goal, Math.max(box.b / 2 - GOAL_INSET, 0));
+  var obstacles = [{x: start.x, y: start.y, w: start.a, h: pill.b}, {x: goal.x, y: goal.y, w: goal.a, h: box.b}];
+  items.forEach(function(it) { if (typeof it.id === "number") obstacles.push({x: it.x, y: it.y, w: it.a, h: ticket.b}); });
+  var routes = route(chains, goal, Math.max(box.b / 2 - GOAL_INSET, 0), obstacles);
 
   // Unconnected tickets get a row of their own past everything else.
   var looseY = Math.max(span, mid + box.b / 2) + slot * 1.1;
@@ -208,7 +210,7 @@ function place(rows, slot, top) {
 }
 
 // Orthogonal routes: every bend sits in the gap after a rank, on its own track.
-function route(chains, goal, goalReach) {
+function route(chains, goal, goalReach, obstacles) {
   var gaps = [];
   var routed = chains.map(function(c) {
     var segs = c.items.slice(1).map(function(b, i) {
@@ -240,24 +242,26 @@ function route(chains, goal, goalReach) {
     });
     return {from: r.chain.from, to: r.chain.to, satisfied: r.chain.satisfied, pts: straighten(pts)};
   });
-  unjog(lines);
+  straightenRuns(lines, obstacles);
   return lines;
 }
 
-// Snaps a run onto its neighbour's line where they are only a little apart and nothing else is on it.
+// Moves a run onto a neighbouring run's line wherever that costs nothing, so long routes bend less.
 // The first and last run stay on their ports.
-function unjog(lines) {
+function straightenRuns(lines, obstacles) {
   var changed = true;
   function snap(line) {
     var pts = line.pts;
     // Runs are pts[i] to pts[i + 1] for even i.
     for (var i = 2; i + 3 < pts.length; i += 2) {
       for (var side of [i - 1, i + 2]) {
-        var y = pts[side].y, step = Math.abs(y - pts[i].y);
-        if (!step || step >= MIN_STEP) continue;
-        var moved = pts.map(function(p, k) { return k === i || k === i + 1 ? {x: p.x, y: y} : p; });
-        if (shares(line, moved, lines)) continue;
-        line.pts = straighten(moved);
+        var y = pts[side].y;
+        if (y === pts[i].y) continue;
+        var moved = straighten(pts.map(function(p, k) { return k === i || k === i + 1 ? {x: p.x, y: y} : p; }));
+        if (blocked(moved, obstacles) || shares(line, moved, lines)) continue;
+        // A small jog is always worth removing, a long move only if it crosses and bundles no more than before.
+        if (Math.abs(y - pts[i].y) >= MIN_STEP && (crossed(line, moved, lines) > crossed(line, pts, lines) || bundled(line, moved, lines) > bundled(line, pts, lines))) continue;
+        line.pts = moved;
         return true;
       }
     }
@@ -266,33 +270,75 @@ function unjog(lines) {
   while (changed) changed = lines.filter(snap).length > 0;
 }
 
-// Would pts run along the same line as a route that has neither end in common with line?
-function shares(line, pts, lines) {
-  return lines.some(function(o) {
-    if (o === line || o.from === line.from || o.to === line.to) return false;
-    return pts.some(function(q, i) {
-      return i && o.pts.some(function(t, j) {
-        return j && ["x", "y"].some(function(k) {
-          var other = k === "x" ? "y" : "x", p = pts[i - 1], s = o.pts[j - 1];
-          if (p[k] !== q[k] || s[k] !== t[k] || Math.abs(p[k] - s[k]) > 0.001) return false;
-          return Math.min(Math.max(p[other], q[other]), Math.max(s[other], t[other])) > Math.max(Math.min(p[other], q[other]), Math.min(s[other], t[other]));
-        });
-      });
+function segments(pts) {
+  return pts.slice(1).map(function(q, i) {
+    var p = pts[i], flat = p.y === q.y, a = flat ? p.x : p.y, b = flat ? q.x : q.y;
+    return {flat: flat, at: flat ? p.y : p.x, lo: Math.min(a, b), hi: Math.max(a, b)};
+  });
+}
+
+function blocked(pts, obstacles) {
+  return segments(pts).some(function(s) {
+    return obstacles.some(function(o) {
+      var x = s.flat ? [s.lo, s.hi] : [s.at, s.at], y = s.flat ? [s.at, s.at] : [s.lo, s.hi];
+      return x[1] > o.x - o.w / 2 && x[0] < o.x + o.w / 2 && y[1] > o.y - o.h / 2 - CLEARANCE && y[0] < o.y + o.h / 2 + CLEARANCE;
     });
   });
 }
 
+function overlaps(s, t) { return s.flat === t.flat && Math.abs(s.at - t.at) < 0.001 && Math.min(s.hi, t.hi) > Math.max(s.lo, t.lo); }
+
+// Would pts run along the same line as a route that has neither end in common with line?
+function shares(line, pts, lines) {
+  var own = segments(pts);
+  return lines.some(function(o) {
+    if (o === line || o.from === line.from || o.to === line.to) return false;
+    return segments(o.pts).some(function(t) { return own.some(function(s) { return overlaps(s, t); }); });
+  });
+}
+
+// How many of the other routes' runs pts crosses.
+function crossed(line, pts, lines) {
+  var own = segments(pts), n = 0;
+  lines.forEach(function(o) {
+    if (o === line) return;
+    segments(o.pts).forEach(function(t) {
+      own.forEach(function(s) { if (s.flat !== t.flat && s.at > t.lo && s.at < t.hi && t.at > s.lo && t.at < s.hi) n++; });
+    });
+  });
+  return n;
+}
+
+// How much of pts runs on top of related routes.
+function bundled(line, pts, lines) {
+  var own = segments(pts), n = 0;
+  lines.forEach(function(o) {
+    if (o === line) return;
+    segments(o.pts).forEach(function(t) {
+      own.forEach(function(s) { if (s.flat && overlaps(s, t)) n += Math.min(s.hi, t.hi) - Math.max(s.lo, t.lo); });
+    });
+  });
+  return n;
+}
+
 // Spreads the cross runs of one gap over tracks, so no two routes share a line.
+// A pair leaving or reaching one port from opposite sides shares a track, so the two mirror each other.
 // A run leaving at the y where another arrives needs the earlier track.
 function assignTracks(segs) {
   function low(s) { return Math.min(s.ay, s.by); }
-  var left = segs.filter(function(s) { return s.ay !== s.by; }).sort(function(p, q) { return low(p) - low(q); });
+  function high(s) { return Math.max(s.ay, s.by); }
+  function mirrored(r, s) {
+    return (r.a === s.a && r.ay === s.ay && (r.by - r.ay) * (s.by - s.ay) < 0) ||
+      (r.b === s.b && r.by === s.by && (r.ay - r.by) * (s.ay - s.by) < 0);
+  }
+  var left = segs.filter(function(s) { return s.ay !== s.by; }).sort(function(p, q) { return low(p) - low(q) || high(q) - high(p); });
   var placed = [], tracks = [], taken = new Set();
   segs.forEach(function(s) { taken.add(s.ay).add(s.by); });
   function waitsOn(q) { return left.find(function(p) { return p.ay === q.by; }); }
   function free(s) {
-    var lo = low(s) - 4, hi = Math.max(s.ay, s.by) + 4;
-    return function(t) { return (tracks[t] || []).every(function(r) { return lo >= r[1] || hi <= r[0]; }); };
+    return function(t) {
+      return (tracks[t] || []).every(function(r) { return low(s) - 4 >= high(r) + 4 || high(s) + 4 <= low(r) - 4 || mirrored(r, s); });
+    };
   }
   while (left.length) {
     var s = left.find(function(q) { return !waitsOn(q); });
@@ -306,7 +352,7 @@ function assignTracks(segs) {
     var t = 0, fits = free(s);
     placed.forEach(function(p) { if (p.ay === s.by) t = Math.max(t, p.track + 1); });
     while (!fits(t)) t++;
-    (tracks[t] = tracks[t] || []).push([low(s) - 4, Math.max(s.ay, s.by) + 4]);
+    (tracks[t] = tracks[t] || []).push(s);
     s.track = t;
     placed.push(s);
     left.splice(left.indexOf(s), 1);
