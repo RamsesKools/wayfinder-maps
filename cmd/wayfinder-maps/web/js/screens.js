@@ -11,6 +11,7 @@ import {startFade} from "./draw.js";
 import {createPulls, schedule} from "./pulls.js";
 import {refreshGithub} from "./ghpicker.js";
 import {savePrefs, localStore} from "./static.js";
+import {isLight} from "./theme.js";
 import {arrangeFlow} from "./drawflow.js";
 
 function sortNodes(g) { return (g.nodes || []).slice().sort(function(a, b) { return a.num - b.num; }); }
@@ -28,6 +29,7 @@ function applyGraph(g) {
 function arrange(warm) {
   if (S.drawn !== S.style) warm = false;
   S.drawn = S.style;
+  applyTheme();
   if (S.drawn === "flowchart") { S.startPt = S.goalPt = null; S.fogPts = []; arrangeFlow(warm); return; }
   if (warm) relayoutWarm(); else layout();
   setupEndpoints(); setupFog();
@@ -57,6 +59,19 @@ export function setStyle(style) {
   redraw();
 }
 
+function applyTheme() {
+  S.light = isLight(S.theme, S.drawn, S.screen);
+  document.documentElement.classList.toggle("light", S.light);
+}
+
+export function setTheme(theme) {
+  if (theme === S.theme) return;
+  S.theme = theme;
+  save({theme: theme});
+  applyTheme();
+  if (S.graph) buildHud();
+}
+
 function save(patch) {
   if (S.static) savePrefs(localStore(), patch);
   else fetch("/api/settings", {method: "POST", headers: {"X-Wayfinder": "1"}, body: JSON.stringify(patch)}).catch(function() {});
@@ -64,7 +79,7 @@ function save(patch) {
 
 // redraw dissolves the open map, lays it out again and fades it back in.
 function redraw() {
-  if (!S.currentEffort || !S.nodes.length) return;
+  if (!S.currentEffort || !S.graph) return;
   startFade(S.mapAlpha, 0, 0.25, function() {
     layoutFresh(); buildHud();
     startFade(0, 1, 0.45);
@@ -209,6 +224,7 @@ export function leaveMap(next) {
   document.getElementById("topbar").style.display = "none";
   document.getElementById("compass").style.display = "none";
   document.getElementById("stylebtn").style.display = "none";
+  document.getElementById("themebtn").style.display = "none";
   closePanel();
   if (S.screen !== "map" || !S.nodes.length) { unmountMap(); next(); return; }
   next();                                  // destination appears at once
@@ -217,12 +233,14 @@ export function leaveMap(next) {
 
 function setScreen(s) {
   S.screen = s;
+  applyTheme();
   document.getElementById("splash").style.display = s === "splash" ? "flex" : "none";
   document.getElementById("maplist").style.display = s === "maplist" ? "flex" : "none";
   document.getElementById("hud").style.display = s === "map" ? "flex" : "none";
   document.getElementById("topbar").style.display = s === "map" ? "flex" : "none";
   document.getElementById("compass").style.display = s === "map" ? "grid" : "none";
   document.getElementById("stylebtn").style.display = s === "map" ? "flex" : "none";
+  document.getElementById("themebtn").style.display = s === "map" ? "flex" : "none";
   if (s !== "map") closePanel();
 }
 

@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
@@ -59,6 +61,27 @@ func listenAndRecord(addr, dir string) (net.Listener, error) {
 	return ln, nil
 }
 
+// serveBootLook serves index.html marked with a flowchart's look, so a map opened
+// at start never paints the star map first. It reports whether it did.
+func serveBootLook(w http.ResponseWriter) bool {
+	s := loadSettings()
+	if s.Style != "flowchart" {
+		return false
+	}
+	b, err := fs.ReadFile(webContent(), "index.html")
+	if err != nil {
+		return false
+	}
+	tag := `<html data-boot="flowchart">`
+	if s.Theme == "light" {
+		tag = `<html data-boot="flowchart" class="light">`
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(bytes.Replace(b, []byte("<html>"), []byte(tag), 1))
+	return true
+}
+
 // newServer serves the app: a single-page shell at "/" (splash, map list, and
 // the star-map), plus a small JSON API. `initial` is the optional CLI path — an
 // effort opens straight into its map, a project into its list, "" the splash.
@@ -80,6 +103,9 @@ func newServer(initial string) http.Handler {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if dev {
 			w.Header().Set("Cache-Control", "no-store")
+		}
+		if effort, _ := initialKind(initial); r.URL.Path == "/" && effort != "" && serveBootLook(w) {
+			return
 		}
 		files.ServeHTTP(w, r)
 	})

@@ -5,10 +5,10 @@ import {render} from "./draw.js";
 import {initStars} from "./drawstarmap.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
-import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle} from "./screens.js";
+import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle, setTheme} from "./screens.js";
 import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
-import {mountStyle} from "./stylebtn.js";
+import {mountStyle, mountTheme} from "./stylebtn.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
 import {DEFAULT, isDir} from "./direction.js";
 import {isStatic, loadPrefs, localStore, overrides} from "./static.js";
@@ -59,7 +59,8 @@ function syncCompass() {
   compassEl.classList.toggle("flow", flow);
   setCompass(flow ? "E" : S.dir);
 }
-function syncStyle() { syncStyleBtn(); syncCompass(); applyZoomMode(); }
+var syncThemeBtn = mountTheme(document.getElementById("themebtn"), function(theme) { setTheme(theme); syncThemeBtn(); });
+function syncStyle() { syncStyleBtn(); syncThemeBtn(); syncCompass(); applyZoomMode(); }
 var syncSettings = mountSettings();
 S.override = overrides(location.search);
 
@@ -68,7 +69,7 @@ function ov(override, saved) { return override === null ? saved : override; }
 
 function bootStatic() {
   var prefs = loadPrefs(localStore());
-  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; S.style = prefs.style; syncStyle(); syncSettings();
+  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; S.style = prefs.style; S.theme = prefs.theme; syncStyle(); syncSettings();
   loadStaticMap().catch(function(e) { console.error("wayfinder-maps: could not load graph.json", e); });
 }
 
@@ -77,7 +78,7 @@ function bootServer() {
   startAutoRefresh();
   // The saved settings have to be known before the first layout runs.
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
-    S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap";
+    S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap"; S.theme = st.theme === "light" ? "light" : "dark";
     S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     if (init.effort) loadMap(init.effort);
@@ -86,5 +87,9 @@ function bootServer() {
   }).catch(showSplash);
 }
 
+// The page arrives marked when a flowchart opens first (see serveBootLook), so no star map is painted before the settings are in.
+if (document.documentElement.dataset.boot === "flowchart") {
+  S.style = S.drawn = "flowchart"; S.light = document.documentElement.classList.contains("light");
+}
 resize(); initStars(); render();
 if (S.static) bootStatic(); else bootServer();

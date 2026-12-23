@@ -37,6 +37,9 @@ func TestExportWritesStaticSite(t *testing.T) {
 	if !strings.Contains(string(html), `<meta name="wayfinder-static"`) {
 		t.Error("index.html does not flag static mode")
 	}
+	if !strings.Contains(string(html), staticBoot) {
+		t.Error("export does not mark a flowchart before the first paint")
+	}
 
 	raw, err := os.ReadFile(filepath.Join(out, "graph.json"))
 	if err != nil {

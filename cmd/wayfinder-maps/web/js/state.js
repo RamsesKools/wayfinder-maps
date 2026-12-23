@@ -28,6 +28,10 @@ export const S = {
   // Page-address overrides (see overrides in static.js): zoom, freeze and dir, each null when absent.
   override: {zoom: null, freeze: null, dir: null},
 
+  // Map style, the light or dark setting, and light: whether the map on screen is drawn light (see theme.js).
+  theme: "dark",
+  light: false,
+
   // Flow direction of the map: a compass point, or "none" for the radial layout.
   dir: "E",
 

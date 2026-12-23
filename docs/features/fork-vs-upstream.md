@@ -14,7 +14,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [AFK or HITL frontier](afk-hitl.md) | Each ready ticket says whether an agent can take it |
 | [Split `status`, lint, graph JSON](implement-tickets.md#status-lint-and-graph-json) | Decisions and implementation counted apart |
 | [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog |
-| [Flowchart mode](flowchart.md) | A button by the compass switches the star map to a dark, left to right flowchart that morphs on live updates, also in exports |
+| [Flowchart mode](flowchart.md) | A button by the compass switches the star map to a left to right flowchart, dark or light, that morphs on live updates, also in exports |
 | [Focus mode](focus-mode.md) | Click a ticket to light its dependency chain and dim the rest, with a setting for full chain, direct links, upstream or downstream |
 | [Focus on category](focus-on-category.md) | Click a status chip or legend item in the bottom bar to light its tickets and dim the rest |
 | [Focus on unresolved](focus-on-todo.md) | A bottom bar switch that dims resolved and out of scope tickets and the edges touching them |
@@ -24,7 +24,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Settings menu](settings.md) | A gear popover for viewer toggles with hover notes, saved across restarts; Freeze nodes stops the idle drift of the stars, Zoom with buttons swaps scroll-zoom for +/- buttons (handy in embeds), `?zoom=`, `?freeze=` and `?compass=` override the settings per embed, Update check turns the outdated notice on or off and has a Check now button, gh account sets the default account for pulls |
 | [`export` to a static site](export.md) | A map as a static, still interactive website to host, share, or embed in a page or presentation, no install needed to view it; the [demo](../demo.md) is one |
 | [Narrow-screen layout](narrow-screens.md) | Wrapping top bar and a status bar that collapses to a corner, its fold tab always beside the compass |
-| [Custom scrollbars](narrow-screens.md#scrollbars) | Slim dark scrollbars in the viewer's palette instead of the browser's white ones; long text in the ticket panel wraps |
+| [Custom scrollbars](narrow-screens.md#scrollbars) | Slim scrollbars in the viewer's palette instead of the browser's default ones; long text in the ticket panel wraps |
 | [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/`, with account choice and progress. It uses GraphQL to [fetch 50 tickets per query](pull.md#fast-on-large-maps) where upstream's script goes one ticket at a time, which speeds up pulls a lot |
 | [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer, in the gear popover with auto-refresh on and in the top bar with it off |
 | [Auto-refresh](pull.md#auto-refresh) | An open GitHub-backed map updates itself within a minute of a change on GitHub, pulling only when something changed |

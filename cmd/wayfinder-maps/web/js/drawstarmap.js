@@ -2,7 +2,7 @@
 // dependency edges and decluttered labels, drawn in the frame draw.js sets up.
 import {S, ctx} from "./state.js";
 import {mod, clamp, hexA, pad2, mulberry32} from "./util.js";
-import {LABELCOL, STATION, AFKCOL, HITLCOL, GLYPH, col} from "./theme.js";
+import {LABELCOL, STATION, GLYPH, col, palette} from "./theme.js";
 import {drawFog, drawFogLabels} from "./fog.js";
 import {drawEndpoints, drawEndpointLabels, TITLE_ZOOM} from "./endpoints.js";
 import {w2s} from "./draw.js";
@@ -59,8 +59,8 @@ function drawStation(n, c, x, y, en) {
 
 // drawWho badges a frontier ticket with who can take it.
 export function drawWho(gx, gy, afk, en) {
-  var color = afk ? AFKCOL : HITLCOL;
-  ctx.fillStyle = "rgba(5,7,13," + (0.8 * en) + ")"; ctx.beginPath(); ctx.arc(gx, gy, 7.6, 0, 6.2831853); ctx.fill();
+  var P = palette(S.light), color = afk ? P.afk : P.hitl;
+  ctx.fillStyle = "rgba(" + P.badge + "," + (0.8 * en) + ")"; ctx.beginPath(); ctx.arc(gx, gy, 7.6, 0, 6.2831853); ctx.fill();
   ctx.strokeStyle = hexA(color, 0.5 * en); ctx.lineWidth = 1; ctx.stroke();
   ctx.save(); ctx.translate(gx - 5, gy - 5); ctx.fillStyle = hexA(color, 0.95 * en);
   ctx.fill(afk ? GP.afk : GP.hitl, "evenodd"); ctx.restore();

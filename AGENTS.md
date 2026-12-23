@@ -1,5 +1,9 @@
 # Agent instructions
 
+## Workflow
+
+For any feature work, follow [WORKFLOW.md](WORKFLOW.md): branch, visual check, green PR with proof, report, and a preview for visual changes.
+
 ## Checks
 
 - `go build ./... && go vet ./... && go test ./...`

@@ -6,6 +6,7 @@
 // space, and hit returns the ticket at a screen point, "start" or null. Both draws
 // apply S.mapAlpha and each node's and edge's focus alpha (fa, ha) themselves.
 import {S, ctx, dpr} from "./state.js";
+import {palette} from "./theme.js";
 import {clamp} from "./util.js";
 import {chain} from "./focus.js";
 import {catKey, litCategory, isFinished} from "./category.js";
@@ -13,7 +14,7 @@ import {starMap} from "./drawstarmap.js";
 import {flowChart} from "./drawflow.js";
 
 var EASE = 0.28;    // cam eases toward goal each frame
-var FOCUS_DIM = 0.15, FOCUS_RATE = 6; // off-chain opacity; focus fade rate per second
+var FOCUS_RATE = 6; // focus fade rate per second
 var T0 = (window.performance && performance.now ? performance.now() : Date.now());
 var focusEdges = null, focusNum = null, focusMode = null, focusSet = null, fogDim = 1;
 
@@ -37,6 +38,7 @@ function categoryOf() {
 // easeFocus moves each node, edge and the fog/endpoints toward their focus opacity.
 // A new edge or node starts at its target so a live update does not flash it in.
 function easeFocus(F, dt) {
+  var FOCUS_DIM = palette(S.light).dim; // off-chain opacity
   var k = 1 - Math.exp(-dt * FOCUS_RATE);
   function step(v, tgt) { v += (tgt - v) * k; return Math.abs(tgt - v) < 0.002 ? tgt : v; }
   S.nodes.forEach(function(n) {
