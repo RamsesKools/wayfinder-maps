@@ -249,7 +249,10 @@ function drawGoal(fogDim) {
 function drawGroup() {
   var P = palette(S.light), g = S.shown.group;
   if (!g) return;
-  ctx.globalAlpha = S.mapAlpha * g.alpha;
+  // As lit as its brightest ticket; on its way out it keeps the dimming it last had.
+  var lit = S.flow.loose.map(function(n) { return Math.min(S.byNum[n].fa, 1) * S.byNum[n].ha; });
+  if (lit.length) g.dim = Math.max.apply(null, lit);
+  ctx.globalAlpha = S.mapAlpha * g.alpha * (g.dim != null ? g.dim : 1);
   roundRect(g.x, g.y, g.w, g.h, 14);
   ctx.setLineDash([6, 5]); ctx.strokeStyle = P.startLine; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
   if (S.cam.s < 0.2) return;
