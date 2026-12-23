@@ -422,6 +422,40 @@ html {
     background-attachment: fixed;
 }
 
+:root[data-wf-style="flowchart"]:has(body[data-md-color-scheme="default"]) {
+    background: var(--c-bg);
+}
+
+:root[data-wf-style="flowchart"]:has(body[data-md-color-scheme="slate"]) {
+    background: var(--sk-bg);
+}
+
+[data-wf-style="flowchart"] [data-md-color-scheme="default"] .demo-frame {
+    background: #f8f7f6;
+}
+
+/* Header style button: each icon shows the style a click switches to */
+.wf-style[hidden] {
+    display: none;
+}
+
+.md-header__button.wf-style svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.wf-style .tostars,
+[data-wf-style="flowchart"] .wf-style .toflow {
+    display: none;
+}
+
+[data-wf-style="flowchart"] .wf-style .tostars {
+    display: block;
+}
+
 .starfield {
     position: fixed;
     inset: 0;
@@ -442,6 +476,12 @@ html {
     --sf-halo: rgba(0, 0, 0, 0);
     --sf-glass: rgba(248, 247, 246, 0.75);
     --sf-panel: rgba(248, 247, 246, 0.22);
+    --ff-grid: rgba(62, 119, 220, 0.2);
+    --ff-line: rgba(74, 97, 105, 0.28);
+    --ff-box: #ffffff;
+    --ff-open: #1670b8;
+    --ff-done: #4f8a63;
+    --ff-claim: #a86f00;
 }
 
 [data-md-color-scheme="slate"] {
@@ -457,6 +497,12 @@ html {
     --sf-halo: rgba(255, 255, 255, 0.6);
     --sf-glass: var(--sk-glass);
     --sf-panel: rgba(8, 9, 12, 0.22);
+    --ff-grid: rgba(139, 169, 255, 0.13);
+    --ff-line: rgba(139, 150, 175, 0.26);
+    --ff-box: #0b0e15;
+    --ff-open: #8ad8ff;
+    --ff-done: #8fb99a;
+    --ff-claim: #ffd873;
 
     --c-bg: var(--sk-bg);
     --c-surface: var(--sk-surface);

@@ -40,6 +40,15 @@ export function loadPrefs(storage) {
   return {direction: dir, freeze: freeze, zoomButtons: zoomButtons, focus: focus, focusCategory: focusCategory, style: style, theme: theme};
 }
 
+// An export follows the look another page of its origin picks, such as the docs header.
+export function watchLook(target, storage, apply) {
+  target.addEventListener("storage", function(e) {
+    if (e.key !== STYLE_KEY && e.key !== THEME_KEY) return;
+    var prefs = loadPrefs(storage);
+    apply(prefs.style, prefs.theme);
+  });
+}
+
 export function savePrefs(storage, patch) {
   try {
     if (patch.direction !== undefined) storage.setItem(DIR_KEY, patch.direction);

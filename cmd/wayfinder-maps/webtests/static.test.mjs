@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {isStatic, loadPrefs, savePrefs, overrides} from "../web/js/static.js";
+import {isStatic, loadPrefs, savePrefs, overrides, watchLook} from "../web/js/static.js";
 
 const memory = () => {
   const m = new Map();
@@ -105,4 +105,17 @@ test("theme is saved, loaded, and an unknown value is ignored", () => {
   assert.equal(loadPrefs(s).theme, "light");
   s.setItem("wayfinder.theme", "sepia");
   assert.equal(loadPrefs(s).theme, "dark");
+});
+
+test("watchLook follows style and theme changes from another page only", () => {
+  let listener;
+  const stored = {"wayfinder.style": "flowchart", "wayfinder.theme": "light"};
+  const seen = [];
+  watchLook({addEventListener: (_, fn) => { listener = fn; }}, {getItem: (k) => stored[k] ?? null}, (style, theme) => seen.push([style, theme]));
+  listener({key: "wayfinder.freeze"});
+  listener({key: null});
+  assert.deepEqual(seen, []);
+  listener({key: "wayfinder.style"});
+  listener({key: "wayfinder.theme"});
+  assert.deepEqual(seen, [["flowchart", "light"], ["flowchart", "light"]]);
 });

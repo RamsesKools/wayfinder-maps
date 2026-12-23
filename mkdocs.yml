@@ -63,6 +63,9 @@ extra_css:
 
 extra_javascript:
   - assets/image-zoom.js
+  - assets/look.js
+  - assets/flowfield.js
+  - assets/backdrop-picker.js
   - assets/starfield.js
   - assets/landing.js
   - path: assets/compass-logo.js

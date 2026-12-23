@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block extrahead %}
+  <script>try{if(localStorage.getItem("wayfinder.style")==="flowchart")document.documentElement.dataset.wfStyle="flowchart"}catch(e){}</script>
   {% set title = config.site_name if page.is_homepage else page.title ~ " - " ~ config.site_name %}
   {% set image = config.site_url ~ "assets/social-card.jpg" %}
   <meta property="og:type" content="website">

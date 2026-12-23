@@ -35,6 +35,10 @@
         </div>
       </div>
     </div>
+    <button type="button" class="md-header__button md-icon wf-style" hidden>
+      <svg class="toflow" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="7.5" width="5" height="5" rx="1"/><rect x="13" y="2.5" width="5" height="5" rx="1"/><rect x="13" y="12.5" width="5" height="5" rx="1"/><path d="M7 10h3M13 5h-3v10h3"/></svg>
+      <svg class="tostars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 14.5L8 6.5l5 5 3.5-7.5"/><circle cx="3.5" cy="14.5" r="1.8"/><circle cx="8" cy="6.5" r="1.8"/><circle cx="13" cy="11.5" r="1.8"/><circle cx="16.5" cy="4" r="1.8"/></svg>
+    </button>
     {% if config.theme.palette %}
       {% if not config.theme.palette is mapping %}
         {% include "partials/palette.html" %}
