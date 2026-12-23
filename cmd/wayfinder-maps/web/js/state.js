@@ -25,8 +25,8 @@ export const S = {
   // zoomButtons is the effective value: the stored setting (zoomPref) unless the page address overrides it.
   zoomButtons: false,
   zoomPref: false,
-  // Page-address overrides (see overrides in static.js): zoom, freeze and dir, each null when absent.
-  override: {zoom: null, freeze: null, dir: null},
+  // Page-address overrides (see overrides in static.js): zoom, freeze, dir and flowDir, each null when absent.
+  override: {zoom: null, freeze: null, dir: null, flowDir: null},
 
   // Map style, the light or dark setting, and light: whether the map on screen is drawn light (see theme.js).
   theme: "dark",
@@ -64,6 +64,7 @@ export const S = {
   drawn: "starmap",
   // The last flowchart layout (see flowlayout.js), which also keeps tickets in order,
   // the frame on screen (see flowtween.js), and the morph running towards the layout.
+  flowDir: "E",
   flow: null,
   shown: null,
   morph: null,

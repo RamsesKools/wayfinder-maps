@@ -2,7 +2,7 @@
 import {clamp} from "./util.js";
 
 // tween(from, to, p) is the frame at share p of the way from a layout, or an earlier frame, to a layout.
-// Returns {nodes, start, goal, routes} like a layout, with an alpha on each and sat (0..1) on routes.
+// Returns {nodes, start, goal, group, routes} like a layout, with an alpha on each and sat (0..1) on routes.
 export function tween(from, to, p) {
   var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2;
   function each(as, bs, key, shape, fix) {
@@ -31,12 +31,13 @@ export function tween(from, to, p) {
   goal.rows = each(from.goal.rows || [], to.goal.rows || [], function(r) { return r.title; }, function(a, b) { return {i: mix(a.i, b.i)}; });
   function boxes(f) {
     var by = new Map(f.nodes.map(function(n) { return [n.num, n]; }));
-    return by.set("start", f.start).set("goal", f.goal);
+    return by.set("start", f.start).set("goal", f.goal).set("loose", f.group);
   }
+  var group = to.group || (from.group && p < 1) ? blend(from.group, to.group, box) : null;
   var now;
   // A route only one side has would stay behind as its boxes move, so its ends go with them.
   function attach(pts, r, layout) {
-    now = now || boxes({nodes: nodes, start: start, goal: goal});
+    now = now || boxes({nodes: nodes, start: start, goal: goal, group: group});
     var then = boxes(layout), out = pad(pts, 4), n = out.length;
     var cross = Math.abs(out[0].x - out[1].x) < 1e-6 ? "x" : "y", along = cross === "x" ? "y" : "x";
     [[r.from, 0, 1], [r.to, n - 1, n - 2]].forEach(function(end) {
@@ -52,7 +53,7 @@ export function tween(from, to, p) {
     });
     return out;
   }
-  return {nodes: nodes, start: start, goal: goal, routes: each(from.routes, to.routes, function(r) { return r.from + ">" + r.to; }, line, true)};
+  return {nodes: nodes, start: start, goal: goal, group: group, routes: each(from.routes, to.routes, function(r) { return r.from + ">" + r.to; }, line, true)};
 }
 
 // Gives an orthogonal route n points by adding jogs of no height to its longest run along the flow,

@@ -1,20 +1,22 @@
 // Layered flowchart layout. No DOM, no state.
 // Everything is computed in a local frame (x = rank along the flow, y = across)
-// and rotated to the flow direction at the end.
+// and turned to the flow direction at the end.
 import {columns} from "./columns.js";
-import {toWorld} from "./direction.js";
+import {flowToWorld} from "./direction.js";
 import {clamp} from "./util.js";
 
 var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP = 6, MIN_STEP = 24, CLEARANCE = 6;
+var GROUP_PAD = 14, GROUP_HEAD = 40, GROUP_GAP = 28, STACK_GAP = 12;
 
 // flowLayout(graph, {dir, sizes, prev}) places graph.nodes ({num, blockers, status}).
-//   dir    "E", "S" or "N"
+//   dir    "E", "S", "W" or "N"
 //   sizes  {ticket, start, goal}, each {w, h} on screen
 //   prev   an earlier result: tickets that still share a column keep its order
 //   stable tickets also keep their column in prev, unless a blocker pushes them further
-// Returns {nodes: [{num,x,y,w,h}], start, goal, loose: [num], routes: [{from,to,satisfied,pts}],
+// Returns {nodes: [{num,x,y,w,h}], start, goal, group, loose: [num], routes: [{from,to,satisfied,pts}],
 // bbox: {x,y,w,h}, seed, drifted}; drifted says a ticket sits past its dependency depth.
-// x,y are box centres; from/to are ticket numbers, "start" or "goal".
+// x,y are box centres; from/to are ticket numbers, "start", "goal" or "loose".
+// group boxes the unconnected tickets, or is null.
 export function flowLayout(graph, opts) {
   var dir = opts.dir, sizes = opts.sizes, vertical = dir === "S" || dir === "N";
   function local(s) { return vertical ? {a: s.h, b: s.w} : {a: s.w, b: s.h}; }
@@ -34,7 +36,13 @@ export function flowLayout(graph, opts) {
     maxRank = Math.max(maxRank, rank[n.num]);
     items.set(n.num, {id: n.num, l: rank[n.num], up: [], down: []});
   });
-  var start = {id: "start", l: -1}, goal = {id: "goal", l: maxRank + 1};
+  // Unconnected tickets close up along the map's length before they take another line. A short map
+  // is stretched to hold a square of them.
+  var loose = nodes.filter(function(n) { return !linked[n.num]; });
+  var tight = ticket.a + STACK_GAP;
+  var per = Math.min(loose.length, Math.max(Math.floor(maxRank * pitch / tight) + 1, Math.ceil(Math.sqrt(loose.length))));
+  var last = Math.max(maxRank, per ? Math.ceil((per - 1) * tight / pitch) : 0);
+  var start = {id: "start", l: -1}, goal = {id: "goal", l: last + 1};
 
   // A chain has one item per rank it spans, so long edges get their own slot.
   var chains = [];
@@ -59,10 +67,17 @@ export function flowLayout(graph, opts) {
     if (!blocking[n.num]) chain(items.get(n.num), goal, n.status === "resolved");
   });
 
+  // The group's ends of its two routes; its place is set once the map's is known.
+  var into = {id: "loose", l: 0}, outof = {id: "loose", l: goal.l - 1};
+  if (per) {
+    chain(start, into, true);
+    chain(outof, goal, loose.every(function(n) { return n.status === "resolved"; }));
+  }
+
   var hint = (opts.prev && opts.prev.seed) || {};
   var top = 0;
   components(items, chains, hint).forEach(function(comp) {
-    var rows = order(comp, maxRank, hint);
+    var rows = order(comp, goal.l - 1, hint);
     top = place(rows, slot, top) + slot;
   });
   var span = Math.max(top - slot, 0), mid = Math.round(span / 2);
@@ -72,27 +87,42 @@ export function flowLayout(graph, opts) {
   // A box longer than a ticket grows away from the map.
   Object.assign(start, {x: -pitch - Math.max(0, pill.a - ticket.a) / 2, y: mid, a: pill.a});
   Object.assign(goal, {x: goal.l * pitch + (box.a - ticket.a) / 2, y: mid, a: box.a});
+  // A column beside the map needs its title's room between Start and Goal.
+  if (per && vertical) { start.x -= GROUP_HEAD - GROUP_PAD; goal.x += GROUP_HEAD - GROUP_PAD; }
+
+  // The group sits past everything else, its wide edge for the title on whichever side is up on screen.
+  var group = null;
+  if (per) {
+    var head = function(up) { return up ? GROUP_HEAD : GROUP_PAD; };
+    var before = head(dir === "S"), after = head(dir === "N"), over = head(!vertical);
+    var edge = Math.max(span + ticket.b / 2, mid + box.b / 2, mid + pill.b / 2) + GROUP_GAP;
+    var step = per > 1 ? Math.min(pitch, last * pitch / (per - 1)) : 0, beside = ticket.b + STACK_GAP;
+    var length = before + last * pitch + ticket.a + after;
+    var breadth = over + (Math.ceil(loose.length / per) - 1) * beside + ticket.b + GROUP_PAD;
+    group = {x: (last * pitch + after - before) / 2, y: edge + breadth / 2, a: length, b: breadth};
+    [into, outof].forEach(function(end) { Object.assign(end, {x: group.x, y: group.y, a: length}); });
+    loose.forEach(function(n, i) {
+      items.set(n.num, {x: (i % per) * step, y: edge + over + ticket.b / 2 + Math.floor(i / per) * beside});
+    });
+  }
 
   var obstacles = [{x: start.x, y: start.y, w: start.a, h: pill.b}, {x: goal.x, y: goal.y, w: goal.a, h: box.b}];
+  if (group) obstacles.push({x: group.x, y: group.y, w: group.a, h: group.b});
   items.forEach(function(it) { if (typeof it.id === "number") obstacles.push({x: it.x, y: it.y, w: it.a, h: ticket.b}); });
   var routes = route(chains, goal, Math.max(box.b / 2 - GOAL_INSET, 0), obstacles);
 
-  // Unconnected tickets get a row of their own past everything else.
-  var looseY = Math.max(span, mid + box.b / 2) + slot * 1.1;
-  var loose = nodes.filter(function(n) { return !linked[n.num]; }).map(function(n) { return n.num; });
-  loose.forEach(function(num, i) { items.set(num, {x: i * pitch, y: looseY}); });
-
   function screen(it, size) {
-    var p = toWorld(dir, it.x, it.y);
+    var p = flowToWorld(dir, it.x, it.y);
     return {x: p.x, y: p.y, w: size.w, h: size.h};
   }
   var out = {
     nodes: nodes.map(function(n) { return Object.assign({num: n.num}, screen(items.get(n.num), sizes.ticket)); }),
     start: screen(start, sizes.start),
     goal: screen(goal, sizes.goal),
-    loose: loose,
+    group: group && screen(group, vertical ? {w: group.b, h: group.a} : {w: group.a, h: group.b}),
+    loose: loose.map(function(n) { return n.num; }),
     routes: routes.map(function(r) {
-      return {from: r.from, to: r.to, satisfied: r.satisfied, pts: r.pts.map(function(p) { return toWorld(dir, p.x, p.y); })};
+      return {from: r.from, to: r.to, satisfied: r.satisfied, pts: r.pts.map(function(p) { return flowToWorld(dir, p.x, p.y); })};
     }),
     seed: {},
     drifted: nodes.some(function(n) { return linked[n.num] && rank[n.num] !== depth[n.num]; })
@@ -159,14 +189,14 @@ function components(items, chains, hint) {
 }
 
 // Rows of one component, one per rank, ordered to cross as little as possible.
-function order(comp, maxRank, hint) {
+function order(comp, last, hint) {
   function seed(it) {
     if (hint[it.id] != null) return hint[it.id].y;
     var known = it.up.concat(it.down).filter(function(m) { return hint[m.id] != null; });
     return known.length ? mean(known.map(function(m) { return hint[m.id].y; })) : Number.MAX_VALUE;
   }
   var rows = [];
-  for (var l = 0; l <= maxRank; l++) rows.push([]);
+  for (var l = 0; l <= last; l++) rows.push([]);
   comp.forEach(function(it) { rows[it.l].push(it); });
   rows.forEach(function(row) {
     row.sort(function(a, b) { return seed(a) - seed(b) || String(a.id).localeCompare(String(b.id), "en", {numeric: true}); });
@@ -426,7 +456,7 @@ function straighten(pts) {
 
 function bounds(out) {
   var xs = [], ys = [];
-  out.nodes.concat(out.start, out.goal).forEach(function(b) {
+  out.nodes.concat(out.start, out.goal, out.group || []).forEach(function(b) {
     xs.push(b.x - b.w / 2, b.x + b.w / 2);
     ys.push(b.y - b.h / 2, b.y + b.h / 2);
   });

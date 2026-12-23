@@ -6,12 +6,15 @@ import {clamp} from "./util.js";
 export var DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 export var NONE = "none"; // radial: rings around the centre, no start or goal
 export var DEFAULT = "E";
+export var FLOW_DIRS = ["E", "S", "W", "N"]; // the ones the flowchart can take
 
 var H = Math.SQRT1_2;
 // Unit flow vectors in screen space (y grows downward).
 var FLOW = {E: [1, 0], SE: [H, H], S: [0, 1], SW: [-H, H], W: [-1, 0], NW: [-H, -H], N: [0, -1], NE: [H, -H]};
 
 export function isDir(d) { return d === NONE || Object.prototype.hasOwnProperty.call(FLOW, d); }
+
+export function isFlowDir(d) { return FLOW_DIRS.indexOf(d) >= 0; }
 
 export function flow(dir) {
   var f = FLOW[dir];
@@ -30,6 +33,18 @@ export function toLocal(dir, x, y) {
   var f = FLOW[dir];
   if (!f) return {x: x, y: y};
   return {x: x * f[0] + y * f[1], y: -x * f[1] + y * f[0]};
+}
+
+// The flowchart mirrors instead, so W flips E and N flips S, and S and N read left to right.
+export function flowToWorld(dir, x, y) {
+  if (dir === "W") return {x: 0 - x, y: y};
+  if (dir === "S") return {x: y, y: x};
+  if (dir === "N") return {x: y, y: 0 - x};
+  return {x: x, y: y};
+}
+
+export function flowToLocal(dir, x, y) {
+  return dir === "N" ? {x: 0 - y, y: x} : flowToWorld(dir, x, y); // the others are their own inverse
 }
 
 var GAP = 190;
