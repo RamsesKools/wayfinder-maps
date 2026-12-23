@@ -45,13 +45,11 @@ export function drawEndpoints() {
   });
   ctx.globalAlpha = base;
   ctx.setLineDash([]);
-  if (S.light) return chartStart(s);
-  var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6);
+  var breathe = 0.9 + 0.1 * Math.sin(S.clock * 0.6), glow = palette(S.light).sky.goalGlow;
   var cg = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 1.15);
-  cg.addColorStop(0, "rgba(255,226,150," + (0.2 * breathe) + ")");
-  cg.addColorStop(0.5, "rgba(230,170,110," + (0.08 * breathe) + ")");
-  cg.addColorStop(1, "rgba(230,170,110,0)");
+  [0, 0.5, 1].forEach(function(at, i) { cg.addColorStop(at, "rgba(" + glow[i][0] + "," + glow[i][1] * breathe + ")"); });
   ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 1.15, 0, 6.2831853); ctx.fill();
+  if (S.light) return chartStart(s);
   var sg = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.2);
   sg.addColorStop(0, "rgba(220,235,255,0.95)"); sg.addColorStop(0.4, "rgba(150,190,240,0.35)"); sg.addColorStop(1, "rgba(150,190,240,0)");
   ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2.2, 0, 6.2831853); ctx.fill();
