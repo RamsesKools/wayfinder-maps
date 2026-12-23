@@ -311,15 +311,15 @@ test("after any edit, linked tickets that still share a column keep their order"
 const chain = () => ({ nodes: [node(1), node(2, [1]), node(3, [2]), node(4, [3])] });
 const cut = () => ({ nodes: [node(1), node(2, [1]), node(3), node(4, [3])] });
 const column = (l, num) => l.seed[num].l;
-const relay = (g, prev, sticky = true) => flowLayout(g, { dir: "E", sizes: SIZES, prev, sticky });
+const relay = (g, prev, stable = true) => flowLayout(g, { dir: "E", sizes: SIZES, prev, stable });
 
-test("sticky columns keep a ticket in place when its blocker goes", () => {
+test("a stable layout keeps a ticket in place when its blocker goes", () => {
   const l = relay(cut(), lay(chain()));
   assert.deepEqual([1, 2, 3, 4].map((n) => column(l, n)), [0, 1, 2, 3]);
   assert.equal(l.drifted, true);
 });
 
-test("sticky columns still move a ticket that a blocker pushes further", () => {
+test("a stable layout still moves a ticket that a blocker pushes further", () => {
   const g = { nodes: [node(1), node(2, [1]), node(3, [2]), node(4), node(5, [4])] };
   const before = relay(g);
   g.nodes[3] = node(4, [3]);
@@ -328,7 +328,7 @@ test("sticky columns still move a ticket that a blocker pushes further", () => {
   assert.equal(l.drifted, false);
 });
 
-test("without sticky columns or a previous layout, tickets sit at their depth", () => {
+test("without a stable layout or a previous layout, tickets sit at their depth", () => {
   const drifted = relay(cut(), lay(chain()));
   for (const l of [relay(cut(), drifted, false), relay(cut())]) {
     assert.deepEqual([1, 2, 3, 4].map((n) => column(l, n)), [0, 1, 0, 1]);
@@ -336,7 +336,7 @@ test("without sticky columns or a previous layout, tickets sit at their depth", 
   }
 });
 
-test("sticky columns keep blockers first and settle, on any map", () => {
+test("a stable layout keeps blockers first and settle, on any map", () => {
   for (let seed = 1; seed <= 100; seed++) {
     const g = randomDag(seed), rnd = mulberry32(seed + 1000);
     const before = relay(g);

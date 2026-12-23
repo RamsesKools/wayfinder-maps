@@ -38,15 +38,15 @@ function arrange(warm) {
   setupEndpoints(); setupFog(); syncReset();
 }
 
-// There is something to reset only while sticky columns hold a ticket past its depth.
+// There is something to reset only while the stable layout holds a ticket past its depth.
 function syncReset() {
-  var off = !(S.stickyColumns && S.drawn === "flowchart" && S.flow && S.flow.drifted);
+  var off = !(S.stableLayout && S.drawn === "flowchart" && S.flow && S.flow.drifted);
   document.getElementById("resetlayout").setAttribute("aria-disabled", off);
 }
 
-// Switching sticky columns off brings a drifted flowchart back at once.
-export function setSticky(on) {
-  S.stickyColumns = on;
+// Switching the stable layout off brings a drifted flowchart back at once.
+export function setStable(on) {
+  S.stableLayout = on;
   if (!on && S.drawn === "flowchart" && S.flow) arrangeFlow(true);
   syncReset();
 }

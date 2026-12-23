@@ -27,10 +27,10 @@ test("the screens and overlays are siblings of the top bar, not inside it", () =
 
 // The export has no server: whatever needs one carries data-server-only, and one CSS rule hides it in static mode.
 test("server-only UI is marked data-server-only", () => {
-  for (const id of ["backbtn", "pullctl", "pullstat", "updinfo", "splash", "maplist", "resetrow"]) {
+  for (const id of ["backbtn", "pullctl", "pullstat", "updinfo", "splash", "maplist"]) {
     assert.match(html, new RegExp(`<[^>]*\\bid="${id}"[^>]*\\bdata-server-only\\b|<[^>]*\\bdata-server-only\\b[^>]*\\bid="${id}"`), `#${id} is not marked data-server-only`);
   }
-  for (const input of ["stickycols", "ghaccount", "autorefresh", "updatecheck"]) {
+  for (const input of ["stablelayout", "ghaccount", "autorefresh", "updatecheck"]) {
     assert.match(html, new RegExp(`<div class="setrow" data-server-only><label class="setname" for="${input}"`), `the ${input} settings row is not marked data-server-only`);
   }
 });
@@ -48,6 +48,10 @@ test("the check-now button sits in the update check row, with room for its answe
   const row = html.slice(html.indexOf('for="updatecheck"'), html.indexOf('id="updinfo"'));
   assert.match(row, /<button id="updnow"[^>]*type="button"[^>]*>Check now<\/button><label class="swl"><input id="updatecheck"/);
   assert.match(html, /<div id="updver"><\/div><div id="updnote" role="status" hidden><\/div><div id="updrestart" role="status" hidden><\/div><button id="updinstall"[^>]*type="button"[^>]*hidden><\/button><div id="updhint" hidden><\/div>/);
+});
+
+test("the reset button shares the stable layout row", () => {
+  assert.match(html, /<div class="setrow" data-server-only><label class="setname" for="stablelayout">(?:(?!<div).)*<button id="resetlayout" class="rowbtn" type="button"[^>]*>Reset layout<\/button><label class="swl"><input id="stablelayout"/);
 });
 
 test("the zoom setting and its buttons work without a server", () => {

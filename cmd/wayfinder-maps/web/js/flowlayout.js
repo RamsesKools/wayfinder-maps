@@ -11,7 +11,7 @@ var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP =
 //   dir    "E", "S" or "N"
 //   sizes  {ticket, start, goal}, each {w, h} on screen
 //   prev   an earlier result: tickets that still share a column keep its order
-//   sticky tickets also keep their column in prev, unless a blocker pushes them further
+//   stable tickets also keep their column in prev, unless a blocker pushes them further
 // Returns {nodes: [{num,x,y,w,h}], start, goal, loose: [num], routes: [{from,to,satisfied,pts}],
 // bbox: {x,y,w,h}, seed, drifted}; drifted says a ticket sits past its dependency depth.
 // x,y are box centres; from/to are ticket numbers, "start" or "goal".
@@ -23,7 +23,7 @@ export function flowLayout(graph, opts) {
 
   var nodes = graph.nodes || []; // Go sends null for an empty list
   var depth = columns(nodes, {});
-  var rank = opts.sticky && opts.prev ? keepColumns(nodes, depth, opts.prev.seed) : depth;
+  var rank = opts.stable && opts.prev ? keepColumns(nodes, depth, opts.prev.seed) : depth;
   var edges = blockerEdges(nodes, rank);
   var linked = {}, blocked = {}, blocking = {};
   edges.forEach(function(e) { linked[e.from] = linked[e.to] = blocked[e.to] = blocking[e.from] = true; });

@@ -26,7 +26,7 @@ function placeRefresh() {
   else document.getElementById("topbar").insertBefore(ctl, document.getElementById("pullstat"));
 }
 
-export function mountSettings(setSticky, resetLayout) {
+export function mountSettings(setStable, resetLayout) {
   placeRefresh();
   var m = menu(document.getElementById("settings"), document.getElementById("setbtn"), document.getElementById("setpop"));
   document.getElementById("setbtn").onclick = m.toggle;
@@ -38,8 +38,8 @@ export function mountSettings(setSticky, resetLayout) {
   focusSel.onchange = function() { S.focus = focusSel.value; save({focus: S.focus}); };
   var focusCat = document.getElementById("focuscat");
   focusCat.onchange = function() { S.categoryFocus = focusCat.checked; save({focusCategory: S.categoryFocus}); if (S.graph) buildHud(); };
-  var sticky = document.getElementById("stickycols");
-  sticky.onchange = function() { setSticky(sticky.checked); save({stickyColumns: sticky.checked}); };
+  var stable = document.getElementById("stablelayout");
+  stable.onchange = function() { setStable(stable.checked); save({stableLayout: stable.checked}); };
   document.getElementById("resetlayout").onclick = resetLayout;
   var auto = document.getElementById("autorefresh");
   auto.onchange = function() { S.autoRefresh = auto.checked; save({autoRefresh: S.autoRefresh}); placeRefresh(); };
@@ -59,7 +59,7 @@ export function mountSettings(setSticky, resetLayout) {
   };
   return function() {
     zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
-    freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; sticky.checked = S.stickyColumns; placeRefresh(); acct.value = S.ghAccount; showUpdate();
+    freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); acct.value = S.ghAccount; showUpdate();
   };
 }
 

@@ -5,7 +5,7 @@ import {render} from "./draw.js";
 import {initStars} from "./drawstarmap.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
-import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle, setTheme, setSticky, resetLayout, resume} from "./screens.js";
+import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle, setTheme, setStable, resetLayout, resume} from "./screens.js";
 import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
@@ -67,7 +67,7 @@ function syncCompass() {
 }
 var syncThemeBtn = mountTheme(document.getElementById("themebtn"), function(theme) { setTheme(theme); syncThemeBtn(); });
 function syncStyle() { syncStyleBtn(); syncThemeBtn(); syncCompass(); applyZoomMode(); }
-var syncSettings = mountSettings(setSticky, resetLayout);
+var syncSettings = mountSettings(setStable, resetLayout);
 S.override = overrides(location.search);
 
 // An address override wins over the saved value.
@@ -85,7 +85,7 @@ function bootServer() {
   // The saved settings have to be known before the first layout runs.
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap"; S.theme = st.theme === "light" ? "light" : "dark";
-    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stickyColumns = st.stickyColumns === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
+    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     var at = resume.boot(init);
     if (at.effort) { S.lastProject = at.project || null; loadMap(at.effort); }

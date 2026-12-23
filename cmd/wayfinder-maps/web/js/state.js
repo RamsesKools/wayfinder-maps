@@ -53,7 +53,7 @@ export const S = {
 
   // Auto-refresh from GitHub (the stored setting), and the open effort once it is known to be pullable.
   autoRefresh: true,
-  stickyColumns: false,
+  stableLayout: false,
   pullable: null,
 
   // Default gh account for pull and Open from GitHub; "" means the active one.

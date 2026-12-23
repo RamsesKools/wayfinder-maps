@@ -77,15 +77,15 @@ Off makes nothing in the bar clickable and clears any category that is lit.
 The choice is saved like the other toggles, and an exported site keeps it in the browser.
 See [focus on category](focus-on-category.md) for what each element lights.
 
-## Sticky columns
+## Stable layout
 
-Keeps [flowchart](flowchart.md#sticky-columns) tickets in their column on live updates, so the map moves less.
+Keeps [flowchart](flowchart.md#stable-layout) tickets in their column on live updates, so the map moves less.
 It is off by default.
 
-![The Sticky columns switch on, with the Reset layout button under it](../images/sticky-popover.png)
+![The Stable layout switch on, with its Reset layout button](../images/stable-popover.png)
 
 Reset layout brings back the true dependency depth, and is greyed out while there is nothing to reset.
-Switching Sticky columns off does the same.
+Switching Stable layout off does the same.
 An [export](export.md) has no live updates, so it has neither.
 
 ## Style
@@ -224,7 +224,7 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "autoRefresh": true,
   "style": "starmap",
   "theme": "dark",
-  "stickyColumns": false
+  "stableLayout": false
 }
 ```
 
