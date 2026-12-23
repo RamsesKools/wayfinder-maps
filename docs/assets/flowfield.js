@@ -44,10 +44,10 @@
     return { nodes, edges };
   }
 
-  // One in five is a big one, spread diagonally over the grid.
-  const CHARTS = Array.from({ length: ROWS * MAXCOLS }, (_, i) => {
-    const col = i % MAXCOLS, row = Math.floor(i / MAXCOLS);
-    const size = (col + 2 * row) % 5 === 1 ? 6 + int(4) : [3, 4, 4, 5, 5][int(5)];
+  // Three in five grid cells hold a chart, and one chart in five is a big one.
+  const cells = Array.from({ length: ROWS * MAXCOLS }, (_, i) => ({ col: Math.floor(i / ROWS), row: i % ROWS }));
+  const CHARTS = cells.filter((_, i) => (i * 3) % 5 < 3).map(({ col, row }, k) => {
+    const size = k % 5 === 2 ? 6 + int(4) : [3, 4, 4, 5, 5][int(5)];
     return { ...chart(size), col, row, jx: rnd(), jy: rnd(), phase: rnd() * size * STEP, scale: 0.85 + rnd() * 0.25 };
   });
 
