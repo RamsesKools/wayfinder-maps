@@ -221,7 +221,6 @@
   }
 
   addEventListener("resize", resize);
-  addEventListener("wf-backdrop", sync);
   still.addEventListener("change", sync);
   document.addEventListener("DOMContentLoaded", () => {
     resize();
