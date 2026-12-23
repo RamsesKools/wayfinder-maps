@@ -40,3 +40,33 @@ export const GLYPH = {
 };
 
 export function col(n) { return (n.kind === "implement" ? COL_IMPL : COL)[n.status] || COL.blocked; }
+
+// The flowchart's colours. There is no light star map, so only the flowchart has two.
+const DARK = {
+  status: COL, label: LABELCOL, text: "#c8ccd6", afk: AFKCOL, hitl: HITLCOL, decision: DECISIONCOL,
+  dim: 0.15, bg: "#08090c", box: "#0b0e15", tint: 0.18, tintLit: 0.28, halo: 1, selected: "rgba(255,255,255,0.85)", undermined: "#e06c75",
+  route: "#6f7889", routeDone: "#8fb99a", end: "#3b4252", endDone: "#54705f",
+  startFill: "#121a28", startLine: "#a8c8f0", startText: "#c4daf6",
+  goalFill: "#11100f", goalLine: "rgba(255,214,150,0.6)", goalText: "#ffd696",
+  fogHead: "#8b93a3", fogFill: "rgba(140,112,216,0.12)", fogLine: "rgba(150,132,205,0.55)", fogText: "#c4b4e8",
+  badge: "5,7,13"
+};
+const LIGHT = {
+  status: {
+    resolved:     {core: "#3f7a5c", glow: "#5b9077"},
+    frontier:     {core: "#1670b8", glow: "#2f9be0"},
+    claimed:      {core: "#a86f00", glow: "#e89a00"},
+    blocked:      {core: "#8c5a5a", glow: "#a97676"},
+    out_of_scope: {core: "#77707f", glow: "#a29cab"}
+  },
+  label: {resolved: "#2f5a44", frontier: "#0f4f86", claimed: "#6e4a00", blocked: "#6b4444", out_of_scope: "#6f6977"},
+  text: "#1b2629", afk: "#146f5e", hitl: "#6e5a2c", decision: "#4a6391",
+  dim: 0.28, bg: "#f8f7f6", box: "#ffffff", tint: 0.12, tintLit: 0.2, halo: 1.5, selected: "rgba(27,38,41,0.85)", undermined: "#c8434f",
+  route: "#7a878e", routeDone: "#4f8a63", end: "#bcc4c8", endDone: "#9fc3a8",
+  startFill: "#eaf1fd", startLine: "#3e77dc", startText: "#1e4a9c",
+  goalFill: "#fff8ec", goalLine: "rgba(176,120,30,0.7)", goalText: "#805410",
+  fogHead: "#5f757e", fogFill: "rgba(120,90,190,0.08)", fogLine: "rgba(120,90,190,0.5)", fogText: "#54408f",
+  badge: "255,255,255"
+};
+
+export function palette(light) { return light ? LIGHT : DARK; }

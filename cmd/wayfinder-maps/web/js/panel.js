@@ -2,7 +2,7 @@
 // body, and cross-ticket links that jump the star-map to another node.
 import {S} from "./state.js";
 import {el, pad2, glyphSvg} from "./util.js";
-import {GLYPH, AFKCOL, HITLCOL} from "./theme.js";
+import {GLYPH, palette} from "./theme.js";
 import {mdToHtml} from "./markdown.js";
 import {commentCountLabel, commentDate, commentPreview, commentToggleLabel} from "./comments.js";
 
@@ -127,7 +127,7 @@ export function fillPanel(n) {
   if (n.type) meta.appendChild(el("span", "c type" + (n.kind === "implement" ? " impl" : ""), n.type));
   if (n.status === "frontier") {
     var who = el("span", "c who");
-    who.appendChild(glyphSvg(n.afk ? GLYPH.afk : GLYPH.hitl, n.afk ? AFKCOL : HITLCOL));
+    who.appendChild(glyphSvg(n.afk ? GLYPH.afk : GLYPH.hitl, n.afk ? palette(S.light).afk : palette(S.light).hitl));
     who.appendChild(document.createTextNode(n.afk ? "agent can take" : "needs you"));
     meta.appendChild(who);
   }

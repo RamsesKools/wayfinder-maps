@@ -2,7 +2,7 @@
 // Chips and legend items light their category on click (see category.js).
 import {S} from "./state.js";
 import {el, glyphSvg} from "./util.js";
-import {COL, GLYPH, AFKCOL, HITLCOL, STATION, DECISIONCOL} from "./theme.js";
+import {GLYPH, STATION, palette} from "./theme.js";
 import {catKey, countCategory, isFinished} from "./category.js";
 import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
 import {commentCountLabel} from "./comments.js";
@@ -52,16 +52,16 @@ export function buildHud() {
   hud.appendChild(counts);
   var bar = el("div", "bar"); var span = document.createElement("span");
   span.style.width = (c.total ? Math.round(c.resolved * 100 / c.total) : 0) + "%"; bar.appendChild(span); hud.appendChild(bar);
-  var lg = el("div", "legend");
+  var lg = el("div", "legend"), P = palette(S.light);
   var colors = legendGroup(lg, "lcolors");
   ["frontier", "claimed", "blocked", "resolved"].forEach(function(st) {
-    var item = catEl("", {status: st}), d = el("span", "dot"); d.style.background = COL[st].core;
+    var item = catEl("", {status: st}), d = el("span", "dot"); d.style.background = P.status[st].core;
     item.appendChild(d); item.appendChild(document.createTextNode(st)); colors.appendChild(item);
   });
   if (impl) {
     var shapes = legendGroup(lg, "lshapes");
-    legendGlyph(shapes, flow ? GLYPH.box : GLYPH.star, DECISIONCOL, "decision", {kind: "decision"});
-    legendGlyph(shapes, flow ? GLYPH.hex : GLYPH.station, flow ? DECISIONCOL : STATION, "implement", {kind: "implement"});
+    legendGlyph(shapes, flow ? GLYPH.box : GLYPH.star, P.decision, "decision", {kind: "decision"});
+    legendGlyph(shapes, flow ? GLYPH.hex : GLYPH.station, flow ? P.decision : STATION, "implement", {kind: "implement"});
   }
   if (f.total) frontierIcons(legendGroup(lg, "licons"), f);
   hud.appendChild(lg);
@@ -183,7 +183,8 @@ function legendGlyph(group, path, color, txt, cat) {
 
 // frontierIcons adds the agent and needs-you glyphs with their AFK and HITL labels and counts to the legend.
 function frontierIcons(lg, f) {
-  [[f.afk, GLYPH.afk, AFKCOL, true, f.afk === 1 ? "agent can take" : "agents can take", "AFK"], [f.hitl, GLYPH.hitl, HITLCOL, false, "needs you", "HITL"]].forEach(function(p) {
+  var P = palette(S.light);
+  [[f.afk, GLYPH.afk, P.afk, true, f.afk === 1 ? "agent can take" : "agents can take", "AFK"], [f.hitl, GLYPH.hitl, P.hitl, false, "needs you", "HITL"]].forEach(function(p) {
     if (!p[0]) return;
     var b = catEl("", {status: "frontier", afk: p[3]});
     b.appendChild(glyphSvg(p[1], p[2])); b.appendChild(document.createTextNode(p[5] + " " + p[0]));

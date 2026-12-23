@@ -3,7 +3,7 @@
 import {DEFAULT, isDir} from "./direction.js";
 import {FOCUS_MODES} from "./focus.js";
 
-var DIR_KEY = "wayfinder.direction", FREEZE_KEY = "wayfinder.freeze", ZOOM_KEY = "wayfinder.zoomButtons", FOCUS_KEY = "wayfinder.focus", FOCUSCAT_KEY = "wayfinder.focusCategory", STYLE_KEY = "wayfinder.style";
+var DIR_KEY = "wayfinder.direction", FREEZE_KEY = "wayfinder.freeze", ZOOM_KEY = "wayfinder.zoomButtons", FOCUS_KEY = "wayfinder.focus", FOCUSCAT_KEY = "wayfinder.focusCategory", STYLE_KEY = "wayfinder.style", THEME_KEY = "wayfinder.theme";
 
 export function localStore() {
   try { return localStorage; } catch (e) { return null; }
@@ -25,7 +25,7 @@ export function isStatic(doc) { return !!doc.querySelector('meta[name="wayfinder
 
 // Storage can throw (sandboxed iframes, blocked cookies); preferences then just do not persist.
 export function loadPrefs(storage) {
-  var dir = DEFAULT, freeze = false, zoomButtons = false, focus = "full", focusCategory = true, style = "starmap";
+  var dir = DEFAULT, freeze = false, zoomButtons = false, focus = "full", focusCategory = true, style = "starmap", theme = "dark";
   try {
     var d = storage.getItem(DIR_KEY);
     if (isDir(d)) dir = d;
@@ -35,8 +35,9 @@ export function loadPrefs(storage) {
     if (FOCUS_MODES.indexOf(f) >= 0) focus = f;
     focusCategory = storage.getItem(FOCUSCAT_KEY) !== "false";
     if (storage.getItem(STYLE_KEY) === "flowchart") style = "flowchart";
+    if (storage.getItem(THEME_KEY) === "light") theme = "light";
   } catch (e) {}
-  return {direction: dir, freeze: freeze, zoomButtons: zoomButtons, focus: focus, focusCategory: focusCategory, style: style};
+  return {direction: dir, freeze: freeze, zoomButtons: zoomButtons, focus: focus, focusCategory: focusCategory, style: style, theme: theme};
 }
 
 export function savePrefs(storage, patch) {
@@ -47,5 +48,6 @@ export function savePrefs(storage, patch) {
     if (patch.focus !== undefined) storage.setItem(FOCUS_KEY, patch.focus);
     if (patch.focusCategory !== undefined) storage.setItem(FOCUSCAT_KEY, patch.focusCategory);
     if (patch.style !== undefined) storage.setItem(STYLE_KEY, patch.style);
+    if (patch.theme !== undefined) storage.setItem(THEME_KEY, patch.theme);
   } catch (e) {}
 }

@@ -1,16 +1,17 @@
 // The flowchart painter: boxes and orthogonal routes from flowlayout.js, drawn in the frame draw.js sets up.
 import {S, ctx} from "./state.js";
 import {clamp, hexA, pad2} from "./util.js";
-import {LABELCOL, col} from "./theme.js";
+import {palette} from "./theme.js";
 import {flowLayout} from "./flowlayout.js";
 import {tween} from "./flowtween.js";
 import {drawWho} from "./drawstarmap.js";
 import {w2s} from "./draw.js";
 import {startLabel} from "./endpoints.js";
 
-var TICKET = {w: 204, h: 64}, START = {w: 204, h: 64}, GOAL_W = 250;
+var TICKET = {w: 204, h: 56}, START = {w: 204, h: 56}, GOAL_W = 250;
 var GOAL_HEAD = 46, FOG_HEAD = 24, FOG_ROW = 32;
 var MORPH = 0.6; // seconds a live update takes
+var NUM_ONLY = 0.75; // below this zoom titles are too small to read
 var TIP = 14, RADIUS = 10; // hexagon point depth and corner radius
 var SANS = "ui-sans-serif,system-ui,sans-serif", MONO = "ui-monospace,SFMono-Regular,Menlo,monospace";
 
@@ -89,45 +90,45 @@ function wrap(text, width) {
 
 // --- tickets ----------------------------------------------------------------
 function drawTicket(n, alpha) {
-  var c = col(n), x = n._x, y = n._y;
+  var P = palette(S.light), c = P.status[n.status] || P.status.blocked, x = n._x, y = n._y;
   var en = n.enter != null ? n.enter : 1, fl = n.flare || 0;
   var isF = n.status === "frontier", isC = n.status === "claimed";
   var beat = 0.5 + 0.5 * Math.sin(S.clock * 2.8);
   ctx.globalAlpha = alpha * (0.2 + 0.8 * en);
-  if (isF) outline(n, 4, hexA(c.glow, 0.22 + 0.2 * beat), 6);
+  if (isF) outline(n, 4, hexA(c.glow, (0.22 + 0.2 * beat) * P.halo), 6);
   if (isC) {
-    outline(n, 3, hexA(c.glow, 0.16 + 0.1 * beat), 8);
-    outline(n, 5 + 1.2 * beat, hexA(c.core, 0.45 + 0.25 * beat), 1.5);
-    outline(n, 11 + 1.8 * beat, hexA(c.core, 0.18 + 0.14 * beat), 1);
+    outline(n, 3, hexA(c.glow, (0.16 + 0.1 * beat) * P.halo), 8);
+    outline(n, 5 + 1.2 * beat, hexA(c.core, (0.45 + 0.25 * beat) * P.halo), 1.5);
+    outline(n, 11 + 1.8 * beat, hexA(c.core, (0.18 + 0.14 * beat) * P.halo), 1);
   }
   boxPath(n, 0);
-  ctx.fillStyle = "#0b0e15"; ctx.fill();
-  ctx.fillStyle = hexA(c.glow, isF || isC ? 0.28 : 0.18); ctx.fill();
+  ctx.fillStyle = P.box; ctx.fill();
+  ctx.fillStyle = hexA(c.glow, isF || isC ? P.tintLit : P.tint); ctx.fill();
   ctx.strokeStyle = c.glow; ctx.lineWidth = isF || isC ? 2 : 1.4; ctx.stroke();
   if (fl > 0) outline(n, (1 - fl) * 30, hexA(c.core, fl * 0.7), 1.5 + 2 * fl);
   if (n.undermined) {
-    ctx.setLineDash([7, 4, 2, 4]); outline(n, 4, "#e06c75", 2); ctx.setLineDash([]);
+    ctx.setLineDash([7, 4, 2, 4]); outline(n, 4, P.undermined, 2); ctx.setLineDash([]);
   }
-  if (S.selected === n) outline(n, n.undermined ? 8 : 5, "rgba(255,255,255,0.85)", 1.5);
+  if (S.selected === n) outline(n, n.undermined ? 8 : 5, P.selected, 1.5);
   drawTitle(n, c, x, y);
   if (isF && S.cam.s >= 0.25) drawWho(x + TICKET.w / 2 - TIP - 4, y - TICKET.h / 2, n.afk, en);
 }
 
 function drawTitle(n, c, x, y) {
   if (S.cam.s < 0.2) return;
-  var label = "#" + pad2(n.num);
+  var P = palette(S.light), color = P.label[n.status] || P.text, label = "#" + pad2(n.num);
   ctx.textAlign = "center";
-  if (S.cam.s < 0.45) { // far out: a big ticket number is all that stays readable
-    ctx.font = "600 24px " + MONO; ctx.fillStyle = LABELCOL[n.status] || "#c8ccd6";
+  if (S.cam.s < NUM_ONLY) { // far out: a big ticket number is all that stays readable
+    ctx.font = "600 24px " + MONO; ctx.fillStyle = color;
     ctx.fillText(label, x, y + 8);
     return;
   }
   ctx.font = "12px " + SANS;
-  var lines = wrap(n.title, TICKET.w - 2 * TIP - 8), top = y - (lines.length * 15 + 12) / 2 + 9;
-  ctx.font = "600 10px " + MONO; ctx.fillStyle = hexA(c.core, 0.8);
+  var lines = wrap(n.title, TICKET.w - 2 * TIP - 8), top = y - (lines.length * 15 + 14) / 2 + 9;
+  ctx.font = "600 12px " + MONO; ctx.fillStyle = hexA(c.core, 0.8);
   ctx.fillText(label + " " + (n.type || ""), x, top);
-  ctx.font = "12px " + SANS; ctx.fillStyle = LABELCOL[n.status] || "#c8ccd6";
-  lines.forEach(function(line, i) { ctx.fillText(line, x, top + 16 + i * 15); });
+  ctx.font = "12px " + SANS; ctx.fillStyle = color;
+  lines.forEach(function(line, i) { ctx.fillText(line, x, top + 17 + i * 15); });
 }
 
 // --- routes -----------------------------------------------------------------
@@ -146,7 +147,7 @@ function routeStyle(r, edges) {
 
 function drawRoute(it, satisfied, alpha) {
   var r = it.r, pts = r.pts, last = pts[pts.length - 1], prev = pts[pts.length - 2];
-  var color = satisfied ? (it.ends ? "#54705f" : "#8fb99a") : (it.ends ? "#3b4252" : "#6f7889");
+  var P = palette(S.light), color = satisfied ? (it.ends ? P.endDone : P.routeDone) : (it.ends ? P.end : P.route);
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = color; ctx.lineWidth = it.ends ? 1.2 : 1.6;
   ctx.setLineDash(satisfied ? [] : [6, 5]);
@@ -181,39 +182,39 @@ function drawRoutes() {
 
 // --- start and goal ---------------------------------------------------------
 function drawStart() {
-  var s = S.shown.start;
+  var P = palette(S.light), s = S.shown.start;
   roundRect(s.x, s.y, s.w, s.h, s.h / 2);
-  ctx.fillStyle = "#121a28"; ctx.fill(); ctx.strokeStyle = "#a8c8f0"; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = P.startFill; ctx.fill(); ctx.strokeStyle = P.startLine; ctx.lineWidth = 1.4; ctx.stroke();
   if (S.cam.s < 0.2) return;
   var st = startLabel();
-  ctx.textAlign = "center"; ctx.fillStyle = "#c4daf6";
-  if (S.cam.s < 0.45) { ctx.font = "600 24px " + SANS; ctx.fillText("START", s.x, s.y + 8); return; }
+  ctx.textAlign = "center"; ctx.fillStyle = P.startText;
+  if (S.cam.s < NUM_ONLY) { ctx.font = "600 24px " + SANS; ctx.fillText("START", s.x, s.y + 8); return; }
   ctx.font = "12px " + SANS;
-  var lines = st.name ? wrap(st.name, s.w - s.h) : [], top = s.y - (lines.length * 15 + 12) / 2 + 9;
-  ctx.font = "600 11px " + MONO; ctx.fillText(st.tag, s.x, top);
+  var lines = st.name ? wrap(st.name, s.w - s.h) : [], top = s.y - (lines.length * 15 + 14) / 2 + 9;
+  ctx.font = "600 12px " + MONO; ctx.fillText(st.tag, s.x, top);
   ctx.font = "12px " + SANS;
-  lines.forEach(function(line, i) { ctx.fillText(line, s.x, top + 16 + i * 15); });
+  lines.forEach(function(line, i) { ctx.fillText(line, s.x, top + 17 + i * 15); });
 }
 
 function drawGoal(fogDim) {
-  var g = S.shown.goal, left = g.x - g.w / 2, top = g.y - g.h / 2;
+  var P = palette(S.light), g = S.shown.goal, left = g.x - g.w / 2, top = g.y - g.h / 2;
   roundRect(g.x, g.y, g.w, g.h, 14);
-  ctx.fillStyle = "#11100f"; ctx.fill(); ctx.strokeStyle = "rgba(255,214,150,0.6)"; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = "#ffd696";
+  ctx.fillStyle = P.goalFill; ctx.fill(); ctx.strokeStyle = P.goalLine; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = P.goalText;
   ctx.fillText(fit("GOAL" + (S.graph.name ? ": " + S.graph.name : ""), g.w - 24), g.x, top + 28);
   if (!g.rows.length) return;
   ctx.save(); roundRect(g.x, g.y, g.w, g.h, 14); ctx.clip(); // the box may still be growing
   ctx.globalAlpha = S.mapAlpha * fogDim * Math.max.apply(null, g.rows.map(function(f) { return f.alpha; }));
-  ctx.textAlign = "left"; ctx.font = "600 9.5px " + MONO; ctx.fillStyle = "#8b93a3";
+  ctx.textAlign = "left"; ctx.font = "600 9.5px " + MONO; ctx.fillStyle = P.fogHead;
   ctx.fillText("NOT YET SPECIFIED", left + 14, top + GOAL_HEAD + 12);
   g.rows.forEach(function(f) {
     var y = top + GOAL_HEAD + FOG_HEAD + f.i * FOG_ROW + FOG_ROW / 2 - 3;
     ctx.globalAlpha = S.mapAlpha * fogDim * f.alpha;
     roundRect(g.x, y, g.w - 24, FOG_ROW - 5, 6);
-    ctx.fillStyle = "rgba(140,112,216,0.12)"; ctx.fill();
-    ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(150,132,205,0.55)"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = P.fogFill; ctx.fill();
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = P.fogLine; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
     var ref = f.clearsWith ? "#" + pad2(f.clearsWith) : "";
-    ctx.textAlign = "left"; ctx.font = "italic 11px " + SANS; ctx.fillStyle = "#c4b4e8";
+    ctx.textAlign = "left"; ctx.font = "italic 11px " + SANS; ctx.fillStyle = P.fogText;
     ctx.fillText(fit(f.title, g.w - (ref ? 80 : 44)), left + 20, y + 4);
     ctx.textAlign = "right"; ctx.font = "10px " + MONO;
     ctx.fillText(ref, left + g.w - 20, y + 4);
@@ -223,7 +224,7 @@ function drawGoal(fogDim) {
 
 // --- painter ----------------------------------------------------------------
 function backdrop(W, H) {
-  ctx.fillStyle = "#08090c"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = palette(S.light).bg; ctx.fillRect(0, 0, W, H);
 }
 
 function world(fogDim) {

@@ -18,6 +18,9 @@ const exportUsage = "usage: wayfinder-maps export [--no-comments] <map-dir> <out
 // load graph.json instead of talking to a server.
 const staticFlag = `<meta name="wayfinder-static" content="1">`
 
+// staticBoot is serveBootLook for an export, whose settings are in the browser.
+const staticBoot = `<script>try{if(localStorage.getItem("wayfinder.style")==="flowchart"){var h=document.documentElement;h.dataset.boot="flowchart";if(localStorage.getItem("wayfinder.theme")==="light")h.className="light"}}catch(e){}</script>`
+
 // exportCmd writes a map as a self-contained static site: the viewer assets plus
 // a graph.json snapshot, servable by any plain file server.
 func exportCmd(args []string, stdout, stderr io.Writer) int {
@@ -106,7 +109,7 @@ func flagStatic(html []byte) ([]byte, error) {
 	if strings.Count(string(html), head) != 1 {
 		return nil, fmt.Errorf("index.html has no single %s to flag as static", head)
 	}
-	return []byte(strings.Replace(string(html), head, head+"\n"+staticFlag, 1)), nil
+	return []byte(strings.Replace(string(html), head, head+"\n"+staticFlag+"\n"+staticBoot, 1)), nil
 }
 
 // inside reports whether path is dir itself or lies below it.

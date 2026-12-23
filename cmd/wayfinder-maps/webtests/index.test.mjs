@@ -67,3 +67,7 @@ test("the focus on category switch works without a server", () => {
 test("the style toggle works without a server", () => {
   assert.match(html, /<button id="stylebtn" type="button">/);
 });
+
+test("the theme button works without a server", () => {
+  assert.match(html, /<button id="themebtn" type="button">/);
+});

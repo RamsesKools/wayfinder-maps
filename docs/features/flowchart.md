@@ -1,6 +1,6 @@
 # Flowchart mode
 
-The same map as a dark flowchart, left to right, for when you want to read the dependencies more than watch the stars.
+The same map as a flowchart, left to right, in dark or light, for when you want to read the dependencies more than watch the stars.
 
 ![The release notes generator map as a flowchart, from a start pill with the map's title on the left through ticket boxes to a goal box on the right](../images/flowchart.png)
 
@@ -13,6 +13,18 @@ Its icon shows the style you switch to.
 
 The choice is saved as the `style` [setting](settings.md#style), and an exported site keeps it in the browser.
 
+## Dark or light
+
+In flowchart mode, a sun or moon button next to the style button switches the theme.
+The sun switches to light, the moon back to dark, just like on this site.
+
+![The same flowchart in the light theme](../images/flowchart-light.png)
+
+![A selected ticket in the light theme, its chain lit and the rest dimmed](../images/flowchart-light-select.png)
+
+The choice is saved as the `theme` [setting](settings.md#theme), and an exported site keeps it in the browser.
+The star map has no light theme yet, so it stays dark.
+
 ## What you see
 
 - Decision tickets are rounded rectangles, [implement tickets](implement-tickets.md) are hexagons.
@@ -21,7 +33,7 @@ The choice is saved as the `style` [setting](settings.md#style), and an exported
 - The goal is one box listing everything not yet specified, with the ticket that will clear each item.
 - Tickets without any blocking link sit in a row of their own at the bottom.
 
-Zoomed out, boxes show only their ticket number.
+Below 75% zoom, boxes show only their ticket number.
 
 ## Live updates
 

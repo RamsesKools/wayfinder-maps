@@ -28,6 +28,7 @@ function applyGraph(g) {
 function arrange(warm) {
   if (S.drawn !== S.style) warm = false;
   S.drawn = S.style;
+  applyTheme();
   if (S.drawn === "flowchart") { S.startPt = S.goalPt = null; S.fogPts = []; arrangeFlow(warm); return; }
   if (warm) relayoutWarm(); else layout();
   setupEndpoints(); setupFog();
@@ -55,6 +56,22 @@ export function setStyle(style) {
   S.style = style;
   save({style: style});
   redraw();
+}
+
+// applyTheme lights the map screen; a star map has no light look and stays dark.
+function applyTheme() {
+  S.light = S.theme === "light" && S.drawn === "flowchart" && S.screen === "map";
+  document.documentElement.classList.toggle("light", S.light);
+}
+
+export function setTheme(theme) {
+  if (theme === S.theme) return;
+  S.theme = theme;
+  save({theme: theme});
+  applyTheme();
+  if (!S.graph) return;
+  buildHud();
+  if (S.selected) fillPanel(S.selected);
 }
 
 function save(patch) {
@@ -209,6 +226,7 @@ export function leaveMap(next) {
   document.getElementById("topbar").style.display = "none";
   document.getElementById("compass").style.display = "none";
   document.getElementById("stylebtn").style.display = "none";
+  document.getElementById("themebtn").style.display = "none";
   closePanel();
   if (S.screen !== "map" || !S.nodes.length) { unmountMap(); next(); return; }
   next();                                  // destination appears at once
@@ -217,12 +235,14 @@ export function leaveMap(next) {
 
 function setScreen(s) {
   S.screen = s;
+  applyTheme();
   document.getElementById("splash").style.display = s === "splash" ? "flex" : "none";
   document.getElementById("maplist").style.display = s === "maplist" ? "flex" : "none";
   document.getElementById("hud").style.display = s === "map" ? "flex" : "none";
   document.getElementById("topbar").style.display = s === "map" ? "flex" : "none";
   document.getElementById("compass").style.display = s === "map" ? "grid" : "none";
   document.getElementById("stylebtn").style.display = s === "map" ? "flex" : "none";
+  document.getElementById("themebtn").style.display = s === "map" ? "flex" : "none";
   if (s !== "map") closePanel();
 }
 
