@@ -95,7 +95,7 @@ export function flowLayout(graph, opts) {
   };
   out.bbox = bounds(out);
   // An unconnected ticket has no place in the order yet: once linked it is placed like a new one.
-  items.forEach(function(it, id) { if (it.l != null) out.seed[id] = it.y; });
+  items.forEach(function(it, id) { if (it.l != null) out.seed[id] = {y: it.y, l: it.l}; });
   return out;
 }
 
@@ -132,7 +132,7 @@ function components(items, chains, hint) {
   function lowest(g) { return Math.min.apply(null, g.map(function(it) { return typeof it.id === "number" ? it.id : Infinity; })); }
   function previous(g) {
     var known = g.filter(function(it) { return hint[it.id] != null; });
-    return known.length ? mean(known.map(function(it) { return hint[it.id]; })) : Number.MAX_VALUE;
+    return known.length ? mean(known.map(function(it) { return hint[it.id].y; })) : Number.MAX_VALUE;
   }
   return Array.from(groups.values()).sort(function(a, b) { return previous(a) - previous(b) || lowest(a) - lowest(b); });
 }
@@ -140,18 +140,24 @@ function components(items, chains, hint) {
 // Rows of one component, one per rank, ordered to cross as little as possible.
 function order(comp, maxRank, hint) {
   function seed(it) {
-    if (hint[it.id] != null) return hint[it.id];
+    if (hint[it.id] != null) return hint[it.id].y;
     var known = it.up.concat(it.down).filter(function(m) { return hint[m.id] != null; });
-    return known.length ? mean(known.map(function(m) { return hint[m.id]; })) : Number.MAX_VALUE;
+    return known.length ? mean(known.map(function(m) { return hint[m.id].y; })) : Number.MAX_VALUE;
   }
-  var best = [];
-  for (var l = 0; l <= maxRank; l++) best.push([]);
-  comp.forEach(function(it) { best[it.l].push(it); });
-  best.forEach(function(row) {
+  var rows = [];
+  for (var l = 0; l <= maxRank; l++) rows.push([]);
+  comp.forEach(function(it) { rows[it.l].push(it); });
+  rows.forEach(function(row) {
     row.sort(function(a, b) { return seed(a) - seed(b) || String(a.id).localeCompare(String(b.id), "en", {numeric: true}); });
   });
+  var best = improve(rows, hint), held = {};
+  best.forEach(function(row, l) { row.forEach(function(it, i) { held[it.id] = {y: i, l: l}; }); });
+  // The next layout holds every ticket, so search that way too: feeding a result back then changes nothing.
+  return improve(best, held);
+}
 
-  // Restart from the best order until nothing improves, so feeding a result back changes nothing.
+// Sweeps from the best order until nothing crosses less.
+function improve(best, hint) {
   var count = crossings(best), before;
   do {
     before = count;
@@ -179,16 +185,17 @@ function sweep(rows, down, hint) {
   }
 }
 
-// Puts the tickets of the previous layout back in its order; new tickets and dummies stay put.
+// Tickets that shared a column in the previous layout go back in its order; all others stay put.
 function hold(row, hint) {
-  var at = [], held = [];
+  var columns = {};
   row.forEach(function(it, i) {
     if (typeof it.id !== "number" || hint[it.id] == null) return;
-    at.push(i);
-    held.push(it);
+    (columns[hint[it.id].l] = columns[hint[it.id].l] || []).push(i);
   });
-  held.sort(function(a, b) { return hint[a.id] - hint[b.id]; });
-  at.forEach(function(i, k) { row[i] = held[k]; });
+  Object.values(columns).forEach(function(at) {
+    var held = at.map(function(i) { return row[i]; }).sort(function(a, b) { return hint[a.id].y - hint[b.id].y; });
+    at.forEach(function(i, k) { row[i] = held[k]; });
+  });
 }
 
 function crossings(rows) {

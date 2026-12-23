@@ -9,6 +9,7 @@ import {w2s} from "./draw.js";
 
 // --- parallax starfield ----------------------------------------------------
 var starLayers = [];
+var POSEASE = 0.12; // node position tweening after a live update
 export function initStars() {
   starLayers = [];
   var specs = [{f: 0.15, n: 140, sz: 0.7, a: 0.45}, {f: 0.30, n: 80, sz: 1.1, a: 0.65}, {f: 0.50, n: 34, sz: 1.7, a: 0.9}];
@@ -190,8 +191,12 @@ function drawLabels(a) {
   ctx.shadowBlur = 0;
 }
 
-// place adds the idle bob to a node's eased position.
-function place(n) {
+// place eases each node toward its layout position, so a live update tweens, and adds the idle bob.
+function place() { S.nodes.forEach(bob); }
+
+function bob(n) {
+  if (n.px == null) { n.px = n.x; n.py = n.y; }
+  n.px += (n.x - n.px) * POSEASE; n.py += (n.y - n.py) * POSEASE;
   var ph = n.num * 1.7;
   n._x = n.px + (S.freeze ? 0 : Math.sin(S.clock * 0.7 + ph) * 2.4);
   n._y = n.py + (S.freeze ? 0 : Math.cos(S.clock * 0.55 + ph) * 2.4);
@@ -231,4 +236,4 @@ function hit(mx, my, pad) {
   return Math.hypot(p.x - mx, p.y - my) < Math.max(minHit, S.startPt.r * S.cam.s + 8) ? "start" : null;
 }
 
-export var starMap = {begin: function() {}, backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};
+export var starMap = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};

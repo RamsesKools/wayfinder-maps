@@ -49,18 +49,15 @@ test("a dependency that gets satisfied turns gradually", () => {
   assert.deepEqual([0, 0.5, 1].map((p) => route(tween(a, b, p), 1, 2).sat), [0, 0.5, 1]);
 });
 
-test("routes stay orthogonal all the way and keep hold of surviving boxes", () => {
+test("routes stay orthogonal and attached to their boxes all the way, fading ones too", () => {
   for (const dir of DIRS) for (const edit of Object.keys(EDITS)) {
-    const [a, b] = pair(edit, dir), kept = new Set(a.routes.map((r) => `${r.from}>${r.to}`));
+    const [a, b] = pair(edit, dir);
     for (const p of [0, 0.25, 0.5, 0.75, 1]) {
       const f = tween(a, b, p), by = new Map([...f.nodes.map((n) => [n.num, n]), ["start", f.start], ["goal", f.goal]]);
       for (const r of f.routes) {
         const at = `${dir} ${edit} ${p} ${r.from}>${r.to}`;
         r.pts.slice(1).forEach((q, i) => assert.ok(Math.abs(q.x - r.pts[i].x) < 1e-6 || Math.abs(q.y - r.pts[i].y) < 1e-6, `${at}: diagonal`));
-        if (!kept.has(`${r.from}>${r.to}`) || !b.routes.some((s) => s.from === r.from && s.to === r.to)) continue;
         for (const [pt, end] of [[r.pts[0], by.get(r.from)], [r.pts.at(-1), by.get(r.to)]]) {
-          // The goal changes height, so its ports are only held at rest.
-          if (end === f.goal && p % 1) continue;
           assert.ok(Math.abs(pt.x - end.x) <= end.w / 2 + 1e-6 && Math.abs(pt.y - end.y) <= end.h / 2 + 1e-6, `${at}: detached`);
         }
       }
@@ -96,4 +93,15 @@ test("a change during a tween carries on from what is on screen", () => {
     }
     mid.nodes.forEach((n) => assert.deepEqual(box(tween(mid, c, 0), n.num), n, `${p}: #${n.num}`));
   }
+});
+
+test("fog rows in the goal fade and slide like tickets do", () => {
+  const fog = (...titles) => titles.map((title, i) => ({ title, i }));
+  const a = lay(chain), b = lay(chain, "E", a);
+  a.goal.rows = fog("one", "two");
+  b.goal.rows = fog("two", "three");
+  const rows = (p) => tween(a, b, p).goal.rows.map((r) => [r.title, r.i, r.alpha]);
+  assert.deepEqual(rows(0), [["two", 1, 1], ["three", 1, 0], ["one", 0, 1]]);
+  assert.deepEqual(rows(0.5), [["two", 0.5, 1], ["three", 1, 0], ["one", 0, 0]]);
+  assert.deepEqual(rows(1), [["two", 0, 1], ["three", 1, 1]]);
 });

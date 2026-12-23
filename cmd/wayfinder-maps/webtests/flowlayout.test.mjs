@@ -161,9 +161,12 @@ test("unknown blockers, self blockers, repeats and cycles on disk do not break i
 });
 
 test("laying out a map again from its own result changes nothing", () => {
-  for (const [name, g] of graphs()) for (const d of DIRS) {
+  // A graph whose boxes moved when it was laid out again.
+  const moved = [[1], [3, [1]], [4], [5, [4]], [8], [12, [3, 4, 8]], [16, [3, 5]], [17, [8, 16]]].map(([num, blockers]) => node(num, blockers));
+  const shown = ({ seed, ...drawn }) => drawn;
+  for (const [name, g] of [...graphs(), ["moved boxes", { nodes: moved }]]) for (const d of DIRS) {
     const first = lay(g, d);
-    assert.deepEqual(columnOrder(lay(g, d, first), d), columnOrder(first, d), `${name} ${d}`);
+    assert.deepEqual(shown(lay(g, d, first)), shown(first), `${name} ${d}`);
   }
 });
 

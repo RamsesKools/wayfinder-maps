@@ -48,7 +48,8 @@ function load(style) {
   fitCamera();
   S.ec = { ...S.cam };
   const p = painters[style];
-  nodes.forEach((n) => { n.px = n.x; n.py = n.y; n.fa = n.ha = 1; n.flare = 0; p.place(n); });
+  nodes.forEach((n) => { n.px = n.x; n.py = n.y; n.fa = n.ha = 1; n.flare = 0; });
+  p.place();
   S.edges.forEach((e) => { e.fa = 1; });
   return p;
 }
@@ -56,7 +57,7 @@ const texts = () => calls.filter((c) => c.op === "fillText").map((c) => c.args[0
 
 for (const style of ["starmap", "flowchart"]) {
   test(`${style}: a painter has every part of the contract`, () => {
-    for (const k of ["begin", "backdrop", "place", "world", "labels", "hit"]) assert.equal(typeof painters[style]?.[k], "function", k);
+    for (const k of ["backdrop", "place", "world", "labels", "hit"]) assert.equal(typeof painters[style]?.[k], "function", k);
   });
 
   test(`${style}: hit finds each ticket where it is drawn, and nothing off the map`, () => {
@@ -163,7 +164,7 @@ function update(p) {
   S.edges.push({ from: 1, to: 90, satisfied: false, fa: 1 });
   arrangeFlow(true);
   nn.fa = nn.ha = 1;
-  return (clock) => { S.clock = clock; p.begin(); calls.length = 0; p.world(1); };
+  return (clock) => { S.clock = clock; p.place(); calls.length = 0; p.world(1); };
 }
 
 test("flowchart: a live update morphs there over 600 ms, then rests", () => {
@@ -192,7 +193,7 @@ test("flowchart: a removed ticket fades out, a new one fades in", () => {
   S.nodes.pop(); delete S.byNum[90]; S.edges.pop();
   arrangeFlow(true);
   const alpha = () => calls.find((c) => c.op === "fillText" && c.args[0].startsWith("#90"))?.alpha;
-  frame = (clock) => { S.clock = clock; p.begin(); calls.length = 0; p.world(1); };
+  frame = (clock) => { S.clock = clock; p.place(); calls.length = 0; p.world(1); };
   frame(2);
   assert.equal(alpha(), 1);
   frame(2.15);
@@ -206,4 +207,45 @@ test("flowchart: a layout that is not a live update is there at once", () => {
   arrangeFlow();
   assert.equal(S.morph, null);
   S.flow.nodes.forEach((b) => assert.deepEqual([S.byNum[b.num]._x, S.byNum[b.num]._y], [b.x, b.y]));
+});
+
+test("flowchart: a ticket that has not faded in yet takes no clicks", () => {
+  const p = load("flowchart");
+  update(p)(1);
+  const target = w2s(S.byNum[90]);
+  assert.notEqual(p.hit(target.x, target.y)?.num, 90);
+});
+
+test("flowchart: an update that moves nothing does not restart the morph", () => {
+  const p = load("flowchart");
+  const frame = update(p);
+  frame(10); frame(10.3);
+  S.nodes[0].title = "Reworded";
+  arrangeFlow(true);
+  frame(10.61);
+  assert.equal(S.morph, null);
+});
+
+test("flowchart: a removed fog entry fades out", () => {
+  const p = load("flowchart");
+  S.cam.s = S.ec.s = 1;
+  const gone = S.graph.fog[0].title.slice(0, 12);
+  const alpha = () => calls.find((c) => c.op === "fillText" && c.args[0].startsWith(gone))?.alpha;
+  S.graph = { ...S.graph, fog: [] };
+  arrangeFlow(true);
+  const frame = (clock) => { S.clock = clock; p.place(); calls.length = 0; p.world(1); };
+  frame(1);
+  assert.equal(alpha(), 1);
+  frame(1.15);
+  assert.ok(alpha() > 0 && alpha() < 1, `${alpha()}`);
+  frame(1.6);
+  assert.equal(alpha(), undefined);
+});
+
+test("flowchart: a layout that is not a live update ignores the one before", () => {
+  load("flowchart");
+  const fresh = JSON.stringify(S.flow.seed);
+  for (const k in S.flow.seed) S.flow.seed[k].y *= -1;
+  arrangeFlow();
+  assert.equal(JSON.stringify(S.flow.seed), fresh);
 });

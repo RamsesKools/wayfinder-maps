@@ -31,8 +31,10 @@ Edit the map on disk or on GitHub and the flowchart morphs to its new layout ove
 
 - Tickets and arrows glide to their new places, new ones fade in and removed ones fade out.
 - Tickets that stay together in a column keep their order, so the map does not reshuffle under you.
+- A link that joins two separate groups can move a whole group past another.
 - A new or dropped dependency can still move a ticket, and everything behind it, to another column.
 - Your pan and zoom stay put.
+- Switching to the star map and back lays the flowchart out afresh, handy after many edits.
 
 ## Same controls
 

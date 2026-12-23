@@ -19,11 +19,19 @@ var SANS = "ui-sans-serif,system-ui,sans-serif", MONO = "ui-monospace,SFMono-Reg
 export function arrangeFlow(live) {
   var fog = S.graph.fog || [];
   var goal = {w: GOAL_W, h: GOAL_HEAD + (fog.length ? FOG_HEAD + fog.length * FOG_ROW + 8 : 0)};
-  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: S.flow});
+  var was = S.flow;
+  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: live ? was : null});
+  S.flow.goal.rows = fog.map(function(f, i) { return {title: f.title, clearsWith: f.clearsWith, i: i}; });
+  var same = live && S.morph && look(S.flow) === look(was);
   S.flow.nodes.forEach(function(b, i) { b.n = S.nodes[i]; b.n.x = b.x; b.n.y = b.y; });
+  if (same) return; // the running morph already ends there
   var from = live ? S.shown : null;
   S.morph = from ? {from: from, at: null} : null;
   show(from || S.flow, from ? 0 : 1);
+}
+
+function look(layout) {
+  return JSON.stringify(layout, function(k, v) { return k === "n" || k === "seed" ? undefined : v; });
 }
 
 function show(from, p) {
@@ -32,7 +40,7 @@ function show(from, p) {
 }
 
 // The clock starts on the first frame drawn, so an update in a hidden tab still morphs.
-function begin() {
+function place() {
   if (!S.morph) return;
   if (S.morph.at === null) S.morph.at = S.clock;
   var p = clamp((S.clock - S.morph.at) / MORPH, 0, 1);
@@ -188,18 +196,19 @@ function drawStart() {
 }
 
 function drawGoal(fogDim) {
-  var g = S.shown.goal, left = g.x - g.w / 2, top = g.y - g.h / 2, fog = S.graph.fog || [];
+  var g = S.shown.goal, left = g.x - g.w / 2, top = g.y - g.h / 2;
   roundRect(g.x, g.y, g.w, g.h, 14);
   ctx.fillStyle = "#11100f"; ctx.fill(); ctx.strokeStyle = "rgba(255,214,150,0.6)"; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = "#ffd696";
   ctx.fillText(fit("GOAL" + (S.graph.name ? ": " + S.graph.name : ""), g.w - 24), g.x, top + 28);
-  if (!fog.length) return;
+  if (!g.rows.length) return;
   ctx.save(); roundRect(g.x, g.y, g.w, g.h, 14); ctx.clip(); // the box may still be growing
-  ctx.globalAlpha = S.mapAlpha * fogDim;
+  ctx.globalAlpha = S.mapAlpha * fogDim * Math.max.apply(null, g.rows.map(function(f) { return f.alpha; }));
   ctx.textAlign = "left"; ctx.font = "600 9.5px " + MONO; ctx.fillStyle = "#8b93a3";
   ctx.fillText("NOT YET SPECIFIED", left + 14, top + GOAL_HEAD + 12);
-  fog.forEach(function(f, i) {
-    var y = top + GOAL_HEAD + FOG_HEAD + i * FOG_ROW + FOG_ROW / 2 - 3;
+  g.rows.forEach(function(f) {
+    var y = top + GOAL_HEAD + FOG_HEAD + f.i * FOG_ROW + FOG_ROW / 2 - 3;
+    ctx.globalAlpha = S.mapAlpha * fogDim * f.alpha;
     roundRect(g.x, y, g.w - 24, FOG_ROW - 5, 6);
     ctx.fillStyle = "rgba(140,112,216,0.12)"; ctx.fill();
     ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(150,132,205,0.55)"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
@@ -216,9 +225,6 @@ function drawGoal(fogDim) {
 function backdrop(W, H) {
   ctx.fillStyle = "#08090c"; ctx.fillRect(0, 0, W, H);
 }
-
-// begin() and arrangeFlow() have already put every ticket where it shows.
-function place() {}
 
 function world(fogDim) {
   if (!S.shown) return;
@@ -246,9 +252,10 @@ function inBox(n, w, h, mx, my, pad) {
 
 function hit(mx, my, pad) {
   var p = pad || 0;
-  var n = S.nodes.find(function(n) { return inBox(n, TICKET.w, TICKET.h, mx, my, p); });
-  if (n) return n;
+  // What is on screen, so a ticket that is still faint or already gone takes no clicks.
+  var b = S.shown && S.shown.nodes.find(function(b) { return b.alpha >= 0.5 && S.byNum[b.num] && inBox(b.n, TICKET.w, TICKET.h, mx, my, p); });
+  if (b) return b.n;
   return S.shown && inBox(S.shown.start, START.w, START.h, mx, my, p) ? "start" : null;
 }
 
-export var flowChart = {begin: begin, backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};
+export var flowChart = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};
