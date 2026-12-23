@@ -1,9 +1,10 @@
 // The frame: the render loop, camera easing, focus dimming and the map
 // fade-in/out transition. The painter of the style on screen draws inside it.
 //
-// A painter is {backdrop(W,H), place(), world(fogDim), labels(fogDim), hit(mx,my,pad)}:
+// A painter is {backdrop(W,H), place(), world(fogDim), labels(fogDim), hit(mx,my,pad), fogAt(mx,my,pad)}:
 // place runs first in a frame and sets every node's display position _x/_y, backdrop fills the screen, world draws under the camera transform, labels draws in screen
-// space, and hit returns the ticket at a screen point, "start" or null. Both draws
+// space, hit returns the ticket at a screen point, "start" or null, and fogAt the
+// ticket of a fog item there (hit includes it). Both draws
 // apply S.mapAlpha and each node's and edge's focus alpha (fa, ha) themselves.
 import {S, ctx, dpr} from "./state.js";
 import {palette} from "./theme.js";

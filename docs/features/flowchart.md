@@ -30,7 +30,7 @@ The star map has no light theme yet, so it stays dark.
 - Decision tickets are rounded rectangles, [implement tickets](implement-tickets.md) are hexagons.
 - Status colors match the star map, and frontier boxes carry the [AFK or HITL](afk-hitl.md) badge.
 - Solid arrows come from resolved tickets, dashed ones are still waiting.
-- The goal is one box listing everything not yet specified, with the ticket that will clear each item.
+- The goal is one box listing everything not yet specified, with the ticket that will clear each item, which you can [click through to](start-and-goal.md#click-through-the-fog).
 - Tickets without any blocking link sit in a row of their own at the bottom.
 
 Below 75% zoom, boxes show only their ticket number, and the start and goal boxes just say START and GOAL.

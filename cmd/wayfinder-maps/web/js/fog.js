@@ -3,9 +3,10 @@
 // deterministic. With a flow direction they sit inside the goal cloud, spread
 // by the golden angle. In the radial layout they sit in the void past the
 // outermost ring: an anchored patch out past its ticket's angle, an unanchored
-// one spread by the golden angle.
+// one spread by the golden angle. A patch with a ticket carries a ringed beacon and its number,
+// and is clickable.
 import {S, ctx} from "./state.js";
-import {clamp, mulberry32} from "./util.js";
+import {clamp, mulberry32, pad2} from "./util.js";
 
 export function setupFog() {
   S.fogPts = [];
@@ -46,21 +47,63 @@ export function drawFog() {
     g.addColorStop(0.45, "rgba(104,92,186," + (0.16 * breathe) + ")");
     g.addColorStop(1, "rgba(92,82,170,0)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 6.2831853); ctx.fill();
-    ctx.fillStyle = "rgba(196,180,232,0.62)"; ctx.beginPath(); ctx.arc(f.x, f.y, 2.4, 0, 6.2831853); ctx.fill();
+    if (f.anchor) drawBeacon(f);
+    else { ctx.fillStyle = "rgba(196,180,232,0.62)"; ctx.beginPath(); ctx.arc(f.x, f.y, 2.4, 0, 6.2831853); ctx.fill(); }
   }
 }
 
+function ringPx() { return RING * boost() * S.ec.s; }
+
+// boost keeps the beacon visible when zoomed far out.
+function boost() { return Math.max(1, 0.5 / S.ec.s); }
+
+function drawBeacon(f) {
+  var k = boost();
+  ctx.fillStyle = "#e6dcff"; ctx.beginPath(); ctx.arc(f.x, f.y, 4 * k, 0, 6.2831853); ctx.fill();
+  ctx.strokeStyle = "rgba(214,198,255,0.9)"; ctx.lineWidth = k;
+  ctx.beginPath(); ctx.arc(f.x, f.y, RING * k, 0, 6.2831853); ctx.stroke();
+}
+
+var LABEL_ZOOM = 0.42, LABEL_DROP = 18, RING = 7.5;
+
+function labelFont() {
+  return "italic " + clamp(10 * Math.pow(S.cam.s, 0.3), 7.5, 11.5).toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
+}
+
+function labelText(f) {
+  var t = f.title.length > 26 ? f.title.slice(0, 25) + "…" : f.title;
+  return f.anchor ? t + " #" + pad2(f.anchor.num) : t;
+}
+
+// labelAt places a patch's label in screen space, below its dot or beacon.
+function labelAt(f) {
+  return {x: f.x * S.ec.s + S.ec.x, y: f.y * S.ec.s + S.ec.y + (f.anchor ? Math.max(LABEL_DROP, ringPx() + 13) : LABEL_DROP)};
+}
+
+// fogAt returns the ticket that clears the patch at a screen point, or null.
+// The nearest patch in reach wins, so an unlinked one is never taken for its neighbour.
+export function fogAt(mx, my, pad) {
+  var best = null, bd = Infinity, labelled = S.cam.s >= LABEL_ZOOM;
+  ctx.font = labelFont();
+  S.fogPts.forEach(function(f) {
+    var at = labelAt(f);
+    var d = Math.hypot(f.x * S.ec.s + S.ec.x - mx, f.y * S.ec.s + S.ec.y - my);
+    var onLabel = labelled && Math.abs(mx - at.x) <= ctx.measureText(labelText(f)).width / 2 && Math.abs(my - at.y + 4) <= 9;
+    if (onLabel) d = 0;
+    else if (d > Math.max(pad || 15, ringPx() + 6)) return;
+    if (d < bd) { bd = d; best = f; }
+  });
+  return best ? best.anchor : null;
+}
+
 export function drawFogLabels(a) {
-  if (S.cam.s < 0.42 || !S.fogPts.length || a <= 0.002) return;
-  var fs = clamp(10 * Math.pow(S.cam.s, 0.3), 7.5, 11.5);
-  ctx.textAlign = "center"; ctx.font = "italic " + fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
+  if (S.cam.s < LABEL_ZOOM || !S.fogPts.length || a <= 0.002) return;
+  ctx.textAlign = "center"; ctx.font = labelFont();
   ctx.shadowColor = "rgba(0,0,0," + (0.8 * a).toFixed(3) + ")"; ctx.shadowBlur = 4;
   ctx.fillStyle = "rgba(184,168,220," + (0.8 * a).toFixed(3) + ")";
   for (var i = 0; i < S.fogPts.length; i++) {
-    var f = S.fogPts[i];
-    var sx = f.x * S.ec.s + S.ec.x, sy = f.y * S.ec.s + S.ec.y;
-    var t = f.title.length > 26 ? f.title.slice(0, 25) + "…" : f.title;
-    ctx.fillText(t, sx, sy + 18);
+    var at = labelAt(S.fogPts[i]);
+    ctx.fillText(labelText(S.fogPts[i]), at.x, at.y);
   }
   ctx.shadowBlur = 0;
 }

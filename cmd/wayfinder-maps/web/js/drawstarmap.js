@@ -3,7 +3,7 @@
 import {S, ctx} from "./state.js";
 import {mod, clamp, hexA, pad2, mulberry32} from "./util.js";
 import {LABELCOL, STATION, GLYPH, col, palette} from "./theme.js";
-import {drawFog, drawFogLabels} from "./fog.js";
+import {drawFog, drawFogLabels, fogAt} from "./fog.js";
 import {drawEndpoints, drawEndpointLabels, TITLE_ZOOM} from "./endpoints.js";
 import {w2s} from "./draw.js";
 
@@ -224,16 +224,17 @@ function labels(fogDim) {
   drawLabels(S.mapAlpha); drawEndpointLabels(S.mapAlpha); drawFogLabels(S.mapAlpha * fogDim);
 }
 
-// hit picks the nearest star within reach, else the start node.
+// hit picks the nearest star within reach, else the start node, else a fog patch's ticket.
 function hit(mx, my, pad) {
   var best = null, bd = 1e9, minHit = pad || 15;
   S.nodes.forEach(function(n) {
     var s = w2s(n); var d = Math.hypot(s.x - mx, s.y - my);
     if (d < Math.max(minHit, col(n).r * S.cam.s + 8) && d < bd) { bd = d; best = n; }
   });
-  if (best || !S.startPt) return best;
-  var p = w2s(S.startPt);
-  return Math.hypot(p.x - mx, p.y - my) < Math.max(minHit, S.startPt.r * S.cam.s + 8) ? "start" : null;
+  if (best) return best;
+  var p = S.startPt && w2s(S.startPt);
+  if (p && Math.hypot(p.x - mx, p.y - my) < Math.max(minHit, S.startPt.r * S.cam.s + 8)) return "start";
+  return fogAt(mx, my, pad);
 }
 
-export var starMap = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};
+export var starMap = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit, fogAt: fogAt};

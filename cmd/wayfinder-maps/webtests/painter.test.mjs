@@ -21,7 +21,7 @@ globalThis.Path2D = class {};
 globalThis.innerWidth = 1000;
 globalThis.innerHeight = 700;
 
-let S, painters, arrangeFlow, layout, fitCamera, setupEndpoints, w2s;
+let S, painters, arrangeFlow, layout, fitCamera, setupEndpoints, setupFog, w2s;
 before(async () => {
   ({ S } = await import("../web/js/state.js"));
   ({ w2s } = await import("../web/js/draw.js"));
@@ -29,6 +29,7 @@ before(async () => {
   const flow = await import("../web/js/drawflow.js");
   ({ layout, fitCamera } = await import("../web/js/layout.js"));
   ({ setupEndpoints } = await import("../web/js/endpoints.js"));
+  ({ setupFog } = await import("../web/js/fog.js"));
   arrangeFlow = flow.arrangeFlow;
   painters = { starmap: starMap, flowchart: flow.flowChart };
 });
@@ -36,15 +37,15 @@ beforeEach(() => { calls.length = 0; });
 
 const fixture = JSON.parse(readFileSync(new URL("./testdata/implement-demo.json", import.meta.url)));
 
-function load(style) {
+function load(style, fog = fixture.fog) {
   const nodes = structuredClone(fixture.nodes).sort((a, b) => a.num - b.num);
-  Object.assign(S, { drawn: style, dir: "E", graph: { name: fixture.name, fog: fixture.fog }, nodes, flow: null, shown: null, morph: null, selected: null, mapAlpha: 1, clock: 0 });
+  Object.assign(S, { drawn: style, dir: "E", graph: { name: fixture.name, fog }, nodes, flow: null, shown: null, morph: null, selected: null, mapAlpha: 1, clock: 0 });
   S.byNum = Object.fromEntries(nodes.map((n) => [n.num, n]));
   S.edges = nodes.flatMap((n) => n.blockers.map((b) => ({ from: b, to: n.num, satisfied: S.byNum[b].status === "resolved" })));
   S.startPt = S.goalPt = null;
   S.fogPts = [];
   if (style === "flowchart") arrangeFlow();
-  else { layout(); setupEndpoints(); }
+  else { layout(); setupEndpoints(); setupFog(); }
   fitCamera();
   S.ec = { ...S.cam };
   const p = painters[style];
@@ -57,7 +58,7 @@ const texts = () => calls.filter((c) => c.op === "fillText").map((c) => c.args[0
 
 for (const style of ["starmap", "flowchart"]) {
   test(`${style}: a painter has every part of the contract`, () => {
-    for (const k of ["backdrop", "place", "world", "labels", "hit"]) assert.equal(typeof painters[style]?.[k], "function", k);
+    for (const k of ["backdrop", "place", "world", "labels", "hit", "fogAt"]) assert.equal(typeof painters[style]?.[k], "function", k);
   });
 
   test(`${style}: hit finds each ticket where it is drawn, and nothing off the map`, () => {
@@ -256,4 +257,95 @@ test("flowchart: a layout that is not a live update ignores the one before", () 
   for (const k in S.flow.seed) S.flow.seed[k].y *= -1;
   arrangeFlow();
   assert.equal(JSON.stringify(S.flow.seed), fresh);
+});
+
+// Fog items: two with a ticket, one without, one pointing at a ticket that is not there.
+const FOG = [
+  { title: "Alpha", clearsWith: 18 },
+  { title: "Bravo" },
+  { title: "Charlie", clearsWith: 99 },
+  { title: "Delta", clearsWith: 11 },
+];
+
+// loadFog returns the painter and the screen point of every fog item.
+function loadFog(style) {
+  const p = load(style, FOG);
+  S.cam.s = S.ec.s = 1;
+  let world = S.fogPts;
+  if (style === "flowchart") {
+    p.world(1);
+    world = FOG.map((f) => ({ x: S.flow.goal.x, y: calls.find((c) => c.op === "fillText" && c.args[0] === f.title).args[2] - 4 }));
+  }
+  return { p, at: world.map((f) => w2s({ x: f.x, y: f.y })) };
+}
+
+for (const style of ["starmap", "flowchart"]) {
+  test(`${style}: a fog item with a ticket leads to it`, () => {
+    const { p, at } = loadFog(style);
+    for (const [i, num] of [[0, 18], [3, 11]]) {
+      assert.equal(p.hit(at[i].x, at[i].y), S.byNum[num], FOG[i].title);
+      assert.equal(p.fogAt(at[i].x, at[i].y), S.byNum[num], FOG[i].title);
+    }
+  });
+
+  test(`${style}: a fog item without a ticket, or with a missing one, does nothing`, () => {
+    const { p, at } = loadFog(style);
+    for (const i of [1, 2]) {
+      assert.equal(p.hit(at[i].x, at[i].y), null, FOG[i].title);
+      assert.equal(p.hit(at[i].x, at[i].y, 24), null, `${FOG[i].title}, tapped`);
+      assert.equal(p.fogAt(at[i].x, at[i].y), null, FOG[i].title);
+    }
+  });
+}
+
+test("starmap: the label of a linked patch is clickable and names the ticket", () => {
+  const { p, at } = loadFog("starmap");
+  p.labels(1);
+  assert.ok(texts().includes("Alpha #18"));
+  assert.ok(texts().includes("Bravo") && texts().includes("Charlie"), "no number without a ticket");
+  assert.equal(p.hit(at[0].x + 20, at[0].y + 16), S.byNum[18]);
+});
+
+test("starmap: only linked patches get a ring", () => {
+  const p = load("starmap", FOG);
+  p.world(1);
+  const rings = S.fogPts.map((f) => calls.filter((c) => c.op === "arc" && c.args[0] === f.x && c.args[1] === f.y).length);
+  assert.ok(rings[0] > rings[1], `linked ${rings[0]} arcs, unlinked ${rings[1]}`);
+  assert.equal(rings[1], rings[2]);
+});
+
+test("flowchart: fog items are not clickable while the goal hides them", () => {
+  const { p, at } = loadFog("flowchart");
+  S.cam.s = 0.5;
+  assert.equal(p.fogAt(at[0].x, at[0].y), null);
+});
+
+test("flowchart: a fog item is clicked where the morph has it", () => {
+  const p = load("flowchart", FOG);
+  S.cam.s = S.ec.s = 1;
+  const row = () => {
+    p.place(); calls.length = 0; p.world(1);
+    return w2s({ x: S.shown.goal.x, y: calls.find((c) => c.op === "fillText" && c.args[0] === "Alpha").args[2] - 4 });
+  };
+  const before = row();
+  update(p);
+  S.clock = 1; row();
+  S.clock = 1.3;
+  const mid = row();
+  assert.notDeepEqual(mid, before);
+  assert.equal(p.fogAt(mid.x, mid.y), S.byNum[18]);
+});
+
+test("starmap: a linked patch's label stays clear of its ring at any zoom", () => {
+  const p = load("starmap", FOG);
+  for (const zoom of [0.5, 1, 4]) {
+    S.cam.s = S.ec.s = zoom;
+    calls.length = 0;
+    p.world(1);
+    p.labels(1);
+    const f = S.fogPts[0];
+    const ring = Math.max(...calls.filter((c) => c.op === "arc" && c.args[0] === f.x && c.args[1] === f.y && c.args[2] < 40).map((c) => c.args[2]));
+    const baseline = calls.find((c) => c.op === "fillText" && c.args[0] === "Alpha #18").args[2];
+    assert.ok(baseline - 10 > w2s({ x: f.x, y: f.y }).y + ring * zoom, `zoom ${zoom}`);
+  }
 });
