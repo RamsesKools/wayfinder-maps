@@ -475,3 +475,36 @@ func TestFocusSetting(t *testing.T) {
 		t.Errorf("rejected post changed focus: %s", rec.Body.String())
 	}
 }
+
+func TestInitialEndpoint(t *testing.T) {
+	t.Chdir(t.TempDir())
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(h http.Handler) map[string]string {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/initial", nil))
+		var got map[string]string
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+
+	first := newServer("proj")
+	a := get(first)
+	if a["run"] == "" || get(first)["run"] != a["run"] {
+		t.Errorf("run must be set and stable within a run, got %q", a["run"])
+	}
+	if b := get(newServer("proj")); b["run"] == a["run"] {
+		t.Errorf("run must change on each run, got %q twice", b["run"])
+	}
+	// A browser remembers the path, so it must not depend on where serve started.
+	if want := filepath.Join(wd, "proj"); a["project"] != want {
+		t.Errorf("project = %q, want %q", a["project"], want)
+	}
+	if got := get(newServer("")); got["effort"] != "" || got["project"] != "" {
+		t.Errorf("no path must stay empty, got %v", got)
+	}
+}

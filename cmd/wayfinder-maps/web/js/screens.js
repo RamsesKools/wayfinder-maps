@@ -12,7 +12,10 @@ import {createPulls, schedule} from "./pulls.js";
 import {refreshGithub} from "./ghpicker.js";
 import {savePrefs, localStore} from "./static.js";
 import {isLight} from "./theme.js";
+import {createResume, sessionStore} from "./resume.js";
 import {arrangeFlow} from "./drawflow.js";
+
+export var resume = createResume(sessionStore(), localStore());
 
 function sortNodes(g) { return (g.nodes || []).slice().sort(function(a, b) { return a.num - b.num; }); }
 
@@ -290,6 +293,7 @@ function renderRecents(rs) {
 }
 
 export function showSplash() {
+  resume.remember({effort: "", project: ""});
   setScreen("splash");
   document.getElementById("recents").innerHTML = "";
   fetch("/api/recents").then(function(r) { return r.json(); }).then(renderRecents);
@@ -298,6 +302,7 @@ export function showSplash() {
 
 export function openProject(path) {
   S.lastProject = path;
+  resume.remember({effort: "", project: path});
   fetch("/api/maps?project=" + encodeURIComponent(path)).then(function(r) { return r.json(); }).then(function(maps) {
     document.getElementById("projname").textContent = path.replace(/\/+$/, "").split("/").pop();
     var g = document.getElementById("cards"); g.innerHTML = "";
@@ -341,7 +346,13 @@ export function loadMap(effort) {
   S.currentEffort = effort; S.lastVersion = null; S.selected = null;
   document.getElementById("projtag").textContent = projectName(effort);
   showPullButton(effort);
-  fetch("/api/graph?open=1&effort=" + encodeURIComponent(effort)).then(function(r) { return r.json(); }).then(function(g) {
+  fetch("/api/graph?open=1&effort=" + encodeURIComponent(effort)).then(function(r) { return r.ok ? r.json() : Promise.reject(); }).then(function(g) {
+    if (S.currentEffort !== effort) return; // left or switched while loading
+    resume.remember({effort: effort, project: S.lastProject || ""});
     setScreen("map"); applyGraph(g); startFade(0, 1, 2.2); // dissolve the constellation in
+  }, function() {
+    if (S.currentEffort !== effort) return;
+    S.currentEffort = null;
+    showSplash();
   });
 }

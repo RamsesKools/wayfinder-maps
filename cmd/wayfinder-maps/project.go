@@ -178,9 +178,11 @@ func addRecent(path string) {
 	if path == "" {
 		return
 	}
-	// Clean before comparing: the folder picker hands back trailing-slash
-	// paths, and "/p/x/" vs "/p/x" must not become two entries.
-	path = filepath.Clean(path)
+	// Abs also cleans: "p/x", "/p/x/" and "/p/x" must not become separate entries.
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return
+	}
 	if fi, err := os.Stat(path); err != nil || !fi.IsDir() {
 		return
 	}

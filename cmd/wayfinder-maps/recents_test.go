@@ -175,3 +175,22 @@ func TestRecentMapWhoseMapFileVanishedIsDropped(t *testing.T) {
 		t.Errorf("recents = %+v, want none", got)
 	}
 }
+
+func TestRecentPathsAreStoredAbsolute(t *testing.T) {
+	isolateConfig(t)
+	t.Chdir(t.TempDir())
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("proj", 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	addRecent("proj")
+	addRecent(filepath.Join(wd, "proj"))
+
+	if got := loadRecents(); len(got) != 1 || got[0].Path != filepath.Join(wd, "proj") {
+		t.Errorf("recents = %+v", got)
+	}
+}
