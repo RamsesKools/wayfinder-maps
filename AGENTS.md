@@ -7,6 +7,12 @@
 - `uv run mkdocs build --strict` for the docs site.
 - Verify viewer changes in a headless browser (see the `verify` skill).
 
+## Wayfinder maps
+
+Maps are GitHub issue maps on the fork; `.plan/` is a gitignored cache.
+
+- [Flowchart mode for the viewer](https://github.com/RamsesKools/wayfinder-maps/issues/126): refresh with `wayfinder-maps pull RamsesKools/wayfinder-maps 126 .plan/flowchart-mode`.
+
 ## Viewer settings
 
 To add a setting to the gear popover:

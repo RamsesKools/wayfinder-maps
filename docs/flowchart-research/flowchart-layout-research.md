@@ -117,14 +117,18 @@ Backing that up:
 
 What we accept: we maintain crossing reduction and routing ourselves, and edits that change ranks still slide whole subtrees.
 
-## Open questions for the implementation plan
+## Implementation plan
 
-- Where the toggle lives and how the choice is stored (settings field, `data-server-only`, static export).
-- Whether the layout lives in its own module that both the viewer and the tests import, and what its interface is.
-- Stable layout on live update: when to reseed from the previous layout and when to solve from scratch.
-- Whether to animate rank slides differently from row swaps.
-- Pan and zoom, selection, the ticket panel and the HUD in flowchart mode: what is reused from the star map and what is new.
-- Fractional ranks: round in `columns.js` for both layouts or only inside the flowchart layout.
-- Tests: how to pin layout properties (no overlaps, no NaN, ranks respected) without pinning pixel positions.
-- Lanes: when to add them and how the layout leaves room for them.
-- Docs, screenshots and the version bump per `AGENTS.md`.
+The work continues as a Wayfinder map: [Flowchart mode for the viewer](https://github.com/RamsesKools/wayfinder-maps/issues/126).
+The full decisions are in its planning ticket, [Plan the flowchart mode implementation](https://github.com/RamsesKools/wayfinder-maps/issues/127).
+In short:
+
+- Controls: a style toggle (star map or flowchart, two new icons) and a sun and moon button for the flowchart, next to the compass. Stored as `style` and `theme`, with a separate `flowDir` (E, S or N); the compass hides the other arrows in flowchart mode.
+- Rendering: on the existing canvas, with a pure layout module and its own painter. The star painting moves out of `draw.js` first.
+- Ranks: pure dependency depth (`columns()` without waves), so no rounding and `columns.js` stays as is.
+- Live updates: ordering seeded from the previous layout and a 600 ms tween. Rank hysteresis gets its own prototype with side by side GIFs.
+- Look: star map colours, two shapes (rounded rectangle for decisions, elongated hexagon for implement tickets), the same glyphs, claimed glow, panel, top bar and bottom bar.
+- Docs site: the same toggle in the header, the demo follows it live, and a flowchart backdrop is fine-tuned with the user.
+- Tests: layout properties and a stability test, no pixel diffs.
+- Slicing: implement tickets, one PR each, stacked where needed. The look, light palette, directions, unconnected row and docs site backdrop are fine-tuned live with the user.
+- Out of scope for now: lanes. Separate ideas: export formats ([#124](https://github.com/RamsesKools/wayfinder-maps/issues/124)) and AFK or HITL on more ticket types ([#125](https://github.com/RamsesKools/wayfinder-maps/issues/125)).
