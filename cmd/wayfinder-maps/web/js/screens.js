@@ -250,9 +250,6 @@ export function leaveMap(next) {
   S.currentEffort = null; // stop the poller applying mid-dissolve
   document.getElementById("hud").style.display = "none";
   document.getElementById("topbar").style.display = "none";
-  document.getElementById("compass").style.display = "none";
-  document.getElementById("stylebtn").style.display = "none";
-  document.getElementById("themebtn").style.display = "none";
   closePanel();
   if (S.screen !== "map" || !S.nodes.length) { unmountMap(); next(); return; }
   next();                                  // destination appears at once
@@ -267,9 +264,6 @@ function setScreen(s) {
   document.getElementById("maplist").style.display = s === "maplist" ? "flex" : "none";
   document.getElementById("hud").style.display = s === "map" ? "flex" : "none";
   document.getElementById("topbar").style.display = s === "map" ? "flex" : "none";
-  document.getElementById("compass").style.display = s === "map" ? "grid" : "none";
-  document.getElementById("stylebtn").style.display = s === "map" ? "flex" : "none";
-  document.getElementById("themebtn").style.display = s === "map" ? "flex" : "none";
   if (s !== "map") closePanel();
 }
 

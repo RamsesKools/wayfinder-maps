@@ -9,7 +9,7 @@ The same map as a flowchart, left to right, in dark or light, for when you want 
 The round button next to the [compass](compass.md) flips between the star map and the flowchart.
 Its icon shows the style you switch to.
 
-![The style button next to the compass](../images/flowchart-toggle.png)
+![The map controls in the top right, the style button next to the compass](../images/flowchart-toggle.png)
 
 The choice is saved as the `style` [setting](settings.md#style), and an exported site keeps it in the browser.
 

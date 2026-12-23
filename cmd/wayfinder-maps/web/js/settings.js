@@ -15,8 +15,8 @@ function save(patch) {
 export function applyZoomMode() {
   S.zoomButtons = S.override.zoom === null ? S.zoomPref : S.override.zoom;
   document.body.classList.toggle("zoombuttons", S.zoomButtons);
-  var zoomHint = S.zoomButtons ? "press +/- to zoom" : "scroll to zoom";
-  document.getElementById("hint").textContent = "drag to pan \u00b7 " + zoomHint + " \u00b7 click a " + (S.style === "flowchart" ? "box" : "star");
+  var zoomHint = S.zoomButtons ? "Press +/- to zoom" : "Scroll to zoom";
+  document.getElementById("hint").textContent = "Drag to pan\n" + zoomHint + "\nClick a " + (S.style === "flowchart" ? "box" : "star") + " to open it";
 }
 
 // Auto-refresh makes the refresh button rarely needed, so it moves from the top bar into the popover.
@@ -28,6 +28,8 @@ function placeRefresh() {
 
 export function mountSettings(setStable, resetLayout) {
   placeRefresh();
+  var help = menu(document.getElementById("help"), document.getElementById("helpbtn"), document.getElementById("helppop"));
+  document.getElementById("helpbtn").onclick = help.toggle;
   var m = menu(document.getElementById("settings"), document.getElementById("setbtn"), document.getElementById("setpop"));
   document.getElementById("setbtn").onclick = m.toggle;
   var freeze = document.getElementById("freezenodes");
