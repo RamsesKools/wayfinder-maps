@@ -61,7 +61,7 @@ export function buildHud() {
   if (impl) {
     var shapes = legendGroup(lg, "lshapes");
     legendGlyph(shapes, flow ? GLYPH.box : GLYPH.star, DECISIONCOL, "decision", {kind: "decision"});
-    legendGlyph(shapes, flow ? GLYPH.hex : GLYPH.station, STATION, "implement", {kind: "implement"});
+    legendGlyph(shapes, flow ? GLYPH.hex : GLYPH.station, flow ? DECISIONCOL : STATION, "implement", {kind: "implement"});
   }
   if (f.total) frontierIcons(legendGroup(lg, "licons"), f);
   hud.appendChild(lg);

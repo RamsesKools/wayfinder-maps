@@ -1,4 +1,5 @@
 // The painter contract, run against a canvas that records what is drawn.
+import { col } from "../web/js/theme.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -111,4 +112,32 @@ test("flowchart: a dimmed ticket is drawn faint", () => {
   p.world(1);
   const label = calls.find((c) => c.op === "fillText" && c.args[0].startsWith("#01"));
   assert.ok(label.alpha < 0.2, `alpha ${label.alpha}`);
+});
+
+test("a status has one colour, whatever the ticket type", () => {
+  for (const status of ["resolved", "frontier", "claimed", "blocked", "out_of_scope"]) {
+    const [a, b] = [col({ status }), col({ status, kind: "implement" })];
+    assert.deepEqual([b.core, b.glow], [a.core, a.glow], status);
+    assert.ok(b.r > a.r, `${status}: stations stay larger`);
+  }
+});
+
+for (const style of ["starmap", "flowchart"]) {
+  test(`${style}: the start names the map and its issue number`, () => {
+    const p = load(style);
+    S.cam.s = S.ec.s = 1;
+    const draw = () => { calls.length = 0; p.world(1); p.labels(1); return texts(); };
+    assert.ok(draw().includes("START"), "a local map has no number");
+    S.graph.issue = { url: "https://github.com/o/r/issues/126" };
+    S.graph.name = "Flowchart mode";
+    const all = draw();
+    assert.ok(all.includes("START #126"));
+    assert.ok(all.includes("Flowchart mode"));
+  });
+}
+
+test("flowchart: the start box is as large as a ticket", () => {
+  load("flowchart");
+  const { w, h } = S.flow.start, b = S.flow.nodes[0];
+  assert.deepEqual([w, h], [b.w, b.h]);
 });

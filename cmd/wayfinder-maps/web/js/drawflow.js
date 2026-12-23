@@ -5,8 +5,9 @@ import {LABELCOL, col} from "./theme.js";
 import {flowLayout} from "./flowlayout.js";
 import {drawWho} from "./drawstarmap.js";
 import {w2s} from "./draw.js";
+import {startLabel} from "./endpoints.js";
 
-var TICKET = {w: 204, h: 64}, START = {w: 112, h: 36}, GOAL_W = 250;
+var TICKET = {w: 204, h: 64}, START = {w: 204, h: 64}, GOAL_W = 250;
 var GOAL_HEAD = 46, FOG_HEAD = 24, FOG_ROW = 32;
 var TIP = 14, RADIUS = 10; // hexagon point depth and corner radius
 var SANS = "ui-sans-serif,system-ui,sans-serif", MONO = "ui-monospace,SFMono-Regular,Menlo,monospace";
@@ -145,8 +146,15 @@ function drawStart() {
   var s = S.flow.start;
   roundRect(s.x, s.y, s.w, s.h, s.h / 2);
   ctx.fillStyle = "#121a28"; ctx.fill(); ctx.strokeStyle = "#a8c8f0"; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = "#c4daf6";
-  ctx.fillText("START", s.x, s.y + 4.5);
+  if (S.cam.s < 0.2) return;
+  var st = startLabel();
+  ctx.textAlign = "center"; ctx.fillStyle = "#c4daf6";
+  if (S.cam.s < 0.45) { ctx.font = "600 24px " + SANS; ctx.fillText("START", s.x, s.y + 8); return; }
+  ctx.font = "12px " + SANS;
+  var lines = st.name ? wrap(st.name, s.w - s.h) : [], top = s.y - (lines.length * 15 + 12) / 2 + 9;
+  ctx.font = "600 11px " + MONO; ctx.fillText(st.tag, s.x, top);
+  ctx.font = "12px " + SANS;
+  lines.forEach(function(line, i) { ctx.fillText(line, s.x, top + 16 + i * 15); });
 }
 
 function drawGoal(fogDim) {

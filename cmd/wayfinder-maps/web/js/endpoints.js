@@ -15,6 +15,12 @@ export function setupEndpoints() {
   S.startPt = e.start; S.goalPt = e.goal;
 }
 
+// startLabel is what both styles write on the start: a GitHub map adds its issue number.
+export function startLabel() {
+  var g = S.graph || {}, num = g.issue && /\/issues\/(\d+)$/.exec(g.issue.url);
+  return {tag: num ? "START #" + num[1] : "START", name: g.name || ""};
+}
+
 function curve(ax, ay, bx, by) {
   var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1, bow = Math.min(40, len * 0.1);
   ctx.beginPath(); ctx.moveTo(ax, ay);
@@ -54,7 +60,11 @@ export function drawEndpointLabels(a) {
   ctx.textAlign = "center"; ctx.font = "600 " + fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
   ctx.shadowColor = "rgba(0,0,0," + (0.85 * a).toFixed(3) + ")"; ctx.shadowBlur = 4;
   ctx.fillStyle = "rgba(168,200,240," + (0.9 * a).toFixed(3) + ")";
-  ctx.fillText("START", s.x * S.ec.s + S.ec.x, (s.y + s.r * 1.6) * S.ec.s + S.ec.y + fs);
+  var st = startLabel(), sx = s.x * S.ec.s + S.ec.x, sy = (s.y + s.r * 1.6) * S.ec.s + S.ec.y + fs;
+  ctx.fillText(st.tag, sx, sy);
+  ctx.font = (fs - 1).toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
+  ctx.fillText(st.name.length > 32 ? st.name.slice(0, 31) + "…" : st.name, sx, sy + fs * 1.3);
+  ctx.font = "600 " + fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
   ctx.fillStyle = "rgba(255,214,150," + (0.9 * a).toFixed(3) + ")";
   var t = "GOAL" + (S.graph && S.graph.name ? ": " + S.graph.name : ""); if (t.length > 40) t = t.slice(0, 39) + "…";
   ctx.fillText(t, g.x * S.ec.s + S.ec.x, (g.y - g.r * 0.85) * S.ec.s + S.ec.y);

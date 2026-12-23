@@ -2,7 +2,7 @@
 
 The same map as a dark flowchart, left to right, for when you want to read the dependencies more than watch the stars.
 
-![The release notes generator map as a flowchart, from a start pill on the left through ticket boxes to a goal box on the right](../images/flowchart.png)
+![The release notes generator map as a flowchart, from a start pill with the map's title on the left through ticket boxes to a goal box on the right](../images/flowchart.png)
 
 ## Switch styles
 
@@ -15,7 +15,7 @@ The choice is saved as the `style` [setting](settings.md#style), and an exported
 
 ## What you see
 
-- Decision tickets are rounded rectangles, [implement tickets](implement-tickets.md) are teal hexagons.
+- Decision tickets are rounded rectangles, [implement tickets](implement-tickets.md) are hexagons.
 - Status colors match the star map, and frontier boxes carry the [AFK or HITL](afk-hitl.md) badge.
 - Solid arrows come from resolved tickets, dashed ones are still waiting.
 - The goal is one box listing everything not yet specified, with the ticket that will clear each item.

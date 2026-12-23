@@ -7,13 +7,16 @@ export const COL = {
   out_of_scope: {core: "#7d7789", glow: "#4a4550", r: 4.5, gr: 18}
 };
 
+// Implement tickets share the status colours, so colour means status and shape means type.
+// Stations are only drawn a little larger.
 export const COL_IMPL = {
-  resolved:     {core: "#a4d9cb", glow: "#2f8f7c", r: 6.2, gr: 25},
-  frontier:     {core: "#86f5d2", glow: "#12b88f", r: 9.2, gr: 50},
-  claimed:      {core: "#ffd873", glow: "#ffb020", r: 8.2, gr: 37},
-  blocked:      {core: "#e2c3c3", glow: "#9a6f6f", r: 5.2, gr: 21},
-  out_of_scope: {core: "#7d7789", glow: "#4a4550", r: 5.2, gr: 19}
+  resolved:     sized(COL.resolved, 6.2, 25),
+  frontier:     sized(COL.frontier, 9.2, 50),
+  claimed:      sized(COL.claimed, 8.2, 37),
+  blocked:      sized(COL.blocked, 5.2, 21),
+  out_of_scope: sized(COL.out_of_scope, 5.2, 19)
 };
+function sized(c, r, gr) { return {core: c.core, glow: c.glow, r: r, gr: gr}; }
 
 export const LABELCOL = {
   resolved: "#a2c1ac", frontier: "#b3e5ff", claimed: "#ffe6a0",
