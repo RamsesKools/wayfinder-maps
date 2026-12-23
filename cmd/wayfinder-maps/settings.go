@@ -30,6 +30,8 @@ type settings struct {
 	Theme string `json:"theme"`
 	// StableLayout keeps flowchart tickets in their column on live updates.
 	StableLayout bool `json:"stableLayout"`
+	// FlowDir is the flowchart's direction, apart from the star map's.
+	FlowDir string `json:"flowDir"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
@@ -45,11 +47,12 @@ type settingsPatch struct {
 	Style         *string `json:"style"`
 	Theme         *string `json:"theme"`
 	StableLayout  *bool   `json:"stableLayout"`
+	FlowDir       *string `json:"flowDir"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StableLayout == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StableLayout == nil && p.FlowDir == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -94,6 +97,12 @@ func (p settingsPatch) apply(s *settings) bool {
 	if p.StableLayout != nil {
 		s.StableLayout = *p.StableLayout
 	}
+	if p.FlowDir != nil {
+		if !validFlowDir(*p.FlowDir) {
+			return false
+		}
+		s.FlowDir = *p.FlowDir
+	}
 	if p.GHAccount != nil {
 		a := strings.TrimSpace(*p.GHAccount)
 		if !validAccount(a) {
@@ -110,6 +119,9 @@ var accountRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
 func validAccount(a string) bool { return a == "" || accountRe.MatchString(a) }
 
 const defaultDirection = "E"
+
+// validFlowDir reports whether d is a direction the flowchart can take.
+func validFlowDir(d string) bool { return d == "E" || d == "S" || d == "W" || d == "N" }
 
 const defaultFocus = "full"
 
@@ -152,7 +164,7 @@ func settingsFile() (string, error) {
 // loadSettings reads the file, falling back to defaults for a missing,
 // unreadable or invalid one.
 func loadSettings() settings {
-	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true, Style: defaultStyle, Theme: defaultTheme}
+	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true, Style: defaultStyle, Theme: defaultTheme, FlowDir: defaultDirection}
 	f, err := settingsFile()
 	if err != nil {
 		return s
@@ -178,6 +190,9 @@ func loadSettings() settings {
 		}
 		if validTheme(got.Theme) {
 			s.Theme = got.Theme
+		}
+		if validFlowDir(got.FlowDir) {
+			s.FlowDir = got.FlowDir
 		}
 		if validAccount(got.GHAccount) {
 			s.GHAccount = got.GHAccount

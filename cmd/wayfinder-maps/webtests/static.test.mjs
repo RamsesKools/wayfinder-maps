@@ -19,16 +19,16 @@ test("isStatic follows the wayfinder-static meta", () => {
 });
 
 test("loadPrefs falls back to the defaults", () => {
-  assert.deepEqual(loadPrefs(memory()), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark"});
+  assert.deepEqual(loadPrefs(memory()), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark", flowDir: "E"});
 });
 
 test("savePrefs round-trips and merges partial updates", () => {
   const s = memory();
   savePrefs(s, {direction: "SW"});
   savePrefs(s, {freezeNodes: true});
-  assert.deepEqual(loadPrefs(s), {direction: "SW", freeze: true, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark"});
+  assert.deepEqual(loadPrefs(s), {direction: "SW", freeze: true, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark", flowDir: "E"});
   savePrefs(s, {direction: "none"});
-  assert.deepEqual(loadPrefs(s), {direction: "none", freeze: true, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark"});
+  assert.deepEqual(loadPrefs(s), {direction: "none", freeze: true, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark", flowDir: "E"});
 });
 
 test("loadPrefs ignores an invalid stored direction", () => {
@@ -38,9 +38,9 @@ test("loadPrefs ignores an invalid stored direction", () => {
 });
 
 test("blocked storage is harmless", () => {
-  assert.deepEqual(loadPrefs(blocked), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark"});
+  assert.deepEqual(loadPrefs(blocked), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark", flowDir: "E"});
   assert.doesNotThrow(() => savePrefs(blocked, {direction: "N"}));
-  assert.deepEqual(loadPrefs(null), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark"});
+  assert.deepEqual(loadPrefs(null), {direction: "E", freeze: false, zoomButtons: false, focus: "full", focusCategory: true, style: "starmap", theme: "dark", flowDir: "E"});
 });
 
 test("zoomButtons is saved and loaded", () => {
@@ -67,7 +67,7 @@ test("focusCategory is saved, loaded, and on by default", () => {
   assert.equal(loadPrefs(s).focusCategory, true);
   savePrefs(s, {focusCategory: false});
   assert.equal(loadPrefs(s).focusCategory, false);
-  savePrefs(s, {focusCategory: true, style: "starmap", theme: "dark"});
+  savePrefs(s, {focusCategory: true, style: "starmap", theme: "dark", flowDir: "E"});
   assert.equal(loadPrefs(s).focusCategory, true);
 });
 
@@ -83,7 +83,7 @@ test("style is saved, loaded, and an unknown value is ignored", () => {
 });
 
 test("overrides reads zoom, freeze and compass from the address, anything else is no override", () => {
-  const none = {zoom: null, freeze: null, dir: null};
+  const none = {zoom: null, freeze: null, dir: null, flowDir: null};
   assert.deepEqual(overrides(""), none);
   assert.deepEqual(overrides("?zoom=other&freeze=maybe&compass=up"), none);
   assert.equal(overrides("?zoom=buttons").zoom, true);
@@ -95,7 +95,10 @@ test("overrides reads zoom, freeze and compass from the address, anything else i
   assert.equal(overrides("?compass=sw").dir, "SW");
   assert.equal(overrides("?compass=none").dir, "none");
   assert.equal(overrides("?compass=NONE").dir, "none");
-  assert.deepEqual(overrides("?zoom=buttons&freeze=on&compass=n"), {zoom: true, freeze: true, dir: "N"});
+  assert.equal(overrides("?compass=s").flowDir, "S");
+  assert.equal(overrides("?compass=w").flowDir, "W");
+  assert.equal(overrides("?compass=SW").flowDir, null);
+  assert.deepEqual(overrides("?zoom=buttons&freeze=on&compass=n"), {zoom: true, freeze: true, dir: "N", flowDir: "N"});
 });
 
 test("theme is saved, loaded, and an unknown value is ignored", () => {
@@ -118,4 +121,14 @@ test("watchLook follows style and theme changes from another page only", () => {
   listener({key: "wayfinder.style"});
   listener({key: "wayfinder.theme"});
   assert.deepEqual(seen, [["flowchart", "light"], ["flowchart", "light"]]);
+});
+
+test("the flow direction is kept apart from the star map direction", () => {
+  const s = memory();
+  savePrefs(s, {direction: "SW"});
+  savePrefs(s, {flowDir: "N"});
+  assert.equal(loadPrefs(s).direction, "SW");
+  assert.equal(loadPrefs(s).flowDir, "N");
+  s.setItem("wayfinder.flowDir", "NE");
+  assert.equal(loadPrefs(s).flowDir, "E");
 });
