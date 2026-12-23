@@ -11,6 +11,7 @@ import {startFade} from "./draw.js";
 import {createPulls, schedule} from "./pulls.js";
 import {refreshGithub} from "./ghpicker.js";
 import {savePrefs, localStore} from "./static.js";
+import {arrangeFlow} from "./drawflow.js";
 
 function sortNodes(g) { return (g.nodes || []).slice().sort(function(a, b) { return a.num - b.num; }); }
 
@@ -19,13 +20,23 @@ function sortNodes(g) { return (g.nodes || []).slice().sort(function(a, b) { ret
 function applyGraph(g) {
   S.category = null;
   S.graph = g; S.nodes = sortNodes(g); S.edges = g.edges || []; S.byNum = {}; S.nodes.forEach(function(n) { S.byNum[n.num] = n; });
+  S.flow = null;
   layoutFresh(); buildHud();
+}
+
+// arrange places the nodes for the chosen style; warm keeps a star map's tickets where they are.
+function arrange(warm) {
+  if (S.drawn !== S.style) warm = false;
+  S.drawn = S.style;
+  if (S.drawn === "flowchart") { S.startPt = S.goalPt = null; S.fogPts = []; arrangeFlow(); return; }
+  if (warm) relayoutWarm(); else layout();
+  setupEndpoints(); setupFog();
 }
 
 // layoutFresh lays the loaded nodes out from scratch in the current direction,
 // snaps them there and fits the camera.
 function layoutFresh() {
-  layout(); S.nodes.forEach(function(n) { n.px = n.x; n.py = n.y; n._x = n.x; n._y = n.y; }); setupEndpoints(); setupFog(); fitCamera();
+  arrange(false); S.nodes.forEach(function(n) { n.px = n.x; n.py = n.y; n._x = n.x; n._y = n.y; }); fitCamera();
   S.goal.x = S.cam.x; S.goal.y = S.cam.y; S.goal.s = S.cam.s;
 }
 
@@ -35,12 +46,27 @@ function layoutFresh() {
 export function setDirection(dir) {
   if (dir === S.dir) return;
   S.dir = dir;
-  if (S.override.dir !== null) {} // an address override lasts for this page load only, so nothing is saved
-  else if (S.static) savePrefs(localStore(), {direction: dir});
-  else fetch("/api/settings", {method: "POST", headers: {"X-Wayfinder": "1"}, body: JSON.stringify({direction: dir})}).catch(function() {});
+  if (S.override.dir === null) save({direction: dir}); // an address override lasts for this page load only
+  redraw();
+}
+
+export function setStyle(style) {
+  if (style === S.style) return;
+  S.style = style;
+  save({style: style});
+  redraw();
+}
+
+function save(patch) {
+  if (S.static) savePrefs(localStore(), patch);
+  else fetch("/api/settings", {method: "POST", headers: {"X-Wayfinder": "1"}, body: JSON.stringify(patch)}).catch(function() {});
+}
+
+// redraw dissolves the open map, lays it out again and fades it back in.
+function redraw() {
   if (!S.currentEffort || !S.nodes.length) return;
   startFade(S.mapAlpha, 0, 0.25, function() {
-    layoutFresh();
+    layoutFresh(); buildHud();
     startFade(0, 1, 0.45);
   });
 }
@@ -63,9 +89,10 @@ function updateGraph(ng) {
   });
   S.nodes = keep; S.byNum = {}; S.nodes.forEach(function(n) { S.byNum[n.num] = n; });
   S.edges = ng.edges || []; S.graph = ng;
-  relayoutWarm();                                                       // survivors pinned; only new nodes placed
-  S.nodes.forEach(function(n) { if (n.px == null) { n.px = n.x; n.py = n.y; } }); // new nodes appear at their final spot
-  setupEndpoints(); setupFog(); buildHud();                                               // note: no fitCamera — keep the user's view
+  arrange(true); // star map: survivors pinned, only new nodes placed
+  // New nodes appear at their final spot; flowchart boxes move at once, with their routes.
+  S.nodes.forEach(function(n) { if (n.px == null || S.drawn === "flowchart") { n.px = n.x; n.py = n.y; } });
+  buildHud(); // note: no fitCamera, keep the user's view
   if (S.selected) { if (S.byNum[S.selected.num]) fillPanel(S.selected); else closePanel(); }
   else if (S.mapOpen) fillMapPanel();
 }
@@ -163,7 +190,7 @@ export function startPolling() {
 // poller goes idle because currentEffort is cleared.
 function unmountMap() {
   S.currentEffort = null; S.lastVersion = null; S.selected = null;
-  S.graph = null; S.nodes = []; S.edges = []; S.byNum = {}; S.fogPts = []; S.startPt = S.goalPt = null;
+  S.graph = null; S.flow = null; S.nodes = []; S.edges = []; S.byNum = {}; S.fogPts = []; S.startPt = S.goalPt = null;
   closePanel();
 }
 
@@ -181,6 +208,7 @@ export function leaveMap(next) {
   document.getElementById("hud").style.display = "none";
   document.getElementById("topbar").style.display = "none";
   document.getElementById("compass").style.display = "none";
+  document.getElementById("stylebtn").style.display = "none";
   closePanel();
   if (S.screen !== "map" || !S.nodes.length) { unmountMap(); next(); return; }
   next();                                  // destination appears at once
@@ -194,6 +222,7 @@ function setScreen(s) {
   document.getElementById("hud").style.display = s === "map" ? "flex" : "none";
   document.getElementById("topbar").style.display = s === "map" ? "flex" : "none";
   document.getElementById("compass").style.display = s === "map" ? "grid" : "none";
+  document.getElementById("stylebtn").style.display = s === "map" ? "flex" : "none";
   if (s !== "map") closePanel();
 }
 

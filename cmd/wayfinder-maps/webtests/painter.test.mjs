@@ -1,0 +1,114 @@
+// The painter contract, run against a canvas that records what is drawn.
+import { test, before, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const calls = [];
+const state = {};
+const ctx = new Proxy(state, {
+  get(t, k) {
+    if (k in t) return t[k];
+    if (k === "measureText") return (s) => ({ width: s.length * 6 });
+    if (k === "createRadialGradient") return () => ({ addColorStop() {} });
+    return (...args) => calls.push({ op: k, args, alpha: t.globalAlpha });
+  },
+});
+
+globalThis.window = { devicePixelRatio: 1 };
+globalThis.document = { getElementById: (id) => (id === "topbar" ? { offsetHeight: 0 } : { getContext: () => ctx }) };
+globalThis.Path2D = class {};
+globalThis.innerWidth = 1000;
+globalThis.innerHeight = 700;
+
+let S, painters, arrangeFlow, layout, fitCamera, setupEndpoints, w2s;
+before(async () => {
+  ({ S } = await import("../web/js/state.js"));
+  ({ w2s } = await import("../web/js/draw.js"));
+  const { starMap } = await import("../web/js/drawstarmap.js");
+  const flow = await import("../web/js/drawflow.js");
+  ({ layout, fitCamera } = await import("../web/js/layout.js"));
+  ({ setupEndpoints } = await import("../web/js/endpoints.js"));
+  arrangeFlow = flow.arrangeFlow;
+  painters = { starmap: starMap, flowchart: flow.flowChart };
+});
+beforeEach(() => { calls.length = 0; });
+
+const fixture = JSON.parse(readFileSync(new URL("./testdata/implement-demo.json", import.meta.url)));
+
+function load(style) {
+  const nodes = structuredClone(fixture.nodes).sort((a, b) => a.num - b.num);
+  Object.assign(S, { drawn: style, dir: "E", graph: { name: fixture.name, fog: fixture.fog }, nodes, flow: null, selected: null, mapAlpha: 1, clock: 0 });
+  S.byNum = Object.fromEntries(nodes.map((n) => [n.num, n]));
+  S.edges = nodes.flatMap((n) => n.blockers.map((b) => ({ from: b, to: n.num, satisfied: S.byNum[b].status === "resolved" })));
+  S.startPt = S.goalPt = null;
+  S.fogPts = [];
+  if (style === "flowchart") arrangeFlow();
+  else { layout(); setupEndpoints(); }
+  fitCamera();
+  S.ec = { ...S.cam };
+  const p = painters[style];
+  nodes.forEach((n) => { n.px = n.x; n.py = n.y; n.fa = n.ha = 1; n.flare = 0; p.place(n); });
+  S.edges.forEach((e) => { e.fa = 1; });
+  return p;
+}
+const texts = () => calls.filter((c) => c.op === "fillText").map((c) => c.args[0]);
+
+for (const style of ["starmap", "flowchart"]) {
+  test(`${style}: a painter has every part of the contract`, () => {
+    for (const k of ["backdrop", "place", "world", "labels", "hit"]) assert.equal(typeof painters[style]?.[k], "function", k);
+  });
+
+  test(`${style}: hit finds each ticket where it is drawn, and nothing off the map`, () => {
+    const p = load(style);
+    S.nodes.forEach((n) => { const s = w2s(n); assert.equal(p.hit(s.x, s.y), n, `#${n.num}`); });
+    assert.equal(p.hit(-500, -500), null);
+  });
+
+  test(`${style}: hit reports the start`, () => {
+    const p = load(style);
+    const s = w2s(style === "flowchart" ? S.flow.start : S.startPt);
+    assert.equal(p.hit(s.x, s.y), "start");
+  });
+
+  test(`${style}: a faded out map draws nothing visible`, () => {
+    const p = load(style);
+    S.mapAlpha = 0;
+    p.world(1);
+    p.labels(1);
+    // The star map also bakes the fade into label colours; here only the shapes matter.
+    assert.ok(calls.filter((c) => c.op === "fill" || c.op === "stroke").every((c) => c.alpha === 0));
+  });
+}
+
+test("flowchart: the whole box is clickable, not a circle around its centre", () => {
+  const p = load("flowchart");
+  const n = S.nodes[0], s = w2s(n), b = S.flow.nodes[0];
+  assert.equal(p.hit(s.x + (b.w / 2 - 4) * S.ec.s, s.y + (b.h / 2 - 4) * S.ec.s), n);
+});
+
+test("flowchart: tickets sit where the layout puts them and the camera fits them", () => {
+  load("flowchart");
+  S.flow.nodes.forEach((b) => assert.deepEqual([S.byNum[b.num].x, S.byNum[b.num].y], [b.x, b.y]));
+  const { x, y, w, h } = S.flow.bbox;
+  assert.ok(x * S.cam.s + S.cam.x >= 0 && (x + w) * S.cam.s + S.cam.x <= innerWidth);
+  assert.ok(y * S.cam.s + S.cam.y >= 0 && (y + h) * S.cam.s + S.cam.y <= innerHeight);
+});
+
+test("flowchart: the world names every ticket and puts every undecided item in the goal", () => {
+  const p = load("flowchart");
+  S.cam.s = S.ec.s = 1;
+  p.world(1);
+  const all = texts().join("\n");
+  S.nodes.forEach((n) => assert.ok(all.includes(`#${String(n.num).padStart(2, "0")}`), `#${n.num}`));
+  S.graph.fog.forEach((f) => assert.ok(all.includes(f.title.slice(0, 12)), f.title));
+  assert.ok(all.includes("START") && all.includes("GOAL"));
+});
+
+test("flowchart: a dimmed ticket is drawn faint", () => {
+  const p = load("flowchart");
+  S.cam.s = S.ec.s = 1;
+  S.nodes[0].fa = 0.15;
+  p.world(1);
+  const label = calls.find((c) => c.op === "fillText" && c.args[0].startsWith("#01"));
+  assert.ok(label.alpha < 0.2, `alpha ${label.alpha}`);
+});

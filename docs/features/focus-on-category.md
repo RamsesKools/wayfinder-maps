@@ -15,11 +15,12 @@ The rest of the map dims, the same way [focus mode](focus-mode.md) dims the rest
 | `decisions` row: resolved, claimed, blocked, out of scope | Decision tickets with that status |
 | Status chips on maps without implement tickets | Tickets with that status |
 | Legend: frontier, claimed, blocked, resolved | All tickets with that status, both kinds |
-| Legend: implement | All implement tickets |
+| Legend: decision shape | All decision tickets |
+| Legend: implement shape | All implement tickets |
 
 Only elements that match at least one ticket are clickable.
 
-![The legend's implement item active: the implement tickets are lit and the decisions are dimmed](../images/focus-category-implement.png)
+![The legend's implement shape active: the implement tickets are lit and the decisions are dimmed](../images/focus-category-implement.png)
 
 ## How it behaves
 

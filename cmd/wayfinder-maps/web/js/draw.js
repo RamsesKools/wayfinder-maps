@@ -1,15 +1,17 @@
-// The frame: the render loop, parallax starfield backdrop, camera easing, focus
-// dimming and the map fade-in/out transition. A painter draws the map inside it.
+// The frame: the render loop, camera easing, focus dimming and the map
+// fade-in/out transition. The painter of the style on screen draws inside it.
 //
-// A painter is {place(n), world(fogDim), labels(fogDim)}: place sets a node's
-// display position _x/_y from its eased px/py, world draws under the camera
-// transform, labels draws in screen space. Both draws apply S.mapAlpha and each
-// node's and edge's focus alpha (fa, ha) themselves.
+// A painter is {backdrop(W,H), place(n), world(fogDim), labels(fogDim), hit(mx,my,pad)}:
+// backdrop fills the screen, place sets a node's display position _x/_y from its
+// eased px/py, world draws under the camera transform, labels draws in screen
+// space, and hit returns the ticket at a screen point, "start" or null. Both draws
+// apply S.mapAlpha and each node's and edge's focus alpha (fa, ha) themselves.
 import {S, ctx, dpr} from "./state.js";
-import {mod, clamp, mulberry32} from "./util.js";
+import {clamp} from "./util.js";
 import {chain} from "./focus.js";
 import {catKey, litCategory, isFinished} from "./category.js";
 import {starMap} from "./drawstarmap.js";
+import {flowChart} from "./drawflow.js";
 
 var EASE = 0.28;    // cam eases toward goal each frame
 var POSEASE = 0.12; // node position tweening after a live update
@@ -67,34 +69,10 @@ export function w2s(n) {
   return {x: x * S.ec.s + S.ec.x, y: y * S.ec.s + S.ec.y};
 }
 
-// --- parallax starfield ----------------------------------------------------
-var starLayers = [];
-export function initStars() {
-  starLayers = [];
-  var specs = [{f: 0.15, n: 140, sz: 0.7, a: 0.45}, {f: 0.30, n: 80, sz: 1.1, a: 0.65}, {f: 0.50, n: 34, sz: 1.7, a: 0.9}];
-  var rnd = mulberry32(9001);
-  specs.forEach(function(sp) {
-    var arr = [];
-    for (var i = 0; i < sp.n; i++) arr.push({x: rnd(), y: rnd(), t: rnd()});
-    starLayers.push({f: sp.f, sz: sp.sz, a: sp.a, stars: arr});
-  });
-}
-function drawStars(W, H) {
-  starLayers.forEach(function(L) {
-    ctx.fillStyle = "rgba(255,255,255," + L.a + ")";
-    for (var i = 0; i < L.stars.length; i++) {
-      var s = L.stars[i];
-      var x = mod(s.x * W + S.cam.x * L.f, W), y = mod(s.y * H + S.cam.y * L.f, H);
-      var tw = 0.65 + 0.35 * Math.sin(s.t * 6.2831853);
-      ctx.globalAlpha = L.a * tw;
-      ctx.fillRect(x, y, L.sz, L.sz);
-    }
-  });
-  ctx.globalAlpha = 1;
-}
+export function painter() { return S.drawn === "flowchart" ? flowChart : starMap; }
 
 export function render() {
-  var painter = starMap;
+  var paint = painter();
   var W = innerWidth, H = innerHeight;
   var now = ((window.performance && performance.now ? performance.now() : Date.now()) - T0) / 1000;
   var dt = now - S.lastClock; if (dt < 0 || dt > 0.1) dt = 0.016; S.lastClock = now; S.clock = now;
@@ -106,7 +84,7 @@ export function render() {
     var n = S.nodes[i];
     if (n.px == null) { n.px = n.x; n.py = n.y; }
     n.px += (n.x - n.px) * POSEASE; n.py += (n.y - n.py) * POSEASE;
-    painter.place(n);
+    paint.place(n);
     if (n.flare > 0) n.flare = Math.max(0, n.flare - dt / 1.1);
     if (n.enter != null && n.enter < 1) n.enter = Math.min(1, n.enter + dt / 0.55);
   }
@@ -125,11 +103,10 @@ export function render() {
   var F = focusOf();
   easeFocus(F, dt);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#05070d"; ctx.fillRect(0, 0, W, H);
-  drawStars(W, H); // starfield backdrop never fades
+  paint.backdrop(W, H); // never fades
   ctx.save(); ctx.globalAlpha = S.mapAlpha; ctx.translate(S.ec.x, S.ec.y); ctx.scale(S.ec.s, S.ec.s);
-  painter.world(fogDim);
+  paint.world(fogDim);
   ctx.restore();
-  painter.labels(fogDim);
+  paint.labels(fogDim);
   requestAnimationFrame(render);
 }

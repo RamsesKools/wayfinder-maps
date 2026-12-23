@@ -63,3 +63,7 @@ test("one CSS rule hides data-server-only in static mode", () => {
 test("the focus on category switch works without a server", () => {
   assert.match(html, /<div class="setrow"><label class="setname" for="focuscat"/);
 });
+
+test("the style toggle works without a server", () => {
+  assert.match(html, /<button id="stylebtn" type="button">/);
+});

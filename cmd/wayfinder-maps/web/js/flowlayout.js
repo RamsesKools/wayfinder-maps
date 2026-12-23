@@ -5,7 +5,7 @@ import {columns} from "./columns.js";
 import {toWorld} from "./direction.js";
 import {clamp} from "./util.js";
 
-var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP = 6;
+var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP = 6, MIN_STEP = 24;
 
 // flowLayout(graph, {dir, sizes, prev}) places graph.nodes ({num, blockers, status}).
 //   dir    "E", "S" or "N"
@@ -227,7 +227,7 @@ function route(chains, goal, goalReach) {
     assignTracks(segs);
     segs.forEach(function(s) { if (s.b !== goal && typeof s.b.id === "string") s.b.y = s.by; });
   });
-  return routed.map(function(r) {
+  var lines = routed.map(function(r) {
     var pts = [];
     r.segs.forEach(function(s) {
       var x0 = s.a.x + s.a.a / 2, x1 = s.b.x - s.b.a / 2;
@@ -239,6 +239,46 @@ function route(chains, goal, goalReach) {
       pts.push({x: x1, y: s.by});
     });
     return {from: r.chain.from, to: r.chain.to, satisfied: r.chain.satisfied, pts: straighten(pts)};
+  });
+  unjog(lines);
+  return lines;
+}
+
+// Snaps a run onto its neighbour's line where they are only a little apart and nothing else is on it.
+// The first and last run stay on their ports.
+function unjog(lines) {
+  var changed = true;
+  function snap(line) {
+    var pts = line.pts;
+    // Runs are pts[i] to pts[i + 1] for even i.
+    for (var i = 2; i + 3 < pts.length; i += 2) {
+      for (var side of [i - 1, i + 2]) {
+        var y = pts[side].y, step = Math.abs(y - pts[i].y);
+        if (!step || step >= MIN_STEP) continue;
+        var moved = pts.map(function(p, k) { return k === i || k === i + 1 ? {x: p.x, y: y} : p; });
+        if (shares(line, moved, lines)) continue;
+        line.pts = straighten(moved);
+        return true;
+      }
+    }
+    return false;
+  }
+  while (changed) changed = lines.filter(snap).length > 0;
+}
+
+// Would pts run along the same line as a route that has neither end in common with line?
+function shares(line, pts, lines) {
+  return lines.some(function(o) {
+    if (o === line || o.from === line.from || o.to === line.to) return false;
+    return pts.some(function(q, i) {
+      return i && o.pts.some(function(t, j) {
+        return j && ["x", "y"].some(function(k) {
+          var other = k === "x" ? "y" : "x", p = pts[i - 1], s = o.pts[j - 1];
+          if (p[k] !== q[k] || s[k] !== t[k] || Math.abs(p[k] - s[k]) > 0.001) return false;
+          return Math.min(Math.max(p[other], q[other]), Math.max(s[other], t[other])) > Math.max(Math.min(p[other], q[other]), Math.min(s[other], t[other]));
+        });
+      });
+    });
   });
 }
 

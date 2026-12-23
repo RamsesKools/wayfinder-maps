@@ -3,7 +3,7 @@
 import {DEFAULT, isDir} from "./direction.js";
 import {FOCUS_MODES} from "./focus.js";
 
-var DIR_KEY = "wayfinder.direction", FREEZE_KEY = "wayfinder.freeze", ZOOM_KEY = "wayfinder.zoomButtons", FOCUS_KEY = "wayfinder.focus", FOCUSCAT_KEY = "wayfinder.focusCategory";
+var DIR_KEY = "wayfinder.direction", FREEZE_KEY = "wayfinder.freeze", ZOOM_KEY = "wayfinder.zoomButtons", FOCUS_KEY = "wayfinder.focus", FOCUSCAT_KEY = "wayfinder.focusCategory", STYLE_KEY = "wayfinder.style";
 
 export function localStore() {
   try { return localStorage; } catch (e) { return null; }
@@ -25,7 +25,7 @@ export function isStatic(doc) { return !!doc.querySelector('meta[name="wayfinder
 
 // Storage can throw (sandboxed iframes, blocked cookies); preferences then just do not persist.
 export function loadPrefs(storage) {
-  var dir = DEFAULT, freeze = false, zoomButtons = false, focus = "full", focusCategory = true;
+  var dir = DEFAULT, freeze = false, zoomButtons = false, focus = "full", focusCategory = true, style = "starmap";
   try {
     var d = storage.getItem(DIR_KEY);
     if (isDir(d)) dir = d;
@@ -34,8 +34,9 @@ export function loadPrefs(storage) {
     var f = storage.getItem(FOCUS_KEY);
     if (FOCUS_MODES.indexOf(f) >= 0) focus = f;
     focusCategory = storage.getItem(FOCUSCAT_KEY) !== "false";
+    if (storage.getItem(STYLE_KEY) === "flowchart") style = "flowchart";
   } catch (e) {}
-  return {direction: dir, freeze: freeze, zoomButtons: zoomButtons, focus: focus, focusCategory: focusCategory};
+  return {direction: dir, freeze: freeze, zoomButtons: zoomButtons, focus: focus, focusCategory: focusCategory, style: style};
 }
 
 export function savePrefs(storage, patch) {
@@ -45,5 +46,6 @@ export function savePrefs(storage, patch) {
     if (patch.zoomButtons !== undefined) storage.setItem(ZOOM_KEY, patch.zoomButtons);
     if (patch.focus !== undefined) storage.setItem(FOCUS_KEY, patch.focus);
     if (patch.focusCategory !== undefined) storage.setItem(FOCUSCAT_KEY, patch.focusCategory);
+    if (patch.style !== undefined) storage.setItem(STYLE_KEY, patch.style);
   } catch (e) {}
 }

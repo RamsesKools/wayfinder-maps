@@ -216,3 +216,16 @@ test("start and goal boxes of any size stay clear of the tickets", () => {
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), `${d}: ${a.num} over ${b.num}`)));
   }
 });
+
+test("long routes have no small jogs", () => {
+  for (const name of ["docs-site-search", "implement-demo"]) for (const d of DIRS) {
+    for (const r of lay(fixture(name), d).routes) {
+      const across = r.pts.map((p) => Math.round(toLocal(d, p.x, p.y).y * 1000) / 1000);
+      // A step between the two ports is the offset of the boxes themselves, not a jog.
+      across.slice(1).forEach((y, i) => {
+        const step = Math.abs(y - across[i]), between = across[i] === across[0] && y === across.at(-1);
+        assert.ok(between || step === 0 || step >= 24, `${name} ${d} ${r.from}>${r.to}: jog of ${step}`);
+      });
+    }
+  }
+});

@@ -10,14 +10,13 @@ function save(patch) {
   return fetch("/api/settings", {method: "POST", headers: {"X-Wayfinder": "1"}, body: JSON.stringify(patch)}).catch(function() {});
 }
 
-const HINT = "drag to pan \u00b7 scroll to zoom \u00b7 click a star";
-const HINT_BUTTONS = "drag to pan \u00b7 press +/- to zoom \u00b7 click a star";
 
 // The effective mode is the page-address override when there is one, else the stored setting.
 export function applyZoomMode() {
   S.zoomButtons = S.override.zoom === null ? S.zoomPref : S.override.zoom;
   document.body.classList.toggle("zoombuttons", S.zoomButtons);
-  document.getElementById("hint").textContent = S.zoomButtons ? HINT_BUTTONS : HINT;
+  var zoomHint = S.zoomButtons ? "press +/- to zoom" : "scroll to zoom";
+  document.getElementById("hint").textContent = "drag to pan \u00b7 " + zoomHint + " \u00b7 click a " + (S.style === "flowchart" ? "box" : "star");
 }
 
 // Auto-refresh makes the refresh button rarely needed, so it moves from the top bar into the popover.

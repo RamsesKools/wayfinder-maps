@@ -1,12 +1,14 @@
 // Boot: size the canvas, start the render loop and the poller, wire the
 // top-level buttons, and open whatever /api/initial points at.
 import {S, canvas, dpr} from "./state.js";
-import {initStars, render} from "./draw.js";
+import {render} from "./draw.js";
+import {initStars} from "./drawstarmap.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
-import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection} from "./screens.js";
+import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle} from "./screens.js";
 import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
+import {mountStyle} from "./stylebtn.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
 import {DEFAULT, isDir} from "./direction.js";
 import {isStatic, loadPrefs, localStore, overrides} from "./static.js";
@@ -48,8 +50,16 @@ syncPanelBottom();
 var topbarEl = document.getElementById("topbar");
 new ResizeObserver(function() { document.documentElement.style.setProperty("--topbarb", topbarEl.getBoundingClientRect().bottom + "px"); }).observe(topbarEl);
 
-var setCompass = mountCompass(document.getElementById("compass"), function(d) { setDirection(d); setCompass(S.dir); });
-setCompass(S.dir);
+var compassEl = document.getElementById("compass");
+var setCompass = mountCompass(compassEl, function(d) { if (S.style !== "flowchart") setDirection(d); syncCompass(); });
+var syncStyleBtn = mountStyle(document.getElementById("stylebtn"), function(style) { setStyle(style); syncStyle(); });
+// The flowchart flows east whatever the star map's direction is.
+function syncCompass() {
+  var flow = S.style === "flowchart";
+  compassEl.classList.toggle("flow", flow);
+  setCompass(flow ? "E" : S.dir);
+}
+function syncStyle() { syncStyleBtn(); syncCompass(); applyZoomMode(); }
 var syncSettings = mountSettings();
 S.override = overrides(location.search);
 
@@ -58,7 +68,7 @@ function ov(override, saved) { return override === null ? saved : override; }
 
 function bootStatic() {
   var prefs = loadPrefs(localStore());
-  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; setCompass(S.dir); applyZoomMode(); syncSettings();
+  S.dir = ov(S.override.dir, prefs.direction); S.freeze = ov(S.override.freeze, prefs.freeze); S.zoomPref = prefs.zoomButtons; S.focus = prefs.focus; S.categoryFocus = prefs.focusCategory; S.style = prefs.style; syncStyle(); syncSettings();
   loadStaticMap().catch(function(e) { console.error("wayfinder-maps: could not load graph.json", e); });
 }
 
@@ -67,8 +77,8 @@ function bootServer() {
   startAutoRefresh();
   // The saved settings have to be known before the first layout runs.
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
-    S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); setCompass(S.dir);
-    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; applyZoomMode(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
+    S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap";
+    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     if (init.effort) loadMap(init.effort);
     else if (init.project) openProject(init.project);

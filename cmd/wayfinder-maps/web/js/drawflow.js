@@ -1,0 +1,207 @@
+// The flowchart painter: boxes and orthogonal routes from flowlayout.js, drawn in the frame draw.js sets up.
+import {S, ctx} from "./state.js";
+import {hexA, pad2} from "./util.js";
+import {LABELCOL, col} from "./theme.js";
+import {flowLayout} from "./flowlayout.js";
+import {drawWho} from "./drawstarmap.js";
+import {w2s} from "./draw.js";
+
+var TICKET = {w: 204, h: 64}, START = {w: 112, h: 36}, GOAL_W = 250;
+var GOAL_HEAD = 46, FOG_HEAD = 24, FOG_ROW = 32;
+var TIP = 14, RADIUS = 10; // hexagon point depth and corner radius
+var SANS = "ui-sans-serif,system-ui,sans-serif", MONO = "ui-monospace,SFMono-Regular,Menlo,monospace";
+
+// arrangeFlow lays the open map out as a flowchart and moves the tickets onto their boxes.
+export function arrangeFlow() {
+  var fog = S.graph.fog || [];
+  var goal = {w: GOAL_W, h: GOAL_HEAD + (fog.length ? FOG_HEAD + fog.length * FOG_ROW + 8 : 0)};
+  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: S.flow});
+  S.flow.nodes.forEach(function(b, i) { S.nodes[i].x = b.x; S.nodes[i].y = b.y; });
+}
+
+// --- shapes -----------------------------------------------------------------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2 + r, y - h / 2);
+  ctx.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, r);
+  ctx.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, r);
+  ctx.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, r);
+  ctx.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, r);
+  ctx.closePath();
+}
+
+// boxPath outlines a ticket, grown by g on every side.
+function boxPath(n, g) {
+  var x = n._x, y = n._y, w = TICKET.w / 2 + g, h = TICKET.h / 2 + g;
+  if (n.kind !== "implement") return roundRect(x, y, w * 2, h * 2, RADIUS + g);
+  var tip = TIP * h / (TICKET.h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x - w, y); ctx.lineTo(x - w + tip, y - h); ctx.lineTo(x + w - tip, y - h);
+  ctx.lineTo(x + w, y); ctx.lineTo(x + w - tip, y + h); ctx.lineTo(x - w + tip, y + h);
+  ctx.closePath();
+}
+
+function outline(n, grow, color, width) {
+  boxPath(n, grow); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+}
+
+function fit(text, width) {
+  if (ctx.measureText(text).width <= width) return text;
+  while (text.length > 1 && ctx.measureText(text + "…").width > width) text = text.slice(0, -1);
+  return text.trimEnd() + "…";
+}
+
+// wrap breaks a title over at most two lines of the given width.
+function wrap(text, width) {
+  var words = text.split(" "), first = words.shift();
+  while (words.length && ctx.measureText(first + " " + words[0]).width <= width) first += " " + words.shift();
+  return words.length ? [fit(first, width), fit(words.join(" "), width)] : [fit(first, width)];
+}
+
+// --- tickets ----------------------------------------------------------------
+function drawTicket(n, alpha) {
+  var c = col(n), x = n._x, y = n._y;
+  var en = n.enter != null ? n.enter : 1, fl = n.flare || 0;
+  var isF = n.status === "frontier", isC = n.status === "claimed";
+  var beat = 0.5 + 0.5 * Math.sin(S.clock * 2.8);
+  ctx.globalAlpha = alpha * (0.2 + 0.8 * en);
+  if (isF) outline(n, 4, hexA(c.glow, 0.22 + 0.2 * beat), 6);
+  if (isC) {
+    outline(n, 3, hexA(c.glow, 0.16 + 0.1 * beat), 8);
+    outline(n, 5 + 1.2 * beat, hexA(c.core, 0.45 + 0.25 * beat), 1.5);
+    outline(n, 11 + 1.8 * beat, hexA(c.core, 0.18 + 0.14 * beat), 1);
+  }
+  boxPath(n, 0);
+  ctx.fillStyle = "#0b0e15"; ctx.fill();
+  ctx.fillStyle = hexA(c.glow, isF || isC ? 0.28 : 0.18); ctx.fill();
+  ctx.strokeStyle = c.glow; ctx.lineWidth = isF || isC ? 2 : 1.4; ctx.stroke();
+  if (fl > 0) outline(n, (1 - fl) * 30, hexA(c.core, fl * 0.7), 1.5 + 2 * fl);
+  if (n.undermined) {
+    ctx.setLineDash([7, 4, 2, 4]); outline(n, 4, "#e06c75", 2); ctx.setLineDash([]);
+  }
+  if (S.selected === n) outline(n, n.undermined ? 8 : 5, "rgba(255,255,255,0.85)", 1.5);
+  drawTitle(n, c, x, y);
+  if (isF && S.cam.s >= 0.25) drawWho(x + TICKET.w / 2 - TIP - 4, y - TICKET.h / 2, n.afk, en);
+}
+
+function drawTitle(n, c, x, y) {
+  if (S.cam.s < 0.2) return;
+  var label = "#" + pad2(n.num);
+  ctx.textAlign = "center";
+  if (S.cam.s < 0.45) { // far out: a big ticket number is all that stays readable
+    ctx.font = "600 24px " + MONO; ctx.fillStyle = LABELCOL[n.status] || "#c8ccd6";
+    ctx.fillText(label, x, y + 8);
+    return;
+  }
+  ctx.font = "12px " + SANS;
+  var lines = wrap(n.title, TICKET.w - 2 * TIP - 8), top = y - (lines.length * 15 + 12) / 2 + 9;
+  ctx.font = "600 10px " + MONO; ctx.fillStyle = hexA(c.core, 0.8);
+  ctx.fillText(label + " " + (n.type || ""), x, top);
+  ctx.font = "12px " + SANS; ctx.fillStyle = LABELCOL[n.status] || "#c8ccd6";
+  lines.forEach(function(line, i) { ctx.fillText(line, x, top + 16 + i * 15); });
+}
+
+// --- routes -----------------------------------------------------------------
+function routeStyle(r, edges) {
+  if (r.from === "start" || r.to === "goal") {
+    var end = S.byNum[r.from === "start" ? r.to : r.from];
+    return {r: r, alpha: end ? end.ha : 1, ends: true};
+  }
+  var e = edges[r.from + ">" + r.to], a = S.byNum[r.from], b = S.byNum[r.to];
+  return {r: r, alpha: (e ? e.fa : 1) * (a && b ? Math.min(a.ha, b.ha) : 1), ends: false};
+}
+
+function drawRoute(it, alpha) {
+  var r = it.r, pts = r.pts, last = pts[pts.length - 1], prev = pts[pts.length - 2];
+  var color = r.satisfied ? (it.ends ? "#54705f" : "#8fb99a") : (it.ends ? "#3b4252" : "#6f7889");
+  ctx.globalAlpha = alpha * it.alpha;
+  ctx.strokeStyle = color; ctx.lineWidth = it.ends ? 1.2 : 1.6;
+  ctx.setLineDash(r.satisfied ? [] : [6, 5]);
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (var i = 1; i + 1 < pts.length; i++) {
+    var p = pts[i - 1], q = pts[i], s = pts[i + 1];
+    var bend = Math.min(RADIUS, Math.hypot(q.x - p.x, q.y - p.y) / 2, Math.hypot(s.x - q.x, s.y - q.y) / 2);
+    ctx.arcTo(q.x, q.y, s.x, s.y, bend);
+  }
+  ctx.lineTo(last.x, last.y); ctx.stroke(); ctx.setLineDash([]);
+  var len = Math.hypot(last.x - prev.x, last.y - prev.y) || 1, ux = (last.x - prev.x) / len, uy = (last.y - prev.y) / len;
+  ctx.beginPath(); ctx.moveTo(last.x, last.y);
+  ctx.lineTo(last.x - ux * 8 - uy * 4, last.y - uy * 8 + ux * 4);
+  ctx.lineTo(last.x - ux * 8 + uy * 4, last.y - uy * 8 - ux * 4);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+
+function drawRoutes() {
+  var edges = {};
+  S.edges.forEach(function(e) { edges[e.from + ">" + e.to] = e; });
+  // Lit and satisfied routes go last, so they stay on top where routes share a line.
+  S.flow.routes.map(function(r) { return routeStyle(r, edges); })
+    .sort(function(a, b) { return a.alpha - b.alpha || a.r.satisfied - b.r.satisfied; })
+    .forEach(function(it) { if (it.alpha >= 0.002) drawRoute(it, S.mapAlpha); });
+}
+
+// --- start and goal ---------------------------------------------------------
+function drawStart() {
+  var s = S.flow.start;
+  roundRect(s.x, s.y, s.w, s.h, s.h / 2);
+  ctx.fillStyle = "#121a28"; ctx.fill(); ctx.strokeStyle = "#a8c8f0"; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = "#c4daf6";
+  ctx.fillText("START", s.x, s.y + 4.5);
+}
+
+function drawGoal(fogDim) {
+  var g = S.flow.goal, left = g.x - g.w / 2, top = g.y - g.h / 2, fog = S.graph.fog || [];
+  roundRect(g.x, g.y, g.w, g.h, 14);
+  ctx.fillStyle = "#11100f"; ctx.fill(); ctx.strokeStyle = "rgba(255,214,150,0.6)"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.textAlign = "center"; ctx.font = "600 13px " + SANS; ctx.fillStyle = "#ffd696";
+  ctx.fillText(fit("GOAL" + (S.graph.name ? ": " + S.graph.name : ""), g.w - 24), g.x, top + 28);
+  if (!fog.length) return;
+  ctx.globalAlpha = S.mapAlpha * fogDim;
+  ctx.textAlign = "left"; ctx.font = "600 9.5px " + MONO; ctx.fillStyle = "#8b93a3";
+  ctx.fillText("NOT YET SPECIFIED", left + 14, top + GOAL_HEAD + 12);
+  fog.forEach(function(f, i) {
+    var y = top + GOAL_HEAD + FOG_HEAD + i * FOG_ROW + FOG_ROW / 2 - 3;
+    roundRect(g.x, y, g.w - 24, FOG_ROW - 5, 6);
+    ctx.fillStyle = "rgba(140,112,216,0.12)"; ctx.fill();
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(150,132,205,0.55)"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    var ref = f.clearsWith ? "#" + pad2(f.clearsWith) : "";
+    ctx.textAlign = "left"; ctx.font = "italic 11px " + SANS; ctx.fillStyle = "#c4b4e8";
+    ctx.fillText(fit(f.title, g.w - (ref ? 80 : 44)), left + 20, y + 4);
+    ctx.textAlign = "right"; ctx.font = "10px " + MONO;
+    ctx.fillText(ref, left + g.w - 20, y + 4);
+  });
+}
+
+// --- painter ----------------------------------------------------------------
+function backdrop(W, H) {
+  ctx.fillStyle = "#08090c"; ctx.fillRect(0, 0, W, H);
+}
+
+function place(n) { n._x = n.px; n._y = n.py; }
+
+function world(fogDim) {
+  if (!S.flow) return;
+  drawRoutes();
+  ctx.globalAlpha = S.mapAlpha; drawStart(); drawGoal(fogDim);
+  // Dimmed tickets go first so the lit chain stays on top.
+  S.nodes.forEach(function(n) { if (n.fa < 1 && n.ha >= 0.002) drawTicket(n, S.mapAlpha * n.fa * n.ha); });
+  S.nodes.forEach(function(n) { if (n.fa >= 1 && n.ha >= 0.002) drawTicket(n, S.mapAlpha * n.ha); });
+}
+
+// All flowchart text sits inside boxes and scales with them, so world() draws it.
+function labels() {}
+
+// inBox: is screen point (mx,my) within pad of the box of size w by h centred on the world point n.
+function inBox(n, w, h, mx, my, pad) {
+  var p = w2s(n);
+  return Math.abs(mx - p.x) <= w / 2 * S.ec.s + pad && Math.abs(my - p.y) <= h / 2 * S.ec.s + pad;
+}
+
+function hit(mx, my, pad) {
+  var p = pad || 0;
+  var n = S.nodes.find(function(n) { return inBox(n, TICKET.w, TICKET.h, mx, my, p); });
+  if (n) return n;
+  return S.flow && inBox(S.flow.start, START.w, START.h, mx, my, p) ? "start" : null;
+}
+
+export var flowChart = {backdrop: backdrop, place: place, world: world, labels: labels, hit: hit};

@@ -7,7 +7,7 @@ A CLI and star-map viewer for [wayfinder](https://github.com/mattpocock/skills/t
 - Plan and build work too big for one agent session.
 - See the whole effort at a glance: decisions, dependencies, progress, and the fog that is left.
 - Carry the map from the first question to the merged PRs.
-- A CLI for agents, a star map for humans.
+- A CLI for agents, a star map for humans, with a [flowchart mode](docs/features/flowchart.md) a click away.
 
 Wayfinder, created by [Matt Pocock](https://github.com/mattpocock), charts "an idea whose destination you can name but whose route you cannot yet see" as a map of tickets, resolved one per session, see [his doc](https://github.com/mattpocock/skills/blob/main/docs/engineering/wayfinder.md).
 The CLI and viewer are by John Goh, and this fork extends both so a map carries on into implementation, see [fork vs upstream](docs/features/fork-vs-upstream.md).
