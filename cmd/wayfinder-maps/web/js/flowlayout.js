@@ -11,8 +11,10 @@ var SWEEPS = 24, PLACE_ROUNDS = 8, GOAL_INSET = 14, TRACK_INSET = 6, PORT_STEP =
 //   dir    "E", "S" or "N"
 //   sizes  {ticket, start, goal}, each {w, h} on screen
 //   prev   an earlier result: tickets that still share a column keep its order
+//   sticky tickets also keep their column in prev, unless a blocker pushes them further
 // Returns {nodes: [{num,x,y,w,h}], start, goal, loose: [num], routes: [{from,to,satisfied,pts}],
-// bbox: {x,y,w,h}, seed}. x,y are box centres; from/to are ticket numbers, "start" or "goal".
+// bbox: {x,y,w,h}, seed, drifted}; drifted says a ticket sits past its dependency depth.
+// x,y are box centres; from/to are ticket numbers, "start" or "goal".
 export function flowLayout(graph, opts) {
   var dir = opts.dir, sizes = opts.sizes, vertical = dir === "S" || dir === "N";
   function local(s) { return vertical ? {a: s.h, b: s.w} : {a: s.w, b: s.h}; }
@@ -20,7 +22,8 @@ export function flowLayout(graph, opts) {
   var pitch = ticket.a + (vertical ? 56 : 84), slot = ticket.b + (vertical ? 26 : 24);
 
   var nodes = graph.nodes || []; // Go sends null for an empty list
-  var rank = columns(nodes, {});
+  var depth = columns(nodes, {});
+  var rank = opts.sticky && opts.prev ? keepColumns(nodes, depth, opts.prev.seed) : depth;
   var edges = blockerEdges(nodes, rank);
   var linked = {}, blocked = {}, blocking = {};
   edges.forEach(function(e) { linked[e.from] = linked[e.to] = blocked[e.to] = blocking[e.from] = true; });
@@ -91,12 +94,30 @@ export function flowLayout(graph, opts) {
     routes: routes.map(function(r) {
       return {from: r.from, to: r.to, satisfied: r.satisfied, pts: r.pts.map(function(p) { return toWorld(dir, p.x, p.y); })};
     }),
-    seed: {}
+    seed: {},
+    drifted: nodes.some(function(n) { return linked[n.num] && rank[n.num] !== depth[n.num]; })
   };
   out.bbox = bounds(out);
   // An unconnected ticket has no place in the order yet: once linked it is placed like a new one.
   items.forEach(function(it, id) { if (it.l != null) out.seed[id] = {y: it.y, l: it.l}; });
   return out;
+}
+
+// Every ticket stays in its previous column, or moves just past its furthest blocker.
+function keepColumns(nodes, depth, prev) {
+  var by = {}, rank = {};
+  nodes.forEach(function(n) { by[n.num] = n; });
+  function place(num) {
+    if (rank[num] != null) return rank[num];
+    var r = rank[num] = prev[num] ? prev[num].l : 0;
+    (by[num].blockers || []).forEach(function(b) {
+      // A blocker at no lesser depth closes a cycle on disk.
+      if (by[b] && depth[b] < depth[num]) r = Math.max(r, place(b) + 1);
+    });
+    return (rank[num] = r);
+  }
+  nodes.forEach(function(n) { place(n.num); });
+  return rank;
 }
 
 function blockerEdges(nodes, rank) {

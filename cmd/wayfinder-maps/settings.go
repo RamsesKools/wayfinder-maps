@@ -28,6 +28,8 @@ type settings struct {
 	Style string `json:"style"`
 	// Theme draws the flowchart dark or light.
 	Theme string `json:"theme"`
+	// StickyColumns keeps flowchart tickets in their column on live updates.
+	StickyColumns bool `json:"stickyColumns"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
@@ -42,11 +44,12 @@ type settingsPatch struct {
 	FocusCategory *bool   `json:"focusCategory"`
 	Style         *string `json:"style"`
 	Theme         *string `json:"theme"`
+	StickyColumns *bool   `json:"stickyColumns"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StickyColumns == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -87,6 +90,9 @@ func (p settingsPatch) apply(s *settings) bool {
 			return false
 		}
 		s.Theme = *p.Theme
+	}
+	if p.StickyColumns != nil {
+		s.StickyColumns = *p.StickyColumns
 	}
 	if p.GHAccount != nil {
 		a := strings.TrimSpace(*p.GHAccount)
@@ -163,6 +169,7 @@ func loadSettings() settings {
 		s.ZoomButtons = got.ZoomButtons
 		s.AutoRefresh = got.AutoRefresh
 		s.FocusCategory = got.FocusCategory
+		s.StickyColumns = got.StickyColumns
 		if validFocus(got.Focus) {
 			s.Focus = got.Focus
 		}

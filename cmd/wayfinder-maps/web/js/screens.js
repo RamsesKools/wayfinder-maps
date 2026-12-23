@@ -33,9 +33,28 @@ function arrange(warm) {
   if (S.drawn !== S.style) warm = false;
   S.drawn = S.style;
   applyTheme();
-  if (S.drawn === "flowchart") { S.startPt = S.goalPt = null; S.fogPts = []; arrangeFlow(warm); return; }
+  if (S.drawn === "flowchart") { S.startPt = S.goalPt = null; S.fogPts = []; arrangeFlow(warm); syncReset(); return; }
   if (warm) relayoutWarm(); else layout();
-  setupEndpoints(); setupFog();
+  setupEndpoints(); setupFog(); syncReset();
+}
+
+// There is something to reset only while sticky columns hold a ticket past its depth.
+function syncReset() {
+  var off = !(S.stickyColumns && S.drawn === "flowchart" && S.flow && S.flow.drifted);
+  document.getElementById("resetlayout").setAttribute("aria-disabled", off);
+}
+
+// Switching sticky columns off brings a drifted flowchart back at once.
+export function setSticky(on) {
+  S.stickyColumns = on;
+  if (!on && S.drawn === "flowchart" && S.flow) arrangeFlow(true);
+  syncReset();
+}
+
+export function resetLayout() {
+  if (document.getElementById("resetlayout").getAttribute("aria-disabled") === "true") return;
+  arrangeFlow(true, true);
+  syncReset();
 }
 
 // layoutFresh lays the loaded nodes out from scratch in the current direction,
@@ -214,7 +233,7 @@ export function startPolling() {
 // poller goes idle because currentEffort is cleared.
 function unmountMap() {
   S.currentEffort = null; S.lastVersion = null; S.selected = null;
-  S.graph = null; S.flow = S.shown = S.morph = null; S.nodes = []; S.edges = []; S.byNum = {}; S.fogPts = []; S.startPt = S.goalPt = null;
+  S.graph = null; S.flow = S.shown = S.morph = null; S.nodes = []; S.edges = []; S.byNum = {}; S.fogPts = []; S.startPt = S.goalPt = null; syncReset();
   closePanel();
 }
 

@@ -17,11 +17,12 @@ var SANS = "ui-sans-serif,system-ui,sans-serif", MONO = "ui-monospace,SFMono-Reg
 
 // arrangeFlow lays the open map out as a flowchart and moves the tickets onto their boxes.
 // A live update morphs there from what is on screen, anything else is there at once.
-export function arrangeFlow(live) {
+// fresh forgets the previous layout, but still morphs.
+export function arrangeFlow(live, fresh) {
   var fog = S.graph.fog || [];
   var goal = {w: GOAL_W, h: GOAL_HEAD + (fog.length ? FOG_HEAD + fog.length * FOG_ROW + 8 : 0)};
   var was = S.flow;
-  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: live ? was : null});
+  S.flow = flowLayout({nodes: S.nodes}, {dir: "E", sizes: {ticket: TICKET, start: START, goal: goal}, prev: live && !fresh ? was : null, sticky: S.stickyColumns});
   S.flow.goal.rows = fog.map(function(f, i) { return {title: f.title, clearsWith: f.clearsWith, i: i}; });
   var same = live && S.morph && look(S.flow) === look(was);
   S.flow.nodes.forEach(function(b, i) { b.n = S.nodes[i]; b.n.x = b.x; b.n.y = b.y; });

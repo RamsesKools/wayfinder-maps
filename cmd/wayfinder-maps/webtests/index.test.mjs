@@ -27,10 +27,10 @@ test("the screens and overlays are siblings of the top bar, not inside it", () =
 
 // The export has no server: whatever needs one carries data-server-only, and one CSS rule hides it in static mode.
 test("server-only UI is marked data-server-only", () => {
-  for (const id of ["backbtn", "pullctl", "pullstat", "updinfo", "splash", "maplist"]) {
+  for (const id of ["backbtn", "pullctl", "pullstat", "updinfo", "splash", "maplist", "resetrow"]) {
     assert.match(html, new RegExp(`<[^>]*\\bid="${id}"[^>]*\\bdata-server-only\\b|<[^>]*\\bdata-server-only\\b[^>]*\\bid="${id}"`), `#${id} is not marked data-server-only`);
   }
-  for (const input of ["ghaccount", "autorefresh", "updatecheck"]) {
+  for (const input of ["stickycols", "ghaccount", "autorefresh", "updatecheck"]) {
     assert.match(html, new RegExp(`<div class="setrow" data-server-only><label class="setname" for="${input}"`), `the ${input} settings row is not marked data-server-only`);
   }
 });
