@@ -9,6 +9,7 @@ import {buildHud} from "./hud.js";
 import {fillPanel, fillMapPanel, closePanel} from "./panel.js";
 import {startFade} from "./draw.js";
 import {createPulls, schedule} from "./pulls.js";
+import {tracker} from "./tracker.js";
 import {refreshGithub} from "./ghpicker.js";
 import {savePrefs, localStore} from "./static.js";
 import {isLight} from "./theme.js";
@@ -127,6 +128,7 @@ function updateGraph(ng) {
       if (old.status !== nn.status || old.undermined !== nn.undermined) old.flare = 1;
       old.status = nn.status; old.undermined = nn.undermined; old.claimedBy = nn.claimedBy;
       old.kind = nn.kind; old.pr = nn.pr; old.afk = nn.afk;
+      old.comments = nn.comments; old.commentCount = nn.commentCount; old.issueUrl = nn.issueUrl;
       old.title = nn.title; old.type = nn.type; old.body = nn.body; old.rank = nn.rank; old.created = nn.created; old.blockers = nn.blockers;
       keep.push(old);
     } else { nn.enter = 0; nn.flare = 1; keep.push(nn); }
@@ -173,16 +175,16 @@ var pulls = createPulls({
   later: function(fn, ms) { setTimeout(fn, ms); }
 });
 
-// pullFromGithub re-pulls a GitHub-backed map into .plan/ on the server, which
+// pullMap re-pulls a mirrored map into .plan/ on the server, which
 // streams progress as SSE (POST, so fetch rather than EventSource), then shows
 // the result.
-export function pullFromGithub() {
+export function pullMap() {
   if (!S.currentEffort || document.getElementById("pullbtn").disabled) return;
   pulls.run(S.currentEffort, false);
 }
 
-// startAutoRefresh keeps an open GitHub-backed map current while the tab is
-// visible. The server pulls only when GitHub moved.
+// startAutoRefresh keeps an open mirrored map current while the tab is
+// visible. The server pulls only when the tracker moved.
 export function startAutoRefresh() {
   var tick = schedule({
     now: Date.now,
@@ -196,16 +198,19 @@ export function startAutoRefresh() {
 }
 
 // showPullButton reveals the refresh control (button, source and gh account) only
-// for maps mirrored by wayfinder-pull.
+// for mirrored maps, and drops the gh account setting on one that gh never reads.
 function showPullButton(eff) {
   var ctl = document.getElementById("pullctl"), acct = document.getElementById("pullacct");
-  ctl.hidden = true; acct.hidden = true; pulls.reset(); S.pullable = null;
+  var ghRow = document.getElementById("ghaccountrow");
+  ctl.hidden = true; acct.hidden = true; ghRow.hidden = false; pulls.reset(); S.pullable = null;
   fetch("/api/source?effort=" + encodeURIComponent(eff)).then(function(r) { return r.json(); }).then(function(s) {
     if (S.currentEffort !== eff || !s.pullable) return;
     S.pullable = eff;
     if (!document.getElementById("projtag").textContent) document.getElementById("projtag").textContent = s.repo;
     var from = s.repo + "#" + s.map;
     ctl.hidden = false;
+    ghRow.hidden = s.backend === "azure-devops";
+    document.getElementById("pullbtn").textContent = "\u21bb Refresh from " + tracker(s.backend).name;
     document.getElementById("pullsrc").textContent = from;
     document.getElementById("pullbtn").title = "Refresh " + from + (s.account ? " as " + s.account : "");
     if (s.account) { acct.hidden = false; acct.textContent = "@" + s.account; acct.title = "gh account used to pull " + from; }
@@ -280,8 +285,11 @@ function renderRecents(rs) {
     b.appendChild(el("span", "rname", p.name));
     var meta = el("span", "rmeta", p.cached ? "" : isMap ? "local" : p.maps + " map" + (p.maps === 1 ? "" : "s"));
     if (p.cached) {
-      meta.title = "GitHub";
-      meta.innerHTML = "<svg viewBox='0 0 16 16' aria-label='GitHub'><path d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z'/></svg>";
+      var t = tracker(p.backend);
+      meta.title = t.name;
+      meta.innerHTML = t.mark;
+      meta.firstChild.removeAttribute("aria-hidden");
+      meta.firstChild.setAttribute("aria-label", t.name);
     }
     b.appendChild(meta);
     // A span, not a button: this row is itself a button, and nesting one inside

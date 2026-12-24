@@ -57,7 +57,7 @@ export const S = {
   // Update check: the opt-out switch (the stored setting).
   updateCheck: true,
 
-  // Auto-refresh from GitHub (the stored setting), and the open effort once it is known to be pullable.
+  // Auto-refresh of mirrored maps (the stored setting), and the open effort once it is known to be pullable.
   autoRefresh: true,
   stableLayout: false,
   pullable: null,

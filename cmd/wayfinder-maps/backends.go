@@ -36,8 +36,11 @@ func newPuller(gh ghpull.Runner, stdout, stderr io.Writer) *mirror.Puller {
 
 // browserURL is the web link of the map or a ticket of src; "" if unknown.
 func browserURL(src mirror.Source, num int) string {
-	if src.Backend == mirror.GitHub {
+	switch src.Backend {
+	case mirror.GitHub:
 		return ghpull.IssueURL(src.Repo, num)
+	case mirror.AzureDevOps:
+		return azpull.ItemURL(src.Repo, num)
 	}
 	return ""
 }

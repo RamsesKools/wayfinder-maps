@@ -249,7 +249,7 @@ func newServer(initial string) http.Handler {
 	// Whether the effort is a mirror, so the client can offer a pull.
 	mux.HandleFunc("/api/source", func(w http.ResponseWriter, r *http.Request) {
 		src, ok := mirror.ReadSource(r.URL.Query().Get("effort"))
-		writeJSON(w, map[string]any{"pullable": ok, "repo": src.Repo, "map": src.Map, "account": src.Account})
+		writeJSON(w, map[string]any{"pullable": ok, "backend": src.Backend, "repo": src.Repo, "map": src.Map, "account": src.Account})
 	})
 
 	// pullStream runs a pull of a mirrored effort and streams it as SSE
@@ -327,8 +327,9 @@ func effortVersion(dir string) string {
 type graphDoc struct {
 	Name        string    `json:"name"`
 	Destination string    `json:"destination"`
-	Body        string    `json:"body"`            // the map's prose, for the panel
-	Issue       *issueDoc `json:"issue,omitempty"` // mirrors only
+	Body        string    `json:"body"`              // the map's prose, for the panel
+	Issue       *issueDoc `json:"issue,omitempty"`   // mirrors only
+	Backend     string    `json:"backend,omitempty"` // mirrors only
 	Counts      countsDoc `json:"counts"`
 	Nodes       []nodeDoc `json:"nodes"`
 	Edges       []edgeDoc `json:"edges"`
@@ -490,6 +491,7 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 
 	created := e.CreatedTimes()
 	src, mirrored := mirror.ReadSource(e.Dir)
+	g.Backend = src.Backend
 	g.Body = ticketBody(filepath.Join(e.Dir, "map.md"))
 	if mirrored && browserURL(src, src.Map) != "" {
 		g.Issue = &issueDoc{URL: browserURL(src, src.Map), CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}

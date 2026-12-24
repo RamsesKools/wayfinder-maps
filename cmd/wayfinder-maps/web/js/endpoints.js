@@ -18,9 +18,9 @@ export function setupEndpoints() {
 
 export var TITLE_ZOOM = 0.42; // below this the star map drops titles
 
-// startLabel is what both styles write on the start: a GitHub map adds its issue number.
+// startLabel is what both styles write on the start: a mirrored map adds its number.
 export function startLabel() {
-  var g = S.graph || {}, num = g.issue && /\/issues\/(\d+)$/.exec(g.issue.url);
+  var g = S.graph || {}, num = g.issue && /\/(?:issues|_workitems\/edit)\/(\d+)$/.exec(g.issue.url);
   return {tag: num ? "START #" + num[1] : "START", name: g.name || ""};
 }
 

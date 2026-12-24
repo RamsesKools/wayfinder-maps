@@ -34,7 +34,7 @@ A file that is not valid JSON, or holds an invalid value, falls back to the defa
 | `flowDir` | `"E"` | `"E"`, `"S"`, `"W"` or `"N"`, the flowchart's direction, set with the compass in flowchart mode, see [Directions](features/flowchart.md#directions). |
 | `freezeNodes` | `false` | Stops the idle drift of the stars, see [Freeze nodes](features/settings.md#freeze-nodes). |
 | `zoomButtons` | `false` | Zooms with +/- buttons instead of the wheel, see [Zoom with buttons](features/settings.md#zoom-with-buttons). |
-| `autoRefresh` | `true` | Re-pulls an open GitHub-backed map when it changes on GitHub, see [Auto-refresh from GitHub](features/settings.md#auto-refresh-from-github). |
+| `autoRefresh` | `true` | Re-pulls an open mirrored map when it changes on GitHub or Azure DevOps, see [Auto-refresh](features/settings.md#auto-refresh). |
 | `updateCheck` | `true` | Looks for a newer release and prints the [outdated notice](features/update-notice.md). `false` turns off both. |
 | `ghAccount` | `""` | The `gh` account `pull` and Open from GitHub use by default. Empty means the active `gh` account. A GitHub login, see [Choosing the gh account](guide/github-issues.md#choosing-the-gh-account). |
 

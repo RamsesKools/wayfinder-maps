@@ -50,6 +50,10 @@ Grandchildren are not tickets.
 A child you cannot read is left out with a warning.
 A Predecessor that is not a child of the map stays in `blocked_by`, so `lint` reports it and its ticket stays blocked.
 
+## In the viewer
+
+The open map [refreshes itself](../features/pull.md#auto-refresh) within about a minute of a change, and links back to its work items.
+
 ## The map body
 
 - Links to tickets, in any of the address forms above, become links to the mirrored files.
@@ -74,8 +78,6 @@ A failed pull leaves the previous mirror as it was.
 ## Not there yet
 
 - Comments and PR links are not mirrored, so a closed ticket's answer says it has no answer comment.
-- No auto-refresh: use the Refresh button, which still says GitHub, or `--refresh`.
-- No links from the viewer to work items.
 - The splash opens maps from GitHub only.
 
 [Map #161](https://github.com/RamsesKools/wayfinder-maps/issues/161) tracks these.
