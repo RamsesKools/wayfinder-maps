@@ -32,6 +32,8 @@ type settings struct {
 	StableLayout bool `json:"stableLayout"`
 	// FlowDir is the flowchart's direction, apart from the star map's.
 	FlowDir string `json:"flowDir"`
+	// ExportDir is the folder last chosen in the export menu; empty means ~/Downloads.
+	ExportDir string `json:"exportDir"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
@@ -48,11 +50,12 @@ type settingsPatch struct {
 	Theme         *string `json:"theme"`
 	StableLayout  *bool   `json:"stableLayout"`
 	FlowDir       *string `json:"flowDir"`
+	ExportDir     *string `json:"exportDir"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StableLayout == nil && p.FlowDir == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StableLayout == nil && p.FlowDir == nil && p.ExportDir == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -110,7 +113,31 @@ func (p settingsPatch) apply(s *settings) bool {
 		}
 		s.GHAccount = a
 	}
+	if p.ExportDir != nil {
+		d := strings.TrimSpace(*p.ExportDir)
+		if !validExportDir(d) || !folderMayExist(d) {
+			return false
+		}
+		s.ExportDir = d
+	}
 	return true
+}
+
+// validExportDir reports whether d is empty, absolute or under the home folder.
+func validExportDir(d string) bool {
+	return d == "" || d == "~" || strings.HasPrefix(filepath.ToSlash(d), "~/") || filepath.IsAbs(d)
+}
+
+// folderMayExist is false for a folder that is not there; macOS can deny the look, which passes.
+func folderMayExist(d string) bool {
+	if d == "" {
+		return true
+	}
+	info, err := os.Stat(expandHome(d))
+	if err != nil {
+		return !os.IsNotExist(err)
+	}
+	return info.IsDir()
 }
 
 var accountRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
@@ -196,6 +223,9 @@ func loadSettings() settings {
 		}
 		if validAccount(got.GHAccount) {
 			s.GHAccount = got.GHAccount
+		}
+		if validExportDir(got.ExportDir) {
+			s.ExportDir = got.ExportDir
 		}
 	}
 	return s

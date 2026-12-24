@@ -132,6 +132,8 @@ func newServer(initial string) http.Handler {
 		writeJSON(w, map[string]string{"path": pickFolder()})
 	})
 
+	mux.HandleFunc("/api/export", saveImage)
+
 	// Open an http(s) link in the default browser: the native window cannot
 	// follow target=_blank. The custom header forces a CORS preflight, so a
 	// foreign page cannot trigger this by a plain cross-site POST.
@@ -184,6 +186,10 @@ func newServer(initial string) http.Handler {
 		var p settingsPatch
 		s := loadSettings()
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p); err != nil || !p.apply(&s) {
+			if p.ExportDir != nil {
+				http.Error(w, "No such folder. Use a full path or one starting with ~/", http.StatusBadRequest)
+				return
+			}
 			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout or style is required", http.StatusBadRequest)
 			return
 		}

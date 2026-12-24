@@ -20,6 +20,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [How tickets are placed](ticket-placement.md): depth and age set the column, and physics spreads the rest.
 - [Settings menu](settings.md): the gear popover with the viewer's toggles.
 - [Export to a static site](export.md): share or embed a map, no install needed to view it.
+- [Export as an image](image-export.md): save the whole map as a PNG or JPG from the gear menu.
 - [Narrow screens](narrow-screens.md): stays usable in a narrow window or side panel.
 
 ## Opening maps

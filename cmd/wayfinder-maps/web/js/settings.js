@@ -5,7 +5,7 @@ import {savePrefs, localStore} from "./static.js";
 import {describeUpdate} from "./update.js";
 import {buildHud} from "./hud.js";
 
-function save(patch) {
+export function save(patch) {
   if (S.static) { savePrefs(localStore(), patch); return Promise.resolve({ok: true}); }
   return fetch("/api/settings", {method: "POST", headers: {"X-Wayfinder": "1"}, body: JSON.stringify(patch)}).catch(function() {});
 }

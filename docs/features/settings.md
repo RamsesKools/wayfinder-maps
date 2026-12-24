@@ -228,7 +228,8 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "style": "starmap",
   "theme": "dark",
   "stableLayout": false,
-  "flowDir": "E"
+  "flowDir": "E",
+  "exportDir": ""
 }
 ```
 

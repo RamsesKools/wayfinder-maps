@@ -36,7 +36,7 @@ func app(dir string) int {
 		return browserFallback(url, "no WebView2 runtime (install it from Microsoft's site for the native window)")
 	}
 	defer w.Destroy()
-	w.Navigate(url)
+	w.Navigate(url + "?window")
 	w.Run()
 	return 0
 }

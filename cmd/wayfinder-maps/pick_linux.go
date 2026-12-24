@@ -3,8 +3,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -19,7 +21,7 @@ func pickFolder() string {
 		}
 	}
 	if _, err := exec.LookPath("zenity"); err == nil {
-		out, err := exec.Command("zenity", "--file-selection", "--directory", "--title=Open a project folder").Output()
+		out, err := exec.Command("zenity", "--file-selection", "--directory", "--title=Choose a folder").Output()
 		if err != nil {
 			return "" // cancel exits nonzero
 		}
@@ -33,6 +35,33 @@ func pickFolder() string {
 		return strings.TrimSpace(string(out))
 	}
 	return ""
+}
+
+// pickSave is pickFolder's counterpart for a save dialog in dir.
+func pickSave(dir, name string) (string, error) {
+	path := filepath.Join(dir, name)
+	failed := errors.New("install zenity or kdialog")
+	if h := helperPath(); h != "" {
+		out, err := dialogOutput(exec.Command(h, "--save-file", path))
+		if err == nil {
+			return out, nil
+		}
+		failed = err
+	}
+	for _, args := range [][]string{
+		{"zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Export image", "--filename=" + path},
+		{"kdialog", "--getsavefilename", path},
+	} {
+		if _, err := exec.LookPath(args[0]); err == nil {
+			out, err := exec.Command(args[0], args[1:]...).Output()
+			var exit *exec.ExitError
+			if errors.As(err, &exit) && exit.ExitCode() == 1 {
+				return "", nil // cancel
+			}
+			return strings.TrimSpace(string(out)), err
+		}
+	}
+	return "", failed
 }
 
 // dialogToolErr enforces the GUI's one Linux requirement at startup: some way
