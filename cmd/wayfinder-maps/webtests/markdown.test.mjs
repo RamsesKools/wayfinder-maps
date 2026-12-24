@@ -165,3 +165,17 @@ test("other relative links render as inert xlink spans", () => {
     "<p><span class='xlink'>readme</span></p>"
   );
 });
+
+test("backslash escapes and entities read as their characters", () => {
+  assert.equal(mdToHtml("snake\\_case \\[x] \\*y\\* 1\\."), "<p>snake_case [x] *y* 1.</p>");
+  assert.equal(mdToHtml("&lt;b&gt; &amp; \\<i>"), "<p>&lt;b&gt; &amp; &lt;i&gt;</p>");
+  assert.equal(mdToHtml("\\`not code\\`"), "<p>`not code`</p>");
+});
+
+test("escapes and entities stay as written inside code", () => {
+  assert.equal(mdToHtml("`a\\_b &lt;`"), "<p><code>a\\_b &amp;lt;</code></p>");
+});
+
+test("a line break in a table cell stays inert text", () => {
+  assert.equal(mdToHtml("| a<br />b |"), "<p>| a<br>b |</p>");
+});

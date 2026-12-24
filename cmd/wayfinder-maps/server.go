@@ -263,7 +263,7 @@ func newServer(initial string) http.Handler {
 			}
 			effort := r.URL.Query().Get("effort")
 			if _, ok := mirror.ReadSource(effort); !ok {
-				http.Error(w, "not a GitHub-backed map (no .source.json); run wayfinder-maps pull once", http.StatusBadRequest)
+				http.Error(w, "not a pulled map (no .source.json); run wayfinder-maps pull once", http.StatusBadRequest)
 				return
 			}
 			streamSSE(w, func(progress func(mirror.Step)) (any, error) { return run(effort, progress) })
@@ -491,7 +491,7 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 	created := e.CreatedTimes()
 	src, mirrored := mirror.ReadSource(e.Dir)
 	g.Body = ticketBody(filepath.Join(e.Dir, "map.md"))
-	if mirrored {
+	if mirrored && browserURL(src, src.Map) != "" {
 		g.Issue = &issueDoc{URL: browserURL(src, src.Map), CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}
 	}
 	for _, t := range e.Tickets {

@@ -24,6 +24,10 @@ usage:
                                        <owner/repo> may be https://github.com/<owner>/<repo>
   wayfinder-maps pull [flags] <issue-url> [out-dir]
                                        the same, from https://github.com/<owner>/<repo>/issues/<n>
+  wayfinder-maps pull [flags] <work-item-url> [out-dir]
+                                       mirror a map kept as Azure DevOps work items, from
+                                       https://dev.azure.com/<org>/<project>/_workitems/edit/<id>
+                                       or https://dev.azure.com/<org>/<project> <id>
   wayfinder-maps pull [flags] --refresh <out-dir>
                                        re-pull a mirrored map from its .source.json
       --account <gh-user>              pull as this gh account (default: WAYFINDER_GH_ACCOUNT, or ghAccount in settings.json)
@@ -39,7 +43,7 @@ usage:
   wayfinder-maps --version             print the version
 
 <effort-dir> holds map.md and tickets/; status/lint default to the working dir.
-pull needs gh (logged in); the account is stored in .source.json; out-dir defaults to .plan/<slug of the map title>.
+pull needs gh (logged in), or az with the azure-devops extension; the sign-in is stored in .source.json; out-dir defaults to .plan/<slug of the map title>.
 For serve/app, [path] is optional: an effort opens straight into its map, a
 project (a folder with a .plan/) into its map list, and no path shows a splash
 with an Open Folder button and recent projects.

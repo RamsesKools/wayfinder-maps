@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
@@ -63,16 +64,21 @@ func pullCmd(args []string, gh ghpull.Runner, stdout, stderr io.Writer) int {
 			o.Out = pos[0]
 		}
 	} else if len(pos) > 0 {
-		repo, issue, err := ghpull.ParseMapRef(pos[0])
+		src, azure, err := azpull.ParseMapRef(pos[0])
+		number := "map work item id"
+		if !azure {
+			number = "map issue number"
+			src.Repo, src.Map, err = ghpull.ParseMapRef(pos[0])
+		}
 		if err != nil {
 			fmt.Fprintf(stderr, "wayfinder-maps pull: %v\n", err)
 			return 2
 		}
-		o.Source.Repo, o.Source.Map, pos = repo, issue, pos[1:]
+		o.Source, pos = src, pos[1:]
 		if o.Source.Map == 0 && len(pos) > 0 {
 			n, err := strconv.Atoi(pos[0])
 			if err != nil || n <= 0 {
-				fmt.Fprintf(stderr, "wayfinder-maps pull: map issue number must be a positive integer, got %q\n", pos[0])
+				fmt.Fprintf(stderr, "wayfinder-maps pull: %s must be a positive integer, got %q\n", number, pos[0])
 				return 2
 			}
 			o.Source.Map, pos = n, pos[1:]
