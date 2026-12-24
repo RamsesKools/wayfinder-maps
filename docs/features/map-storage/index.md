@@ -21,8 +21,8 @@ Start with Markdown if you work alone or want the map versioned next to the code
 Pick GitHub issues if several people or agents work on the map, or if you want to follow it from your phone.
 
 The [bundled skill](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/SKILL.md) writes Markdown by default.
-For GitHub issues, add the [`AGENTS.md` snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md#picking-this-backend) to your repo.
-The skill's [GitHub adapter](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md) then tells your agent how to chart and resolve the map with `gh`.
+For GitHub issues, add [this snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md#picking-this-backend) to your repo's `AGENTS.md` or `CLAUDE.md`.
+It points your agent to the skill's GitHub adapter, which covers charting and resolving the map with `gh`.
 
 ## Work with a Markdown map
 

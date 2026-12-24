@@ -1,7 +1,6 @@
 # Tracker: GitHub issues
 
-The adapter for [`wayfinder`](SKILL.md) maps kept as GitHub issues.
-The map is an issue, its direct sub-issues are the tickets, and GitHub holds type, edges, claims and status natively.
+The adapter for [`wayfinder-maps`](SKILL.md) maps kept as GitHub issues: the map is an issue, and its direct sub-issues are the tickets.
 
 `wayfinder-maps pull` mirrors a map into the [local markdown layout](TRACKER-MARKDOWN.md) to read it.
 The mirror is a gitignored cache that each pull wipes: **write to GitHub, never to the mirror**.
@@ -24,8 +23,9 @@ Add a line per map you chart, and `.plan/` to `.gitignore`.
 ## Setup
 
 You need `gh` 2.94 or later, logged in, and `wayfinder-maps`.
-Every command below takes `-R <owner>/<repo>`, left out here for brevity.
-If the active `gh` account is the wrong one, prefix each command with `GH_TOKEN="$(gh auth token --user <login>)"`: `gh auth switch` changes the account under every other session.
+Every `gh` command below also needs `-R <owner>/<repo>`.
+If the active `gh` account is the wrong one, put `GH_TOKEN="$(gh auth token --user <login>)"` before each `gh` (inside the label loop too), and pass `--account <login>` to `pull`.
+Don't use `gh auth switch`: it changes the account for every other session.
 
 Create the labels once per repo (an "already exists" error is fine):
 
@@ -44,13 +44,13 @@ for t in research prototype grilling task implement afk; do gh label create "way
 | `out_of_scope` | Closed as not planned |
 | Answer | Comment on the ticket |
 
-Only direct sub-issues are tickets: keep the map flat.
+Keep the map flat: deeper sub-issues are not read.
 Never delete an issue, and never close one as duplicate (`pull` reads that as resolved).
 
 ## Create the map
 
 The map issue's title is the map's name, and its body is the [map body](SKILL.md#the-map-body) without an H1.
-Write all the section headings from the start, empty or not.
+Include every section heading, even when it is empty.
 
 ```sh
 gh issue create --title "<map title>" --body-file map.md
@@ -58,8 +58,13 @@ gh issue create --title "<map title>" --body-file map.md
 
 Link tickets by name with their full URL, `[<title>](https://github.com/<owner>/<repo>/issues/<n>)`, owner and repo spelled as you pass them to `pull`.
 `pull` rewrites only that form, so a `#12` shorthand is invisible to `lint` and the viewer.
+Put one ticket link in each index line: `lint` counts every link as an entry.
 
-A fog patch anchors to an issue number: `<clears-with: 12>`.
+A fog patch is one bullet, with the anchor only if you know which open ticket clears it:
+
+```markdown
+- **<Patch title>.** <prose> <clears-with: 12>
+```
 
 ## Create tickets
 
@@ -68,7 +73,7 @@ gh issue create --parent <map> --label wayfinder:<type> --title "<title>" --body
 ```
 
 The body is `## Question`, or for an implement ticket `## What to build` with acceptance criteria.
-It has no `## Answer` or `## Ruled out` heading: `pull` copies the body into the ticket file, where either one closes the ticket.
+Never put `## Answer` or `## Ruled out` in the body: with text under it, `pull` reads the ticket as closed.
 
 To adopt an existing issue: `gh issue edit <map> --add-sub-issue <n>`, then label it.
 
@@ -101,8 +106,8 @@ gh issue view <n> --json state,assignees,updatedAt
 gh issue edit <n> --add-assignee @me
 ```
 
-GitHub allocates numbers atomically, so sessions may work one map at once.
-Sessions sharing an account look alike though, so any assignee means taken.
+Several sessions can work one map, since GitHub hands out the numbers.
+They may share an account, so any assignee means taken, even your own.
 
 **A claim is stale after 72 hours without an update to the issue.**
 Say so out loud when you find one.
@@ -119,14 +124,15 @@ Release a claim you abandon with `gh issue edit <n> --remove-assignee @me`; on a
 
 2. Add the gist line to the map's Decisions so far, or Implemented so far.
 
-Assets are committed and pushed to the repo, and linked from the answer.
+Commit and push assets outside `.plan/` (it is gitignored, and `pull` wipes the map's folder), and link them from the answer.
 
 ### Implement tickets
 
-The PR body says `Closes #<n>` (repeat the keyword for each ticket, and use `<owner>/<repo>#<n>` from another repo).
-The merge then closes the ticket and `pull` records the PR, so leave it open until then.
+Put `Closes #<n>` in the PR body: one keyword per ticket, and `<owner>/<repo>#<n>` from another repo.
+Leave the ticket open: the merge closes it, and `pull` reads the PR from the link.
+After the merge, add its line to Implemented so far.
 
-- GitHub links a keyword only on a PR into the default branch: a stacked PR links once it is retargeted, so check `gh pr view <pr> --json closingIssuesReferences` before it merges.
+- The keyword only links on a PR into the default branch. For a stacked PR, check `gh pr view <pr> --json closingIssuesReferences` once it is retargeted, before it merges.
 - The worker ticks the criteria in the issue body, and comments only what the PR doesn't say.
 - Work that ships without a PR is resolved like any other ticket.
 
@@ -135,9 +141,9 @@ The merge then closes the ticket and `pull` records the PR, so leave it open unt
 `gh issue edit` replaces the whole body and the last write wins, so fetch it right before each edit:
 
 ```sh
-gh issue view <map> --json body --jq .body > map.md
-# edit map.md
-gh issue edit <map> --body-file map.md
+gh issue view <map> --json body --jq .body > /tmp/map-<map>.md
+# edit it
+gh issue edit <map> --body-file /tmp/map-<map>.md
 ```
 
 With a hub, the hub alone edits the map and creates tickets; a worker writes only its own ticket.
@@ -149,12 +155,12 @@ gh issue close <n> --reason "not planned" --comment "<why>"
 ```
 
 Then add its line to the map's **Out of scope**.
-Rewire or rule out the tickets it blocks: it never unblocks them.
+Rewire or rule out the tickets it blocks: a ruled-out blocker never unblocks them.
 
 ## Undermined decisions
 
 GitHub has no field for it, and the viewer doesn't paint it.
-Comment on the undermined ticket, `Undermined by <URL>: <what broke>`, and say the same in its map line.
+Comment `Undermined by <URL>: <what broke>` on the undermined ticket, and add the same to its map line with the other ticket's name, unlinked.
 
 ## Verify
 
@@ -166,7 +172,7 @@ wayfinder-maps lint .plan/<slug>
 ```
 
 `lint` covers edges, cycles, the index, stale claims and fog anchors.
-A `pull` warning about several linked PRs means an implement ticket should name one.
+If `pull` warns that a ticket links more than one PR, check that it picked the one that shipped.
 Check the rest by hand:
 
 1. Every ticket you created is in `tickets/` and has one type label (`pull` reads a missing one as grilling).

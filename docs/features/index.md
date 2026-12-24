@@ -10,7 +10,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 ## Where the map lives
 
-- [Where the map lives](map-storage/index.md): choose between Markdown and GitHub issues, and work with either; the skill has an adapter for each.
+- [Where the map lives](map-storage/index.md): keep it in Markdown or GitHub issues, and let your agent work with either.
 - [Map format](../guide/map-format.md): the Markdown files behind a map.
 - [Maps kept as GitHub issues](../guide/github-issues.md): the full `pull` reference.
 - [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`, in batches.
