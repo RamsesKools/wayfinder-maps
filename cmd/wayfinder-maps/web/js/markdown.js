@@ -4,9 +4,11 @@
 // code / links / bold / italic.
 function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
-function mdFmt(t) {
+function quoteAttr(s) { return s.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+
+function mdFmt(t, hold, unhold) {
   t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(m, txt, url) {
-    if (/^https?:\/\//.test(url)) return "<a href='" + url + "' target='_blank' rel='noopener'>" + txt + "</a>";
+    if (/^https?:\/\//.test(url)) return hold("<a href='" + quoteAttr(unhold(url)) + "' target='_blank' rel='noopener'>") + txt + "</a>";
     var tm = url.match(/(?:^|\/)0*(\d+)-[^/)]*\.md/);
     if (tm) return "<a class='xlink' data-goto='" + tm[1] + "'>" + txt + "</a>";
     return "<span class='xlink'>" + txt + "</span>";
@@ -22,18 +24,19 @@ function mdFmt(t) {
 // entity written in the source arrives as &amp;lt; and a <br /> as &lt;br /&gt;.
 function mdInline(s) {
   var held = [];
-  function hold(html) { held.push(html); return "\x00" + (held.length - 1) + "\x00"; }
+  function hold(html, src) { held.push({html: html, src: src}); return "\x00" + (held.length - 1) + "\x00"; }
+  function restore(t, key) { return t.replace(/\x00(\d+)\x00/g, function(m, i) { return held[i][key]; }); }
   s = s.replace(/\\(&amp;|&lt;|&gt;|[!-\/:-@\[-`{-~])|`([^`]+)`/g, function(m, ch, code) {
-    return hold(ch === undefined ? "<code>" + code + "</code>" : ch);
+    return ch === undefined ? hold("<code>" + code + "</code>", m) : hold(ch, ch);
   });
   s = s.replace(/&amp;(lt|gt|amp);/g, "&$1;").replace(/&lt;br ?\/?&gt;/g, "<br>");
-  s = mdFmt(s);
-  return s.replace(/\x00(\d+)\x00/g, function(m, i) { return held[i]; });
+  s = mdFmt(s, hold, function(url) { return restore(url, "src"); });
+  return restore(s, "html");
 }
 
 export function mdToHtml(src) {
   if (!src) return "<p class='muted'>(no body)</p>";
-  var lines = src.split("\n"), out = [], para = [], list = null, inCode = false, code = [];
+  var lines = src.replace(/\x00/g, "\uFFFD").split("\n"), out = [], para = [], list = null, inCode = false, code = [];
   function fp() { if (para.length) { out.push("<p>" + mdInline(esc(para.join(" "))) + "</p>"); para = []; } }
   function fl() { if (list) { out.push("</" + list + ">"); list = null; } }
   for (var i = 0; i < lines.length; i++) {

@@ -1,7 +1,7 @@
 // The slide-in ticket detail panel: header, status chips, rendered markdown
 // body, and cross-ticket links that jump the star-map to another node.
 import {S} from "./state.js";
-import {el, pad2, glyphSvg} from "./util.js";
+import {el, pad2, glyphSvg, isWebURL, linkOut} from "./util.js";
 import {GLYPH} from "./theme.js";
 import {mdToHtml} from "./markdown.js";
 import {commentCountLabel, commentDate, commentPreview, commentToggleLabel} from "./comments.js";
@@ -32,7 +32,7 @@ function edgeRow(label, nums) {
 function issueChip(url, label) {
   var a = el("a", "c ghlink");
   a.innerHTML = GH_MARK + "<span>" + (label || "View on GitHub") + "</span>";
-  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.title = url;
+  linkOut(a, url); a.title = url;
   return a;
 }
 
@@ -52,7 +52,7 @@ function commentsList(comments) {
     var item = el("div", "comment"), head = el("div", "chead");
     var gh = el("a", "cgh");
     gh.innerHTML = GH_MARK;
-    gh.href = c.url; gh.target = "_blank"; gh.rel = "noopener";
+    linkOut(gh, c.url);
     gh.title = "View comment on GitHub";
     gh.setAttribute("aria-label", "View comment on GitHub");
     head.appendChild(gh);
@@ -101,7 +101,7 @@ function scrollToComments() {
 function prChip(url) {
   var m = url.match(/\/pull\/(\d+)/);
   var a = el("a", "c pr", m ? "PR #" + m[1] : "PR");
-  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.title = url;
+  linkOut(a, url); a.title = url;
   return a;
 }
 
@@ -188,6 +188,7 @@ pfold.onclick = function() { if (!panelShown()) return; setFolded(!folded); if (
 // The native window drops target=_blank navigations (window.open yields null),
 // so hand the URL to the server, which opens the default browser.
 export function openExternal(url) {
+  if (!isWebURL(url)) return;
   var w = window.open(url, "_blank");
   if (w) { w.opener = null; return; }
   fetch("/api/open", {method: "POST", headers: {"X-Wayfinder": "1"}, body: url}).catch(function() {});

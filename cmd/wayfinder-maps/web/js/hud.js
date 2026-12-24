@@ -1,7 +1,7 @@
 // The bottom HUD bar: map title, status count chips with the Focus on unresolved switch, progress bar and legend.
 // Chips and legend items light their category on click (see category.js).
 import {S} from "./state.js";
-import {el, glyphSvg} from "./util.js";
+import {el, glyphSvg, linkOut} from "./util.js";
 import {GLYPH, STATION, palette} from "./theme.js";
 import {catKey, countCategory, isFinished} from "./category.js";
 import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
@@ -73,7 +73,7 @@ export function buildHud() {
 function mapIssueActions(parent, iss) {
   var gh = el("a", "mgh");
   gh.innerHTML = GH_MARK;
-  gh.href = iss.url; gh.target = "_blank"; gh.rel = "noopener";
+  linkOut(gh, iss.url);
   gh.title = "View map on GitHub"; gh.setAttribute("aria-label", gh.title);
   gh.onclick = function(ev) { ev.preventDefault(); openExternal(iss.url); };
   parent.appendChild(gh);
