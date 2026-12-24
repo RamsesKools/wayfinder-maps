@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 // isolateGitHub points the cache and config dirs at temp dirs and swaps gh for
@@ -38,11 +39,11 @@ func call(h http.Handler, method, target string, header bool) *httptest.Response
 
 func fakeMirror(t *testing.T, cache, repo, title string, num int) string {
 	t.Helper()
-	dir := ghpull.MirrorDir(cache, repo, title, num)
+	dir := mirror.MirrorDir(cache, mirror.GitHub, repo, title, num)
 	if err := os.MkdirAll(filepath.Join(dir, "tickets"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	src, _ := json.Marshal(ghpull.Source{Repo: repo, Map: num, Auth: "gh", Account: "alice"})
+	src, _ := json.Marshal(mirror.Source{Repo: repo, Map: num, Auth: "gh", Account: "alice"})
 	if err := os.WriteFile(filepath.Join(dir, ".source.json"), src, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -148,11 +149,11 @@ func TestGitHubMapsEndpointValidatesTheRepoAndListsMaps(t *testing.T) {
 
 func TestOpeningFromGitHubPullsIntoTheCacheRemembersTheRepoAndStreamsTheResult(t *testing.T) {
 	cache := isolateGitHub(t, func(string, ...string) ([]byte, error) { return nil, errBoom })
-	var got ghpull.Options
+	var got mirror.Options
 	oldOpen := runOpen
-	runOpen = func(o ghpull.Options, progress func(ghpull.Step)) error {
+	runOpen = func(o mirror.Options, progress func(mirror.Step)) error {
 		got = o
-		progress(ghpull.Step{Done: 1, Total: 2, Batches: 1})
+		progress(mirror.Step{Done: 1, Total: 2, Batches: 1})
 		fakeMirror(t, cache, "acme/widgets", "Live map", 2)
 		return nil
 	}
@@ -160,8 +161,8 @@ func TestOpeningFromGitHubPullsIntoTheCacheRemembersTheRepoAndStreamsTheResult(t
 
 	rec := call(newServer(""), "POST", "/api/github/open?repo=acme/widgets&map=2&title=Live+map&account=alice", true)
 
-	want := ghpull.MirrorDir(cache, "acme/widgets", "Live map", 2)
-	if got.Repo != "acme/widgets" || got.Map != 2 || got.Out != want || got.Account != "alice" || got.Refresh {
+	want := mirror.MirrorDir(cache, mirror.GitHub, "acme/widgets", "Live map", 2)
+	if got.Source.Repo != "acme/widgets" || got.Source.Map != 2 || got.Out != want || got.Account != "alice" || got.Refresh {
 		t.Errorf("pull options = %+v, want out %q", got, want)
 	}
 	body := rec.Body.String()
@@ -176,7 +177,7 @@ func TestOpeningFromGitHubPullsIntoTheCacheRemembersTheRepoAndStreamsTheResult(t
 func TestOpeningFromGitHubReportsAFailedPullAsAnErrorEventAndRemembersNothing(t *testing.T) {
 	isolateGitHub(t, func(string, ...string) ([]byte, error) { return nil, errBoom })
 	oldOpen := runOpen
-	runOpen = func(ghpull.Options, func(ghpull.Step)) error { return errBoom }
+	runOpen = func(mirror.Options, func(mirror.Step)) error { return errBoom }
 	t.Cleanup(func() { runOpen = oldOpen })
 
 	rec := call(newServer(""), "POST", "/api/github/open?repo=acme/widgets&map=2&title=x", true)

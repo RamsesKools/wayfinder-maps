@@ -3,8 +3,12 @@ package main
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 func TestPullCmdArgs(t *testing.T) {
@@ -78,7 +82,7 @@ func TestPullCmdAcceptsBrowserURLs(t *testing.T) {
 			if dir == "" {
 				dir = ".plan/map"
 			}
-			src, ok := readPullSource(dir)
+			src, ok := mirror.ReadSource(dir)
 			if !ok || src.Repo != "acme/widgets" || src.Map != 10 || src.Account != "bob" {
 				t.Errorf("source in %s = %+v, %v", dir, src, ok)
 			}
@@ -105,5 +109,21 @@ func TestPullCmdRejectsOtherURLs(t *testing.T) {
 				t.Errorf("%s: code %d, stderr %q; want 2 listing %q", in, code, errw.String(), want)
 			}
 		}
+	}
+}
+
+func TestRefreshingAMirrorOfAnUnknownBackendSaysToUpdate(t *testing.T) {
+	isolateConfig(t)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".source.json"), []byte(`{"backend":"elsewhere","repo":"a/b","map":1}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	noGH := func(string, ...string) ([]byte, error) { t.Error("gh called"); return nil, errBoom }
+	var out, errw bytes.Buffer
+
+	code := pullCmd([]string{"--refresh", dir}, noGH, &out, &errw)
+
+	if code != 2 || !strings.Contains(errw.String(), "Run: wayfinder-maps update") {
+		t.Errorf("code %d, stderr %q", code, errw.String())
 	}
 }

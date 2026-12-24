@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 // DefaultHost is the GitHub host everything talks to; the one place to widen
@@ -71,7 +73,7 @@ func ParseMapRef(s string) (repo string, issue int, err error) {
 	repo, err = ParseRepo(ref)
 	// ParseRepo drops trailing paths, which here would name something else.
 	if err != nil || !strings.HasSuffix(strings.TrimSuffix(ref, ".git"), repo) {
-		return "", 0, userErr("%q is not a %s repo or issue. Use one of:\n"+
+		return "", 0, mirror.UserError("%q is not a %s repo or issue. Use one of:\n"+
 			"  <owner>/<repo> <n>\n"+
 			"  https://%[2]s/<owner>/<repo> <n>\n"+
 			"  https://%[2]s/<owner>/<repo>/issues/<n>", s, DefaultHost)
@@ -261,7 +263,7 @@ func AccountToken(gh Runner, account string) (string, error) {
 		if errors.As(err, &ge) && ge.Kind == KindMissing {
 			return "", err
 		}
-		return "", userErr("gh account '%s' is not logged in. Run: gh auth login", account)
+		return "", mirror.UserError("gh account '%s' is not logged in. Run: gh auth login", account)
 	}
 	return strings.TrimSpace(string(b)), nil
 }

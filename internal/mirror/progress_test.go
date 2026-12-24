@@ -1,14 +1,16 @@
-package ghpull
+package mirror_test
 
 import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 func TestProgressLines(t *testing.T) {
 	var b bytes.Buffer
-	p := NewProgress(&b, false)
+	p := mirror.NewProgress(&b, false)
 	p.Update(0, 1)
 	p.Update(1, 15)
 	p.Update(5, 15)
@@ -21,7 +23,7 @@ func TestProgressLines(t *testing.T) {
 
 func TestProgressBar(t *testing.T) {
 	var b bytes.Buffer
-	p := NewProgress(&b, true)
+	p := mirror.NewProgress(&b, true)
 	p.Update(5, 15)
 	if !strings.Contains(b.String(), "[=======>                ] 5/15 items") {
 		t.Errorf("bar: %q", b.String())

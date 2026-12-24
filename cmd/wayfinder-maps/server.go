@@ -15,7 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
@@ -246,34 +246,34 @@ func newServer(initial string) http.Handler {
 
 	registerGitHub(mux, func(w http.ResponseWriter, v any) { writeJSON(w, v) })
 
-	// Whether the effort is a GitHub mirror, so the client can offer a pull.
+	// Whether the effort is a mirror, so the client can offer a pull.
 	mux.HandleFunc("/api/source", func(w http.ResponseWriter, r *http.Request) {
-		src, ok := readPullSource(r.URL.Query().Get("effort"))
+		src, ok := mirror.ReadSource(r.URL.Query().Get("effort"))
 		writeJSON(w, map[string]any{"pullable": ok, "repo": src.Repo, "map": src.Map, "account": src.Account})
 	})
 
-	// pullStream runs a pull of a GitHub-backed effort and streams it as SSE
+	// pullStream runs a pull of a mirrored effort and streams it as SSE
 	// ("progress" {done,total,batch,batches}, then "done" or "error" {message}).
 	// POST with a custom header (forces a CORS preflight), since it pulls from
-	// GitHub and writes files.
-	pullStream := func(path string, run func(effort string, progress func(ghpull.Step)) (any, error)) {
+	// the tracker and writes files.
+	pullStream := func(path string, run func(effort string, progress func(mirror.Step)) (any, error)) {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			if !needsHeader(w, r, http.MethodPost) {
 				return
 			}
 			effort := r.URL.Query().Get("effort")
-			if _, ok := readPullSource(effort); !ok {
+			if _, ok := mirror.ReadSource(effort); !ok {
 				http.Error(w, "not a GitHub-backed map (no .source.json); run wayfinder-maps pull once", http.StatusBadRequest)
 				return
 			}
-			streamSSE(w, func(progress func(ghpull.Step)) (any, error) { return run(effort, progress) })
+			streamSSE(w, func(progress func(mirror.Step)) (any, error) { return run(effort, progress) })
 		})
 	}
-	pullStream("/api/pull", func(effort string, progress func(ghpull.Step)) (any, error) {
+	pullStream("/api/pull", func(effort string, progress func(mirror.Step)) (any, error) {
 		return map[string]string{}, runPull(effort, progress)
 	})
 	// The viewer's periodic refresh: "done" says whether anything was pulled.
-	pullStream("/api/autorefresh", func(effort string, progress func(ghpull.Step)) (any, error) {
+	pullStream("/api/autorefresh", func(effort string, progress func(mirror.Step)) (any, error) {
 		pulled, err := autoRefresh(effort, progress)
 		return map[string]bool{"pulled": pulled}, err
 	})
@@ -328,7 +328,7 @@ type graphDoc struct {
 	Name        string    `json:"name"`
 	Destination string    `json:"destination"`
 	Body        string    `json:"body"`            // the map's prose, for the panel
-	Issue       *issueDoc `json:"issue,omitempty"` // GitHub mirrors only
+	Issue       *issueDoc `json:"issue,omitempty"` // mirrors only
 	Counts      countsDoc `json:"counts"`
 	Nodes       []nodeDoc `json:"nodes"`
 	Edges       []edgeDoc `json:"edges"`
@@ -381,7 +381,7 @@ type nodeDoc struct {
 	ClaimedBy    string       `json:"claimedBy,omitempty"`
 	Blockers     []int        `json:"blockers"`
 	Body         string       `json:"body"`
-	IssueURL     string       `json:"issueUrl,omitempty"` // GitHub mirrors only
+	IssueURL     string       `json:"issueUrl,omitempty"` // mirrors only
 	CommentCount int          `json:"commentCount"`
 	Comments     []commentDoc `json:"comments,omitempty"`
 }
@@ -489,10 +489,10 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 	}
 
 	created := e.CreatedTimes()
-	src, mirrored := ghpull.ReadSource(e.Dir)
+	src, mirrored := mirror.ReadSource(e.Dir)
 	g.Body = ticketBody(filepath.Join(e.Dir, "map.md"))
 	if mirrored {
-		g.Issue = &issueDoc{URL: fmt.Sprintf("https://github.com/%s/issues/%d", src.Repo, src.Map), CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}
+		g.Issue = &issueDoc{URL: browserURL(src, src.Map), CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}
 	}
 	for _, t := range e.Tickets {
 		var at int64
@@ -501,7 +501,7 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 		}
 		var issueURL string
 		if mirrored {
-			issueURL = fmt.Sprintf("https://github.com/%s/issues/%d", src.Repo, t.Num)
+			issueURL = browserURL(src, t.Num)
 		}
 		g.Nodes = append(g.Nodes, nodeDoc{
 			Num:          t.Num,
