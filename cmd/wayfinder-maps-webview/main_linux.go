@@ -90,7 +90,11 @@ func main() {
 			C.free(unsafe.Pointer(p))
 		}
 	case "--save-file":
-		if len(args) < 2 || C.gtk_init_check(nil, nil) == 0 {
+		if len(args) < 2 {
+			os.Exit(2)
+		}
+		if C.gtk_init_check(nil, nil) == 0 {
+			fmt.Fprintln(os.Stderr, "wayfinder-maps-webview: no display")
 			os.Exit(1)
 		}
 		cdir, cname := C.CString(filepath.Dir(args[1])), C.CString(filepath.Base(args[1]))

@@ -25,20 +25,16 @@ end try`
 }
 
 // pickSave opens the macOS save dialog in dir and returns the chosen path, or "" if cancelled.
-func pickSave(dir, name string) string {
+func pickSave(dir, name string) (string, error) {
 	const script = `on run argv
 try
 	set p to choose file name with prompt "Export image" default location (POSIX file (item 1 of argv)) default name (item 2 of argv)
 	return POSIX path of p
-on error
+on error number -128
 	return ""
 end try
 end run`
-	out, err := exec.Command("osascript", "-e", script, dir, name).Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(out))
+	return dialogOutput(exec.Command("osascript", "-e", script, dir, name))
 }
 
 // osascript is part of macOS; a folder dialog is always available.

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,13 +20,14 @@ func TestExportEndpoint(t *testing.T) {
 	}
 	var startedIn string
 	cancel := false
+	var broken error
 	old := saveDialog
-	saveDialog = func(dir, name string) string {
+	saveDialog = func(dir, name string) (string, error) {
 		startedIn = dir
-		if cancel {
-			return ""
+		if cancel || broken != nil {
+			return "", broken
 		}
-		return filepath.Join(dir, name)
+		return filepath.Join(dir, name), nil
 	}
 	t.Cleanup(func() { saveDialog = old })
 
@@ -73,5 +75,9 @@ func TestExportEndpoint(t *testing.T) {
 	cancel = true
 	if c, b := post("name=c.png", true); c != http.StatusOK || b != `{"path":""}` {
 		t.Errorf("cancel: %d %s", c, b)
+	}
+	broken = errors.New("no display")
+	if c, b := post("name=c.png", true); c != http.StatusInternalServerError || !strings.Contains(b, "no display") {
+		t.Errorf("broken dialog: %d %s", c, b)
 	}
 }

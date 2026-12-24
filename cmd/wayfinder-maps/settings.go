@@ -115,7 +115,7 @@ func (p settingsPatch) apply(s *settings) bool {
 	}
 	if p.ExportDir != nil {
 		d := strings.TrimSpace(*p.ExportDir)
-		if !validExportDir(d) {
+		if !validExportDir(d) || !folderMayExist(d) {
 			return false
 		}
 		s.ExportDir = d
@@ -126,6 +126,18 @@ func (p settingsPatch) apply(s *settings) bool {
 // validExportDir reports whether d is empty, absolute or under the home folder.
 func validExportDir(d string) bool {
 	return d == "" || d == "~" || strings.HasPrefix(filepath.ToSlash(d), "~/") || filepath.IsAbs(d)
+}
+
+// folderMayExist is false for a folder that is not there; macOS can deny the look, which passes.
+func folderMayExist(d string) bool {
+	if d == "" {
+		return true
+	}
+	info, err := os.Stat(expandHome(d))
+	if err != nil {
+		return !os.IsNotExist(err)
+	}
+	return info.IsDir()
 }
 
 var accountRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)

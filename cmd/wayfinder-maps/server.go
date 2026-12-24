@@ -186,7 +186,11 @@ func newServer(initial string) http.Handler {
 		var p settingsPatch
 		s := loadSettings()
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p); err != nil || !p.apply(&s) {
-			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout, style or exportDir is required", http.StatusBadRequest)
+			if p.ExportDir != nil {
+				http.Error(w, "No such folder. Use a full path or one starting with ~/", http.StatusBadRequest)
+				return
+			}
+			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout or style is required", http.StatusBadRequest)
 			return
 		}
 		if err := saveSettings(s); err != nil {

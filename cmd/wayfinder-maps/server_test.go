@@ -308,10 +308,13 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"exportDir":"relative/dir"}`, true); c != http.StatusBadRequest {
 		t.Errorf("post relative exportDir = %d", c)
 	}
-	if c := post(`{"exportDir":" ~/pics "}`, true); c != http.StatusNoContent {
+	if c := post(`{"exportDir":"/no/such/folder"}`, true); c != http.StatusBadRequest {
+		t.Errorf("post missing exportDir = %d", c)
+	}
+	if c := post(`{"exportDir":" ~ "}`, true); c != http.StatusNoContent {
 		t.Errorf("post exportDir = %d", c)
 	}
-	if _, b := get(); !strings.Contains(b, `"exportDir":"~/pics"`) {
+	if _, b := get(); !strings.Contains(b, `"exportDir":"~"`) {
 		t.Errorf("exportDir set: %s", b)
 	}
 	if c := post(`{"exportDir":""}`, true); c != http.StatusNoContent {

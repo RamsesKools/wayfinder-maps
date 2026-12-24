@@ -61,11 +61,15 @@ export function mountSettings(setStable, resetLayout) {
     });
   };
   var expDir = document.getElementById("exportdir");
-  expDir.oninput = function() { expDir.classList.remove("bad"); };
+  var expNote = document.getElementById("exportdirnote");
+  function expError(text) { expDir.classList.toggle("bad", !!text); expNote.textContent = text; expNote.hidden = !text; }
+  expDir.oninput = function() { expError(""); };
   expDir.onchange = function() {
     var v = expDir.value.trim();
     save({exportDir: v}).then(function(r) {
-      if (r && r.ok) { S.exportDir = v; expDir.value = v; } else { expDir.classList.add("bad"); }
+      if (r && r.ok) { S.exportDir = v; expDir.value = v; return; }
+      if (r) return r.text().then(function(t) { expError(t.trim()); });
+      expError("Could not save the setting.");
     });
   };
   mountBrowse(document.getElementById("exportbrowse"), expDir);

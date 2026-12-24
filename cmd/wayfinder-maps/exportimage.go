@@ -2,14 +2,34 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
 
 var saveDialog = pickSave
+
+// dialogOutput runs a dialog tool that exits zero on cancel, so a failure carries what it printed.
+func dialogOutput(cmd *exec.Cmd) (string, error) {
+	out, err := cmd.Output()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && len(exit.Stderr) > 0 {
+		return "", errors.New(strings.TrimSpace(string(exit.Stderr)))
+	}
+	return strings.TrimSpace(string(out)), err
+}
+
+func expandHome(dir string) string {
+	if dir == "~" || strings.HasPrefix(filepath.ToSlash(dir), "~/") {
+		home, _ := os.UserHomeDir()
+		return filepath.Join(home, dir[1:])
+	}
+	return dir
+}
 
 // exportFolder is the folder the save dialog starts in: dir, else the export
 // folder setting, else ~/Downloads. ok is false for a chosen
@@ -26,9 +46,7 @@ func exportFolder(dir string) (path string, ok bool) {
 	if !chosen {
 		dir = "~/Downloads"
 	}
-	if dir == "~" || strings.HasPrefix(filepath.ToSlash(dir), "~/") {
-		dir = filepath.Join(home, dir[1:])
-	}
+	dir = expandHome(dir)
 	if info, err := os.Stat(dir); err == nil && info.IsDir() {
 		return dir, true
 	} else if chosen || os.IsNotExist(err) {
@@ -60,7 +78,11 @@ func saveImage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	path := saveDialog(dir, name)
+	path, err := saveDialog(dir, name)
+	if err != nil {
+		http.Error(w, "the save dialog did not open: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if path != "" {
 		if err := os.WriteFile(path, data, 0o644); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

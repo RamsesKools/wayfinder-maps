@@ -6,7 +6,7 @@ import {menu} from "./menu.js";
 import {mountBrowse} from "./browse.js";
 import {mapBounds, fitScale, imageName} from "./imagefit.js";
 
-function paint(box, scale) {
+function paint(box, scale, clear) {
   var canvas = document.createElement("canvas");
   canvas.width = Math.round(box.w * scale); canvas.height = Math.round(box.h * scale);
   var g = canvas.getContext("2d");
@@ -16,7 +16,7 @@ function paint(box, scale) {
   setContext(g);
   try {
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    p.backdrop(box.w, box.h);
+    if (!clear) p.backdrop(box.w, box.h);
     g.save(); g.translate(-box.x, -box.y); p.world(fogDim()); g.restore();
     p.labels(fogDim());
   } finally {
@@ -26,21 +26,21 @@ function paint(box, scale) {
 }
 
 // toImage retries smaller when the browser cannot hold a canvas that large.
-function toImage(box, scale, type) {
-  var canvas = paint(box, scale);
+function toImage(box, scale, type, clear) {
+  var canvas = paint(box, scale, clear);
   return new Promise(function(done) {
     if (canvas) canvas.toBlob(done, type, 0.92); else done(null);
   }).then(function(blob) {
     if (blob) return {blob: blob, width: canvas.width, height: canvas.height};
     if (scale < 0.1) throw new Error("the map is too large for this browser");
-    return toImage(box, scale / 1.5, type);
+    return toImage(box, scale / 1.5, type, clear);
   });
 }
 
 function download(blob, name) {
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
+  a.click(); // off the page, so the menu does not take it for a click outside
   setTimeout(function() { URL.revokeObjectURL(a.href); }, 60000);
 }
 
@@ -57,6 +57,7 @@ export function mountExport() {
   var pop = document.getElementById("exportpop"), open = document.getElementById("exportbtn");
   var format = document.getElementById("expformat"), scale = document.getElementById("expscale");
   var dir = document.getElementById("expdir"), save = document.getElementById("expsave");
+  var clear = document.getElementById("expclear"), clearRow = document.getElementById("expclearrow");
   var size = document.getElementById("expsize"), note = document.getElementById("expnote");
   var m = menu(document.getElementById("settings"), open, pop);
 
@@ -73,12 +74,13 @@ export function mountExport() {
     save.focus();
   };
   scale.onchange = showSize;
+  format.onchange = function() { clearRow.hidden = format.value !== "png"; }; // JPG has no transparency
   mountBrowse(document.getElementById("expbrowse"), dir);
   save.onclick = function() {
     if (!ready() || save.getAttribute("aria-disabled")) return;
     var ext = format.value, box = mapBounds(S), name = imageName(S.graph.name, ext);
     save.setAttribute("aria-disabled", "true"); say("");
-    toImage(box, fitScale(box, +scale.value), ext === "jpg" ? "image/jpeg" : "image/png").then(function(img) {
+    toImage(box, fitScale(box, +scale.value), ext === "jpg" ? "image/jpeg" : "image/png", ext === "png" && clear.checked).then(function(img) {
       var dims = img.width + " \u00d7 " + img.height;
       if (!S.nativeWindow) { download(img.blob, name); say("Downloaded " + name + ", " + dims); return; }
       return saveViaServer(img.blob, name, dir.value.trim()).then(function(path) { say(path ? "Saved to " + path + ", " + dims : ""); });
