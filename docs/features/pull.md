@@ -3,15 +3,28 @@
 Upstream ships a `wayfinder-pull` script that mirrors a map kept as GitHub issues into `.plan/`.
 Here it is a subcommand of the binary, with more on top:
 
+- an issue or repo [URL pasted from the browser](#paste-a-url) works;
 - the `wayfinder:implement` and `wayfinder:afk` labels and the linked PRs are imported;
 - the open map [refreshes itself](#auto-refresh) when it changes on GitHub;
 - `--account <gh-user>` pulls as another logged-in `gh` account, stored for later refreshes;
 - a progress bar on a terminal, plain `pulled N/M items` lines in CI;
 - tickets fetched [50 at a time](#fast-on-large-maps), so large maps pull in seconds.
 
-![The progress bar on a terminal](../images/pull-cli-tty.png)
+## Paste a URL
+
+Copy the map issue's address from the browser and pull it, no retyping:
+
+```sh
+wayfinder-maps pull https://github.com/acme/widgets/issues/10 [out-dir]
+wayfinder-maps pull https://github.com/acme/widgets 10 [out-dir]
+wayfinder-maps pull acme/widgets 10 [out-dir]
+```
 
 [Maps kept as GitHub issues](../guide/github-issues.md) has the full reference.
+
+## Progress
+
+![The progress bar on a terminal](../images/pull-cli-tty.png)
 
 ## Fast on large maps
 

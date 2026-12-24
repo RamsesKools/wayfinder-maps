@@ -74,20 +74,23 @@ func pullCmd(args []string, gh ghpull.Runner, stdout, stderr io.Writer) int {
 		if len(pos) > 0 {
 			o.Out = pos[0]
 		}
-	} else {
-		if len(pos) > 0 {
-			o.Repo = pos[0]
+	} else if len(pos) > 0 {
+		repo, issue, err := ghpull.ParseMapRef(pos[0])
+		if err != nil {
+			fmt.Fprintf(stderr, "wayfinder-maps pull: %v\n", err)
+			return 2
 		}
-		if len(pos) > 1 {
-			n, err := strconv.Atoi(pos[1])
+		o.Repo, o.Map, pos = repo, issue, pos[1:]
+		if o.Map == 0 && len(pos) > 0 {
+			n, err := strconv.Atoi(pos[0])
 			if err != nil || n <= 0 {
-				fmt.Fprintf(stderr, "wayfinder-maps pull: map issue number must be a positive integer, got %q\n", pos[1])
+				fmt.Fprintf(stderr, "wayfinder-maps pull: map issue number must be a positive integer, got %q\n", pos[0])
 				return 2
 			}
-			o.Map = n
+			o.Map, pos = n, pos[1:]
 		}
-		if len(pos) > 2 {
-			o.Out = pos[2]
+		if len(pos) > 0 {
+			o.Out = pos[0]
 		}
 	}
 	out := stdout

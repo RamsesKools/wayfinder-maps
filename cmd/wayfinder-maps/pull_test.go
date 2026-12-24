@@ -34,3 +34,76 @@ func TestPullCmdArgs(t *testing.T) {
 		})
 	}
 }
+
+func TestPullCmdAcceptsBrowserURLs(t *testing.T) {
+	const page = `{"data":{"repository":{"issue":{"title":"Map","body":"b","subIssues":{"totalCount":1,"nodes":[{"number":11,"title":"One","state":"OPEN"}]}}}}}`
+	for _, tc := range []struct {
+		name string
+		args []string
+		out  string // "" is the default under .plan/
+	}{
+		{"owner/repo", []string{"acme/widgets", "10"}, ""},
+		{"owner/repo, out", []string{"acme/widgets", "10", "o"}, "o"},
+		{"repo URL", []string{"https://github.com/acme/widgets", "10"}, ""},
+		{"repo URL, out", []string{"https://github.com/acme/widgets/", "10", "o"}, "o"},
+		{"issue URL", []string{"https://github.com/acme/widgets/issues/10"}, ""},
+		{"issue URL, out", []string{"https://github.com/acme/widgets/issues/10#issuecomment-1", "o"}, "o"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			var query string
+			gh := func(token string, args ...string) ([]byte, error) {
+				switch {
+				case args[0] == "auth":
+					return []byte("tok-bob\n"), nil
+				case args[1] == "graphql" && strings.Contains(strings.Join(args, " "), "subIssues"):
+					if token != "tok-bob" {
+						t.Errorf("token = %q", token)
+					}
+					query = strings.Join(args, " ")
+					return []byte(page), nil
+				}
+				return nil, errors.New("boom")
+			}
+			var out, errw bytes.Buffer
+			if code := pullCmd(append([]string{"-q", "--account", "bob"}, tc.args...), gh, &out, &errw); code != 0 {
+				t.Fatalf("code %d, stderr %q", code, errw.String())
+			}
+			for _, want := range []string{"owner=acme", "name=widgets", "=10"} {
+				if !strings.Contains(query, want) {
+					t.Errorf("query args %q lack %q", query, want)
+				}
+			}
+			dir := tc.out
+			if dir == "" {
+				dir = ".plan/map"
+			}
+			src, ok := readPullSource(dir)
+			if !ok || src.Repo != "acme/widgets" || src.Map != 10 || src.Account != "bob" {
+				t.Errorf("source in %s = %+v, %v", dir, src, ok)
+			}
+		})
+	}
+}
+
+func TestPullCmdRejectsOtherURLs(t *testing.T) {
+	noGH := func(string, ...string) ([]byte, error) { t.Error("gh called"); return nil, errors.New("boom") }
+	for _, in := range []string{
+		"https://github.com/acme/widgets/pull/12",
+		"https://github.com/acme/widgets/tree/main",
+		"https://github.com/acme/widgets/issues",
+		"https://github.com/acme/widgets/issues/x",
+		"https://github.com/acme",
+		"https://example.com/acme/widgets/issues/1",
+		"acme/widgets#10",
+		"acme",
+	} {
+		var out, errw bytes.Buffer
+		code := pullCmd([]string{in, "10"}, noGH, &out, &errw)
+		for _, want := range []string{"<owner>/<repo> <n>", "https://github.com/<owner>/<repo> <n>", "https://github.com/<owner>/<repo>/issues/<n>"} {
+			if code != 2 || !strings.Contains(errw.String(), want) {
+				t.Errorf("%s: code %d, stderr %q; want 2 listing %q", in, code, errw.String(), want)
+			}
+		}
+	}
+}

@@ -8,8 +8,22 @@ Agents create and update the map by following the skill's [GitHub adapter](https
 
 ```
 wayfinder-maps pull [--account <gh-user>] [-q] <owner/repo> <map-issue-number> [out-dir]
+wayfinder-maps pull [--account <gh-user>] [-q] <issue-url> [out-dir]
 wayfinder-maps pull [--account <gh-user>] [-q] --refresh <out-dir>
 ```
+
+You can paste what you copy from the browser.
+These pull the same map:
+
+```sh
+wayfinder-maps pull https://github.com/acme/widgets/issues/10
+wayfinder-maps pull https://github.com/acme/widgets 10
+wayfinder-maps pull acme/widgets 10
+```
+
+- With an issue URL, the next argument is the out-dir.
+- A trailing slash, query or `#issuecomment-...` on a URL is ignored.
+- Other URLs, such as a pull request, are refused with the accepted forms.
 
 It is built into the binary, so a [release install](../install.md) can pull right away.
 The default out-dir is `.plan/<slug of the map's title>`, wiped and rewritten on each run.

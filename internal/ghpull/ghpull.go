@@ -338,7 +338,7 @@ func (p *Puller) pull(o Options, ifChanged bool, who *string) (bool, error) {
 		seen = src.Stamp
 	}
 	if repo == "" || mapNum == 0 {
-		return false, userErr("usage: wayfinder-maps pull [--account <gh-user>] <owner/repo> <map-issue-number> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] --refresh <out-dir>")
+		return false, userErr("usage: wayfinder-maps pull [--account <gh-user>] <owner/repo> <map-issue-number> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] <issue-url> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] --refresh <out-dir>")
 	}
 	switch {
 	case o.Account != "":
