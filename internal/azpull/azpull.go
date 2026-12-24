@@ -27,7 +27,9 @@ type Config struct {
 }
 
 const (
-	batchSize  = 200
+	batchSize = 200
+	// parallel is how many comment threads are read at once, and between two progress steps.
+	parallel   = 4
 	configVar  = "AZURE_CONFIG_DIR"
 	extVar     = "AZURE_EXTENSION_DIR"
 	apiVersion = "7.1"
@@ -143,6 +145,7 @@ type workItem struct {
 		Project     string `json:"System.TeamProject"`
 		Created     string `json:"System.CreatedDate"`
 		Changed     string `json:"System.ChangedDate"`
+		Comments    int    `json:"System.CommentCount"`
 		AssignedTo  *struct {
 			DisplayName string `json:"displayName"`
 		} `json:"System.AssignedTo"`
@@ -169,20 +172,24 @@ func (it workItem) linked(rel string) []int {
 	return slices.Compact(ids)
 }
 
-// invoke calls one REST route through `az devops invoke` and decodes its value into v.
-func (b *backend) invoke(v any, resource string, args ...string) error {
+// call runs one REST route through `az devops invoke` and decodes the response into v.
+func (b *backend) call(v any, resource, version string, args ...string) error {
 	out, err := b.AZ(b.env, append([]string{"devops", "invoke", "--org", "https://dev.azure.com/" + b.org,
-		"--area", "wit", "--resource", resource, "--api-version", apiVersion, "--output", "json", "--only-show-errors"}, args...)...)
+		"--area", "wit", "--resource", resource, "--api-version", version, "--output", "json", "--only-show-errors"}, args...)...)
 	if err != nil {
 		return b.explain(err)
 	}
-	res := struct {
-		Value any `json:"value"`
-	}{v}
-	if err := json.Unmarshal(out, &res); err != nil {
+	if err := json.Unmarshal(out, v); err != nil {
 		return fmt.Errorf("az %s: bad JSON: %v", resource, err)
 	}
 	return nil
+}
+
+// invoke is call for a route that answers with a list.
+func (b *backend) invoke(v any, resource string, args ...string) error {
+	return b.call(&struct {
+		Value any `json:"value"`
+	}{v}, resource, apiVersion, args...)
 }
 
 // read returns the items in the order of ids; nil for one that cannot be read.
@@ -256,36 +263,77 @@ func (b *backend) Fetch() (*mirror.Map, error) {
 	if err != nil {
 		return nil, err
 	}
-	first, err := b.batch(children, 0)
+	comments, err := b.comments(m)
 	if err != nil {
 		return nil, err
 	}
-	return &mirror.Map{Tracker: "Azure DevOps", Title: m.Fields.Title, Body: canonicalLinks(body, b.org, children), First: first}, nil
+	first, err := b.batch(children, 0, 0)
+	if err != nil {
+		return nil, err
+	}
+	return &mirror.Map{Tracker: "Azure DevOps", Title: m.Fields.Title, Body: canonicalLinks(body, b.org, children), Comments: comments, First: first}, nil
 }
 
-func (b *backend) batch(ids []int, from int) (*mirror.Batch, error) {
+// batch reads the items from ids[from:] on; done counts the batches before it.
+func (b *backend) batch(ids []int, from, done int) (*mirror.Batch, error) {
 	want := ids[from:min(from+batchSize, len(ids))]
 	items, err := b.read(want)
 	if err != nil {
 		return nil, err
 	}
-	out := &mirror.Batch{Total: len(ids), Batches: (len(ids) + batchSize - 1) / batchSize}
+	page := make([]*workItem, len(want))
+	copy(page, items)
+	return b.chunk(ids, from, page, done), nil
+}
+
+// cut is how many of the items take no more than parallel comment reads.
+func cut(items []*workItem) int {
+	reads := 0
+	for i, it := range items {
+		if it != nil && it.Fields.Comments > 0 {
+			if reads == parallel {
+				return i
+			}
+			reads++
+		}
+	}
+	return len(items)
+}
+
+// chunk is the mirror's batch: page starts at ids[from], and only as much of it
+// as one round of comment reads covers goes in, so that progress moves.
+func (b *backend) chunk(ids []int, from int, page []*workItem, done int) *mirror.Batch {
+	n := cut(page)
+	// Later pages are unread, so each counts as one batch.
+	batches := done + (len(ids)-from-len(page)+batchSize-1)/batchSize
+	for rest := page; len(rest) > 0; rest = rest[cut(rest):] {
+		batches++
+	}
+	out := &mirror.Batch{Total: len(ids), Batches: batches}
 	out.Tickets = func(yield func(mirror.Ticket, error) bool) {
-		for i, id := range want {
-			if i >= len(items) || items[i] == nil {
-				fmt.Fprintf(b.Stderr, "wayfinder-maps pull: cannot read child #%d; it is left out\n", id)
+		comments, errs := b.threads(page[:n])
+		for i, it := range page[:n] {
+			if it == nil {
+				fmt.Fprintf(b.Stderr, "wayfinder-maps pull: cannot read child #%d; it is left out\n", ids[from+i])
 				continue
 			}
-			t, err := b.ticket(*items[i])
+			t, err := mirror.Ticket{}, errs[i]
+			if err == nil {
+				t, err = b.ticket(*it)
+				t.Comments = comments[i]
+			}
 			if !yield(t, err) || err != nil {
 				return
 			}
 		}
 	}
-	if next := from + batchSize; next < len(ids) {
-		out.Next = func() (*mirror.Batch, error) { return b.batch(ids, next) }
+	switch next := from + n; {
+	case n < len(page):
+		out.Next = func() (*mirror.Batch, error) { return b.chunk(ids, next, page[n:], done+1), nil }
+	case next < len(ids):
+		out.Next = func() (*mirror.Batch, error) { return b.batch(ids, next, done+1) }
 	}
-	return out, nil
+	return out
 }
 
 // ticketURL is the organization-wide browser link, which needs no project name.

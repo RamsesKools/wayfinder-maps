@@ -59,7 +59,7 @@ type Ticket struct {
 	AnswerHeading   bool
 	RuledOutHeading bool
 
-	Comments []Comment // GitHub comments pull saved beside the ticket; none for a local map
+	Comments []Comment // comments pull saved beside the ticket; none for a local map
 
 	Legacy       bool   // loose "Type:" header rather than YAML frontmatter
 	StoredStatus Status // a deprecated `status:` field, if the file still carries one
@@ -123,7 +123,7 @@ type Effort struct {
 	Name    string
 	Map     *Map
 	Tickets []*Ticket
-	// MapComments are the map issue's GitHub comments; none for a local map.
+	// MapComments are the map issue's comments; none for a local map.
 	MapComments []Comment
 }
 

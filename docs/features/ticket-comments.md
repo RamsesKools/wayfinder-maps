@@ -1,6 +1,7 @@
 # GitHub comments in the ticket panel
 
 A map [pulled from GitHub](pull.md) keeps each ticket's comments.
+An [Azure DevOps map](../guide/azure-devops.md#comments) does too, without the **View on GitHub** link.
 Open a ticket and they sit under its body: author, date, and the comment rendered as markdown, oldest first, all expanded.
 
 ![A ticket panel with its GitHub chips and comment list](../images/ticket-comments-panel.png)

@@ -56,9 +56,24 @@ A Predecessor that is not a child of the map stays in `blocked_by`, so `lint` re
 - As on GitHub, `pull` adds `## Decisions so far`, `## Implemented so far` and `## Out of scope` only when the body has no heading of that name.
   With the heading there, `lint` expects a link for each closed ticket under it.
 
+## Comments
+
+The comments of the map and its tickets are mirrored as [Markdown files with front matter](github-issues.md#comments), oldest first, and the [viewer shows them](../features/ticket-comments.md).
+
+![A ticket with a mirrored Azure DevOps comment](../images/azure-devops-comments.png)
+
+- The author is the display name, never the email.
+- A mention reads as `@Name`, or `@someone` when Azure DevOps gives no name.
+- Each comment links to its work item.
+- A closed ticket's answer points to its comments.
+
+Each item with comments takes its own `az` call.
+They run four at a time, and progress moves after each round.
+
 ## HTML and Markdown
 
 A Markdown description is kept as it is, an HTML one is converted to Markdown.
+Comments are too, and a Markdown comment also has the HTML entities Azure DevOps stores in it (`&lt;`) turned back into characters.
 In HTML, use real headings: a typed `##` stays text.
 
 ### Write fog anchors escaped
@@ -73,9 +88,9 @@ A failed pull leaves the previous mirror as it was.
 
 ## Not there yet
 
-- Comments and PR links are not mirrored, so a closed ticket's answer says it has no answer comment.
+- PR links are not mirrored.
 - No auto-refresh: use the Refresh button, which still says GitHub, or `--refresh`.
-- No links from the viewer to work items.
+- The only links from the viewer to work items are on comments, and they still carry a GitHub icon.
 - The splash opens maps from GitHub only.
 
 [Map #161](https://github.com/RamsesKools/wayfinder-maps/issues/161) tracks these.

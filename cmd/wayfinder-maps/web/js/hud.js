@@ -71,12 +71,7 @@ export function buildHud() {
 
 // mapIssueActions adds the map issue's GitHub link and comment counter beside the title.
 function mapIssueActions(parent, iss) {
-  var gh = el("a", "mgh");
-  gh.innerHTML = GH_MARK;
-  gh.href = iss.url; gh.target = "_blank"; gh.rel = "noopener";
-  gh.title = "View map on GitHub"; gh.setAttribute("aria-label", gh.title);
-  gh.onclick = function(ev) { ev.preventDefault(); openExternal(iss.url); };
-  parent.appendChild(gh);
+  if (iss.url) parent.appendChild(mapIssueLink(iss.url));
   var cnt = el("button", "mcount");
   cnt.type = "button";
   cnt.innerHTML = BUBBLE + "<span>" + iss.commentCount + "</span>";
@@ -84,6 +79,15 @@ function mapIssueActions(parent, iss) {
   cnt.hidden = !iss.commentCount;
   cnt.onclick = function() { openMapPanel(true); };
   parent.appendChild(cnt);
+}
+
+function mapIssueLink(url) {
+  var gh = el("a", "mgh");
+  gh.innerHTML = GH_MARK;
+  gh.href = url; gh.target = "_blank"; gh.rel = "noopener";
+  gh.title = "View map on GitHub"; gh.setAttribute("aria-label", gh.title);
+  gh.onclick = function(ev) { ev.preventDefault(); openExternal(url); };
+  return gh;
 }
 
 // toggleCategory lights cat, or clears the light when cat is already the lit one.

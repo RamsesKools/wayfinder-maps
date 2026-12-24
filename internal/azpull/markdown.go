@@ -1,6 +1,7 @@
 package azpull
 
 import (
+	stdhtml "html"
 	"regexp"
 	"strconv"
 	"strings"
@@ -11,7 +12,7 @@ import (
 	"github.com/JohannesKaufmann/html-to-markdown/v2/plugin/table"
 )
 
-var html = converter.NewConverter(converter.WithPlugins(
+var converterHTML = converter.NewConverter(converter.WithPlugins(
 	base.NewBasePlugin(), commonmark.NewCommonmarkPlugin(),
 	table.NewTablePlugin(table.WithNewlineBehavior(table.NewlineBehaviorPreserve), table.WithHeaderPromotion(true)),
 ))
@@ -27,16 +28,59 @@ var (
 
 // markdown is the description of an item, which is stored as Markdown or HTML.
 func markdown(it workItem) (string, error) {
-	s := it.Fields.Description
-	if !strings.EqualFold(it.Formats["System.Description"], "markdown") {
+	return toMarkdown(it.Fields.Description, it.Formats["System.Description"])
+}
+
+// toMarkdown converts text of the given format; anything but "markdown" is HTML.
+func toMarkdown(s, format string) (string, error) {
+	if !strings.EqualFold(format, "markdown") {
 		var err error
-		if s, err = html.ConvertString(rawAnchor.ReplaceAllString(s, "&lt;$1&gt;")); err != nil {
+		if s, err = converterHTML.ConvertString(rawAnchor.ReplaceAllString(s, "&lt;$1&gt;")); err != nil {
 			return "", err
 		}
 		s = boldHeading.ReplaceAllString(strings.ReplaceAll(s, "\u00a0", " "), "$1$2")
 	}
 	s = escapedAnchor.ReplaceAllString(s, "<$1>")
 	return strings.TrimSpace(strings.ReplaceAll(s, "\r\n", "\n")), nil
+}
+
+var (
+	// A mention in HTML is a link whose text is the person's name.
+	mentionLink = regexp.MustCompile(`(?s)<a\b[^>]*data-vss-mention="version:[0-9.]+,([0-9a-fA-F-]{36})"[^>]*>(.*?)</a>`)
+	// A mention in Markdown is only the person's id.
+	mentionID = regexp.MustCompile(`@<([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})>`)
+	htmlTag   = regexp.MustCompile(`<[^>]*>`)
+)
+
+// mentioned is the name in the text of a mention link.
+func mentioned(inner string) string {
+	text := stdhtml.UnescapeString(htmlTag.ReplaceAllString(inner, ""))
+	if who := name(strings.TrimPrefix(strings.TrimSpace(text), "@")); who != "" {
+		return who
+	}
+	return "someone"
+}
+
+// commentMarkdown is a comment's text as Markdown, with mentions as names.
+// rendered is the HTML Azure DevOps shows for it.
+func commentMarkdown(text, format, rendered string) (string, error) {
+	if !strings.EqualFold(format, "markdown") {
+		return toMarkdown(mentionLink.ReplaceAllStringFunc(text, func(a string) string {
+			return "@" + stdhtml.EscapeString(mentioned(mentionLink.FindStringSubmatch(a)[2]))
+		}), format)
+	}
+	names := map[string]string{}
+	for _, m := range mentionLink.FindAllStringSubmatch(rendered, -1) {
+		names[strings.ToLower(m[1])] = mentioned(m[2])
+	}
+	// Azure DevOps stores comment Markdown with HTML entities, also inside code.
+	s, err := toMarkdown(stdhtml.UnescapeString(text), format)
+	return mentionID.ReplaceAllStringFunc(s, func(m string) string {
+		if who := names[strings.ToLower(m[2:len(m)-1])]; who != "" {
+			return "@" + who
+		}
+		return "@someone"
+	}), err
 }
 
 // canonicalLinks rewrites every browser link to one of ids into ticketURL's form.
