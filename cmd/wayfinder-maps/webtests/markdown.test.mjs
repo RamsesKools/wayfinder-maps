@@ -215,3 +215,10 @@ test("ordinary link URLs keep &, quotes and escaped parentheses", () => {
 test("a NUL in the source cannot forge a placeholder", () => {
   assert.equal(mdToHtml("`c` \x000\x00"), "<p><code>c</code> \uFFFD0\uFFFD</p>");
 });
+
+test("the URL scheme of a link is case-insensitive", () => {
+  assert.equal(
+    mdToHtml("[x](HTTPS://a.test)"),
+    "<p><a href='HTTPS://a.test' target='_blank' rel='noopener'>x</a></p>"
+  );
+});

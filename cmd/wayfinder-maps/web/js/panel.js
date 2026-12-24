@@ -195,7 +195,7 @@ export function openExternal(url) {
 }
 document.getElementById("panel").addEventListener("click", function(ev) {
   var a = ev.target.closest ? ev.target.closest("a[target='_blank']") : null;
-  if (a && /^https?:\/\//.test(a.href)) { ev.preventDefault(); openExternal(a.href); }
+  if (a && isWebURL(a.href)) { ev.preventDefault(); openExternal(a.href); }
 });
 // Cross-ticket links in the rendered body jump the star-map to that node.
 document.querySelector("#panel .md").addEventListener("click", function(ev) {
