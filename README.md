@@ -151,11 +151,12 @@ You can commit that folder, or keep the map in GitHub issues and treat `.plan/` 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/images/map-storage-light.svg">
-    <img src="docs/images/map-storage-dark.svg" width="420" alt="Your agent writes the map as Markdown in .plan/, or as GitHub issues that wayfinder-maps pull copies into .plan/. The CLI and viewer read .plan/.">
+    <img src="docs/images/map-storage-dark.svg" width="420" alt="Your agent writes the map as Markdown in .plan/, or optionally as GitHub issues. The CLI or viewer pulls those into .plan/, which you then do not edit by hand. The CLI and viewer read .plan/.">
   </picture>
 </p>
 
-The sync goes one way, from GitHub to your machine, and the viewer can [refresh it for you](docs/features/pull.md#auto-refresh).
+The sync goes one way, from GitHub to your machine, so don't edit a pulled map by hand: the next pull overwrites it.
+Pull from the CLI or the viewer, which can also [refresh it for you](docs/features/pull.md#auto-refresh).
 More in [maps kept as GitHub issues](docs/guide/github-issues.md), and every command is in the [guide](docs/guide/usage.md).
 
 Other project management tools are on the backlog: [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17), [Azure DevOps](https://github.com/RamsesKools/wayfinder-maps/issues/18) and [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27).
