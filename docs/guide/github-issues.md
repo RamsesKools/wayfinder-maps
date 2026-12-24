@@ -153,7 +153,7 @@ Invoices are immutable.
 
 A comment whose author has been deleted reads as `ghost`, as on GitHub.
 Only tickets GitHub counts comments on are read, one request each, and a folder exists only where there were comments.
-A mirror pulled before v0.51 holds `comments/<n>.json` instead: the viewer still reads it, and the next pull replaces it.
+A mirror pulled before v0.52 holds `comments/<n>.json` instead: the viewer still reads it, and the next pull replaces it.
 
 A closed ticket with comments gets `_Closed on GitHub; see its comments._` as its `## Answer` or `## Ruled out`, so its status still derives from the ticket file.
 The viewer shows the comments in the [ticket panel](../features/ticket-comments.md).

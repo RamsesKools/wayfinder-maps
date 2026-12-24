@@ -100,7 +100,7 @@ func parseComment(src string) (Comment, bool) {
 	return c, false
 }
 
-// loadJSONComments reads comments/<name>.json, which mirrors pulled before v0.51 hold.
+// loadJSONComments reads comments/<name>.json, which mirrors pulled before v0.52 hold.
 func loadJSONComments(dir, name string) ([]Comment, error) {
 	file := name + ".json"
 	b, err := os.ReadFile(filepath.Join(dir, "comments", file))
