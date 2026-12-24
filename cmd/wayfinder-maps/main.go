@@ -21,6 +21,9 @@ usage:
   wayfinder-maps lint   <effort-dir>   check the map's format invariants
   wayfinder-maps pull [flags] <owner/repo> <map-issue> [out-dir]
                                        mirror a map kept as GitHub issues into .plan/
+                                       <owner/repo> may be https://github.com/<owner>/<repo>
+  wayfinder-maps pull [flags] <issue-url> [out-dir]
+                                       the same, from https://github.com/<owner>/<repo>/issues/<n>
   wayfinder-maps pull [flags] --refresh <out-dir>
                                        re-pull a mirrored map from its .source.json
       --account <gh-user>              pull as this gh account (default: WAYFINDER_GH_ACCOUNT, or ghAccount in settings.json)
