@@ -151,9 +151,12 @@ You can commit that folder, or keep the map in GitHub issues and treat `.plan/` 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/images/map-storage-light.svg">
-    <img src="docs/images/map-storage-dark.svg" width="420" alt="Your agent writes the map as Markdown in .plan/, or optionally as GitHub issues. The CLI or viewer pulls those into .plan/, which you then do not edit by hand. The CLI and viewer read .plan/.">
+    <img src="docs/images/map-storage-dark.svg" width="480" alt="You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or optionally GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.">
   </picture>
 </p>
+
+With Markdown, you or your agent edit the files directly.
+With GitHub issues, change the map on the GitHub website or with the [`gh` CLI](https://cli.github.com).
 
 The sync goes one way, from GitHub to your machine, so don't edit a pulled map by hand: the next pull overwrites it.
 Pull from the CLI or the viewer, which can also [refresh it for you](docs/features/pull.md#auto-refresh).
