@@ -27,7 +27,7 @@ Every later session picks up from there.
 - **Agents and humans.** Your agents use the CLI, you use the viewer, and both show which tickets an agent can take alone (AFK) and which need you (HITL).
 
 > [!NOTE]
-> Try the [live demo](https://wayfinder.ramseskools.nl/demo/) before installing anything.
+> Try the [live demo](https://wayfinder.ramseskools.nl/demo/).
 
 <p align="center">
   <picture>
