@@ -45,6 +45,7 @@ exclude_docs: |
   starmap-design.md
   implement-phase-design.md
   flowchart-research/
+  azure-devops-research/
 
 plugins:
   - search
