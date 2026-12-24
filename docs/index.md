@@ -210,8 +210,9 @@ Or on macOS with Homebrew:
 brew install RamsesKools/tap/wayfinder-maps
 ```
 
-Windows is not supported yet.
-I will add it when I need it myself, or when others let me know they would like it, so [open an issue](https://github.com/RamsesKools/wayfinder-maps/issues) if that is you.
+Windows has no install script or self-update yet, and it's untested.
+You can download the zip from [Releases](https://github.com/RamsesKools/wayfinder-maps/releases/latest).
+Want proper support? [Let me know](https://github.com/RamsesKools/wayfinder-maps/issues/24).
 
 Other agents, pinned releases and building from source are on the [install page](install.md).
 The [guide](guide/usage.md) covers every command and the map format.

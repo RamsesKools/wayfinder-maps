@@ -78,7 +78,9 @@ Then run `/wayfinder-maps` in your agent, and it writes the map as plain files:
 ```
 
 > [!IMPORTANT]
-> Windows is not supported yet: I will add it when I need it myself, or when others [let me know](https://github.com/RamsesKools/wayfinder-maps/issues) they would like it.
+> Windows has no install script or self-update yet, and it's untested.
+> You can download the zip from [Releases](https://github.com/RamsesKools/wayfinder-maps/releases/latest).
+> Want proper support? [Let me know](https://github.com/RamsesKools/wayfinder-maps/issues/24).
 
 Pinned releases, drop-in skills and updates are on the [install page](docs/install.md).
 
@@ -141,18 +143,28 @@ The [features overview](docs/features/index.md) has the rest.
 | Plans change while you build | New questions land on the same map as the build tickets |
 | Several agents can work at once | The map shows which tickets are ready to claim |
 
-## Common commands
+## Where the map lives
 
-```sh
-wayfinder-maps status .plan/<effort>         # resolved, in flight, and ready to claim
-wayfinder-maps lint .plan/<effort>           # does the map still tell the truth?
-wayfinder-maps app .plan/<effort>            # the viewer in a native window
-wayfinder-maps serve .plan/<effort>          # the viewer in your browser
-wayfinder-maps pull <owner/repo> <issue>     # mirror a GitHub issue map into .plan/
-wayfinder-maps export .plan/<effort> site    # the map as a static website
+A map is plain Markdown in `.plan/`, one file per ticket, and the CLI and viewer read just those files.
+You can commit that folder, or keep the map in GitHub issues and treat `.plan/` as a local cache.
+
+```mermaid
+flowchart LR
+    agent([Your agent])
+    github[(GitHub issues)]
+    plan[Markdown in .plan/]
+    read[CLI and viewer]
+    agent -->|writes| plan
+    agent -->|or writes| github
+    github -->|wayfinder-maps pull| plan
+    plan --> read
 ```
 
-The [guide](docs/guide/usage.md) covers every command and the [map format](docs/guide/map-format.md).
+The sync goes one way, from GitHub to your machine, and the viewer can [refresh it for you](docs/features/pull.md#auto-refresh).
+More in [maps kept as GitHub issues](docs/guide/github-issues.md), and every command is in the [guide](docs/guide/usage.md).
+
+Other project management tools are on the backlog: [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17), [Azure DevOps](https://github.com/RamsesKools/wayfinder-maps/issues/18) and [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27).
+Give the one you use a thumbs-up.
 
 ## Where it comes from
 
