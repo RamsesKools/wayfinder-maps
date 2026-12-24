@@ -18,11 +18,13 @@
   Chart work too big for one agent session, then build it, all on one map.
 </p>
 
-Ask your agent to run `/wayfinder-maps` on a big, foggy effort, and it charts a map of tickets that every later session picks up from.
+Got a big idea, but no clear route yet?
+Ask your agent to run `/wayfinder-maps` on it, and it writes a map: one ticket per open question, linked by what depends on what.
+Every later session picks up from there.
 
-- **Memory between sessions.** One ticket per open question, resolved one per session, as Markdown in `.plan/` or as GitHub issues.
-- **From question to merged PR.** Implementation tickets live on the same map as the decisions.
-- **Agents and humans.** A CLI for your agents, a viewer for you, with every ready ticket marked AFK (an agent can take it) or HITL (it needs you).
+- **Memory between sessions.** Each session resolves one ticket and saves the answer, as Markdown in `.plan/` or in GitHub issues.
+- **From question to merged PR.** The build tickets go on the same map as the decisions.
+- **Agents and humans.** Your agents use the CLI, you use the viewer, and both show which tickets an agent can take alone (AFK) and which need you (HITL).
 
 > [!NOTE]
 > Try the [live demo](https://wayfinder.ramseskools.nl/demo/) before installing anything.
@@ -33,31 +35,38 @@ Ask your agent to run `/wayfinder-maps` on a big, foggy effort, and it charts a 
     <img src="docs/images/landing/map-starmap-dark.png" width="900" alt="The wayfinder star map of a release-notes effort, from a start node to a goal cloud holding the fog, with a status bar counting decisions and implementation">
   </picture>
 </p>
-<p align="center"><em>A release-notes map: what is done, what is ready, what is blocked, and how far it is to the goal.</em></p>
+<p align="center"><em>An example map, planning a release notes generator: what is done, what is ready, what is blocked, and how far it is to the goal.</em></p>
 
 ## Get started
 
-The skills, as a Claude Code plugin:
+There are two parts: the skills teach your agent to make maps, and the binary gives you the CLI and the viewer.
+
+On Claude Code, get the skills as a plugin:
 
 ```
 /plugin marketplace add RamsesKools/wayfinder-maps
 /plugin install wayfinder-maps@wayfinder-maps
 ```
 
-The binary on macOS or Linux, then the matching skills for Claude Code, GitHub Copilot or Codex:
+Get the binary on macOS or Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/RamsesKools/wayfinder-maps/main/scripts/install.sh | bash
-wayfinder-maps install-skill
 ```
 
-Or on macOS with Homebrew, which then also does the upgrading:
+Or with Homebrew on macOS:
 
 ```sh
 brew install RamsesKools/tap/wayfinder-maps
 ```
 
-Then run `/wayfinder-maps` in your agent, and you get:
+No plugin? The binary can install the skills too, for Claude Code, GitHub Copilot or Codex:
+
+```sh
+wayfinder-maps install-skill
+```
+
+Then run `/wayfinder-maps` in your agent, and it writes the map as plain files:
 
 ```text
 .plan/release-notes/
@@ -75,7 +84,7 @@ Pinned releases, drop-in skills and updates are on the [install page](docs/insta
 
 ## Pick your look
 
-Sci-fi or business, light or dark: two buttons in the viewer.
+Sci-fi or business, light or dark: switch with two buttons in the viewer.
 
 | | Dark | Light |
 | --- | --- | --- |
@@ -84,14 +93,24 @@ Sci-fi or business, light or dark: two buttons in the viewer.
 
 ## See it in action
 
+Back to the example map at the top of this page.
+Your agent runs `status` to see which tickets are ready to pick up:
+
 ```console
 $ wayfinder-maps status .plan/release-notes
-Release notes generator
-Decisions:      6 resolved · 1 claimed · 7 open ...
-Implementation: 1 resolved · 1 claimed · 2 open ...
+...
+  09  Add a since flag to select a release range      implement  AFK
+  13  Get a publishing token from the platform team   task       HITL
+  14  Create the empty releases repository            task       AFK
+  16  Decide how breaking changes are flagged         grilling   HITL
+  17  Compare hosting options for published notes     research   AFK
+...
 ```
 
-Click a ticket in the viewer to read it, down to the acceptance criteria and the PR:
+An agent can take the three AFK tickets alone, and the two HITL ones wait for you.
+
+You click a ticket in the viewer to read it.
+This one is already built, so it shows what was asked, the answer and the PR:
 
 <p align="center">
   <picture>
@@ -104,8 +123,8 @@ Click a ticket in the viewer to read it, down to the acceptance criteria and the
 
 | Feature | What you get |
 | --- | --- |
-| [Implement tickets](docs/features/implement-tickets.md) | Shipped work on the map, with its PR |
-| [AFK or HITL frontier](docs/features/afk-hitl.md) | You always know who is next |
+| [Implement tickets](docs/features/implement-tickets.md) | Build tickets on the same map as the decisions, linked to their PR |
+| [AFK or HITL frontier](docs/features/afk-hitl.md) | Which ready tickets an agent can take alone, and which need you |
 | [Flowchart mode](docs/features/flowchart.md) | The same map as boxes and arrows, in four directions |
 | [Focus mode](docs/features/focus-mode.md) | Click a ticket to light its dependency chain |
 | [GitHub issue maps](docs/guide/github-issues.md) | Open a map from GitHub, comments included, and it [refreshes itself](docs/features/pull.md#auto-refresh) |
@@ -117,10 +136,10 @@ The [features overview](docs/features/index.md) has the rest.
 
 | Situation | What wayfinder does |
 | --- | --- |
-| You can name the destination, but not the route | Charts the open questions and the fog |
+| You can name the destination, but not the route | Turns the open questions into tickets, and keeps track of what is still foggy |
 | The effort outlasts one agent session | Each session claims one ticket and leaves the answer behind |
 | Plans change while you build | New questions land on the same map as the build tickets |
-| Several agents can work at once | The frontier shows what is ready to claim |
+| Several agents can work at once | The map shows which tickets are ready to claim |
 
 ## Common commands
 
