@@ -1163,6 +1163,14 @@ body[data-md-color-scheme],
     font-size: 10px;
 }
 
+.sn__foghead {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 7px;
+    font-weight: 600;
+    fill: var(--sm-fog-text);
+    opacity: 0.8;
+}
+
 .sn--start .sn__dot {
     fill: var(--sm-start-dot);
 }

@@ -16,19 +16,21 @@
     hitl: "M2.8 2.8a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM1 9.6c0-2.8 1.7-4.2 4-4.2s4 1.4 4 4.2z",
   };
   // Half widths and half height of the flowchart boxes.
-  const BOX = { start: 28, goal: 30, decision: 32, implement: 32 }, BOXH = 17;
+  const BOX = { start: 28, goal: 62, decision: 32, implement: 32 }, BOXH = 17;
+  // The flowchart goal box lists what is undecided, one row less as the fog clears.
+  const GOAL_HEAD = 30, FOG_HEAD = 14, FOG_ROW = 22, FOG_ROWS = [3, 3, 2, 1, 0];
 
   const NODES = [
-    { id: "s", kind: "start", x: 46, y: 195, fx: 36, fy: 195, on: 0 },
-    { id: "g", kind: "goal", x: 540, y: 195, fx: 562, fy: 195, on: 0, done: 4 },
-    { id: "d1", kind: "decision", num: "01", x: 136, y: 112, fx: 128, fy: 112, on: 1, done: 2, label: "Audience", who: "hitl" },
-    { id: "d2", kind: "decision", num: "02", x: 136, y: 278, fx: 128, fy: 278, on: 1, done: 2, label: "Format", who: "afk" },
-    { id: "d3", kind: "decision", num: "03", x: 240, y: 195, fx: 220, fy: 195, on: 1, done: 2, label: "Sources", who: "afk" },
-    { id: "d4", kind: "decision", num: "04", x: 340, y: 112, fx: 312, fy: 112, on: 1, done: 3, label: "Grouping", who: "afk" },
-    { id: "d5", kind: "decision", num: "05", x: 340, y: 278, fx: 312, fy: 278, on: 1, done: 3, label: "Hosting", who: "hitl" },
-    { id: "i1", kind: "implement", num: "06", x: 436, y: 140, fx: 404, fy: 140, on: 3, done: 3, label: "Parse PRs", who: "afk" },
-    { id: "i2", kind: "implement", num: "07", x: 436, y: 252, fx: 404, fy: 252, on: 3, done: 4, label: "Render", who: "afk" },
-    { id: "i3", kind: "implement", num: "08", x: 486, y: 195, fx: 490, fy: 195, on: 3, done: 4, label: "Publish", who: "afk" },
+    { id: "s", kind: "start", x: 46, y: 195, fx: 32, fy: 195, on: 0 },
+    { id: "g", kind: "goal", x: 540, y: 195, fx: 532, fy: 195, on: 0, done: 4 },
+    { id: "d1", kind: "decision", num: "01", x: 136, y: 112, fx: 108, fy: 112, on: 1, done: 2, label: "Audience", who: "hitl" },
+    { id: "d2", kind: "decision", num: "02", x: 136, y: 278, fx: 108, fy: 278, on: 1, done: 2, label: "Format", who: "afk" },
+    { id: "d3", kind: "decision", num: "03", x: 240, y: 195, fx: 188, fy: 195, on: 1, done: 2, label: "Sources", who: "afk" },
+    { id: "d4", kind: "decision", num: "04", x: 340, y: 112, fx: 268, fy: 112, on: 1, done: 3, label: "Grouping", who: "afk" },
+    { id: "d5", kind: "decision", num: "05", x: 340, y: 278, fx: 268, fy: 278, on: 1, done: 3, label: "Hosting", who: "hitl" },
+    { id: "i1", kind: "implement", num: "06", x: 436, y: 140, fx: 348, fy: 140, on: 3, done: 3, label: "Parse PRs", who: "afk" },
+    { id: "i2", kind: "implement", num: "07", x: 436, y: 252, fx: 348, fy: 252, on: 3, done: 4, label: "Render", who: "afk" },
+    { id: "i3", kind: "implement", num: "08", x: 486, y: 195, fx: 424, fy: 195, on: 3, done: 4, label: "Publish", who: "afk" },
   ];
   const EDGES = [
     ["s", "d1"], ["s", "d2"], ["d1", "d3"], ["d2", "d3"], ["d3", "d4"], ["d3", "d5"],
@@ -105,11 +107,10 @@
       const c = el("circle", { cx: x, cy: y, r, fill: `url(#${uid}-${g})`, class: "sfog__puff" }, puffLayer);
       c.style.setProperty("--d", `${i * 1.3}s`);
     });
-    const fogStar = el("g", { class: "as-star" }, fog), fogFlow = el("g", { class: "as-flow" }, fog);
-    [[440, 160, 440, 70, "Translations?"], [505, 312, 500, 335, "Release automation?"], [330, 195, 345, 195, "Truncation rules?"]].forEach(([x, y, fx, fy, t]) => {
+    const fogStar = el("g", { class: "as-star" }, fog);
+    const FOG_ITEMS = [[440, 160, "Translations?"], [505, 312, "Release automation?"], [330, 195, "Truncation rules?"]];
+    FOG_ITEMS.forEach(([x, y, t]) => {
       el("text", { x, y, class: "sfog__t", "text-anchor": "middle" }, fogStar).textContent = t;
-      el("rect", { x: fx - 54, y: fy - 14, width: 108, height: 22, rx: 4, class: "sfog__box" }, fogFlow);
-      el("text", { x: fx, y: fy, class: "sfog__t", "text-anchor": "middle" }, fogFlow).textContent = t;
     });
 
     const arrow = (parent, tx, ty, ux, uy) => {
@@ -166,8 +167,17 @@
         el("circle", { r: 54, fill: `url(#${uid}-sg-goal)`, class: "sn__goalglow" }, star);
         el("circle", { r: 5, class: "sn__dot" }, star);
         text(star, "sn__tag sn__tag--goal", 54, "GOAL: Release notes");
-        el("rect", { x: -hw, y: -32, width: hw * 2, height: 64, rx: 6, class: "sn__box" }, flow);
-        text(flow, "sn__tag sn__tag--goal", 3.5, "GOAL");
+        rec.box = el("rect", { x: -hw, width: hw * 2, rx: 8, class: "sn__box" }, flow);
+        rec.title = el("text", { class: "sn__tag sn__tag--goal", "text-anchor": "middle" }, flow);
+        rec.title.textContent = "GOAL: Release notes";
+        rec.fogHead = el("text", { class: "sn__foghead", x: 6 - hw }, flow);
+        rec.fogHead.textContent = "NOT YET SPECIFIED";
+        rec.rows = FOG_ITEMS.map(([, , t]) => {
+          const row = el("g", {}, flow);
+          el("rect", { x: 6 - hw, width: hw * 2 - 12, height: FOG_ROW - 4, rx: 4, class: "sfog__box" }, row);
+          el("text", { x: 12 - hw, y: 12, class: "sfog__t" }, row).textContent = t;
+          return row;
+        });
       } else {
         rec.flare = el("circle", { class: "sn__flare", r: 8 }, star);
         rec.glow = el("circle", { class: "sn__glow" }, star);
@@ -240,6 +250,19 @@
       pills.appendChild(s);
     };
 
+    const fillGoal = ({ box, title, fogHead, rows }, count) => {
+      const h = GOAL_HEAD + (count ? FOG_HEAD + count * FOG_ROW + 4 : 0), top = -h / 2;
+      box.setAttribute("y", top);
+      box.setAttribute("height", h);
+      title.setAttribute("y", top + 19);
+      fogHead.setAttribute("y", top + GOAL_HEAD + 7);
+      fogHead.style.display = count ? "" : "none";
+      rows.forEach((row, i) => {
+        row.setAttribute("transform", `translate(0 ${top + GOAL_HEAD + FOG_HEAD + i * FOG_ROW})`);
+        row.style.display = i < count ? "" : "none";
+      });
+    };
+
     const prev = new Map();
     let current = -1;
     const setStep = (n) => {
@@ -250,7 +273,10 @@
       for (const rec of nodes) {
         const on = n >= rec.n.on;
         rec.g.classList.toggle("is-on", on);
-        if (rec.n.kind === "goal") rec.g.classList.toggle("is-done", n >= rec.n.done);
+        if (rec.n.kind === "goal") {
+          rec.g.classList.toggle("is-done", n >= rec.n.done);
+          fillGoal(rec, FOG_ROWS[n] ?? 0);
+        }
         if (!rec.core) continue;
         const st = statusOf(rec.n, n);
         rec.g.classList.remove("st-resolved", "st-frontier", "st-blocked");
