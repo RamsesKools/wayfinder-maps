@@ -4,6 +4,8 @@ The wayfinder skill is tracker-agnostic: the same method can leave its map in an
 `wayfinder-maps pull` mirrors such a map back into the local layout, so `status`, `lint` and the viewer read it with no change to the reader; the tool still only knows about files.
 The viewer can also [open a map from GitHub](../features/open-from-github.md) straight from the splash.
 
+Agents write the map by the skill's GitHub adapter, [`TRACKER-GITHUB.md`](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md).
+
 ```
 wayfinder-maps pull [--account <gh-user>] [-q] <owner/repo> <map-issue-number> [out-dir]
 wayfinder-maps pull [--account <gh-user>] [-q] --refresh <out-dir>
@@ -125,7 +127,7 @@ The viewer shows the comments in the [ticket panel](../features/ticket-comments.
 
 ## How issues map to tickets
 
-The mapping follows the GitHub adapter in the skill's setup notes.
+The mapping follows the [GitHub adapter](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md).
 Two adjustments make the round trip parse:
 
 - The map body's ticket references (issue URLs) are rewritten to `./tickets/NN-<slug>.md`, which is the only form Decisions-so-far is scanned for.

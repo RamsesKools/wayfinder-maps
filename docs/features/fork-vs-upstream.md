@@ -33,6 +33,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Open from GitHub](open-from-github.md) | Find a map in a repo and open it from the splash, with account choice, no `pull` first |
 | [GitHub comments in the ticket panel](ticket-comments.md) | A GitHub-backed ticket shows its comments under the body, with links to the issue and each comment; the map issue's body and comments open from the bottom bar; `export --no-comments` leaves the text out |
 | [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash, in a second column on wide screens; a [reload or new tab](recent-maps.md#reloads-and-new-tabs) keeps the open map |
+| [GitHub adapter in the skill](map-storage/index.md#choose-a-backend) | Agents chart, claim and resolve a map kept as GitHub issues with `gh`, in the form `pull` reads |
 | [`install-skill`](install-skill.md) | Skills embedded in the binary, installed per harness |
 | [Homebrew](../install.md#homebrew) | `brew install` and `brew upgrade` from a tap, with the binary aware of it |
 | [`self-update`](self-update.md) | The binary upgrades itself, except under Homebrew, which hides and refuses it. The viewer has an [Update button](settings.md#update-from-the-viewer) for it |

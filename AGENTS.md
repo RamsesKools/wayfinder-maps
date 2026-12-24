@@ -13,9 +13,11 @@ For any feature work, follow [WORKFLOW.md](WORKFLOW.md): branch, visual check, g
 
 ## Wayfinder maps
 
-Maps are GitHub issue maps on the fork; `.plan/` is a gitignored cache.
+Maps are GitHub issue maps on the fork: follow [TRACKER-GITHUB.md](skills/wayfinder-maps/TRACKER-GITHUB.md).
+`.plan/` is a gitignored cache.
 
 - [Flowchart mode for the viewer](https://github.com/RamsesKools/wayfinder-maps/issues/126): refresh with `wayfinder-maps pull RamsesKools/wayfinder-maps 126 .plan/flowchart-mode`.
+- [Azure DevOps as a map backend](https://github.com/RamsesKools/wayfinder-maps/issues/161): refresh with `wayfinder-maps pull RamsesKools/wayfinder-maps 161 .plan/azure-devops-backend`.
 
 ## Viewer settings
 
