@@ -6,18 +6,25 @@ import (
 	"path/filepath"
 )
 
-// GitHub names the GitHub backend, which a .source.json without a backend means.
-const GitHub = "github"
+// The backends. A .source.json without one means GitHub.
+const (
+	GitHub      = "github"
+	AzureDevOps = "azure-devops"
+)
 
 // Source is what a pull records in <out>/.source.json.
 type Source struct {
 	Backend string `json:"backend,omitempty"`
+	// Repo is owner/repo on GitHub, organization/project on Azure DevOps.
 	Repo    string `json:"repo"`
 	Map     int    `json:"map"`
 	Auth    string `json:"auth"`
 	Account string `json:"account"`
 	// Stamp is the change stamp the mirror was pulled at; empty if it failed.
 	Stamp string `json:"stamp,omitempty"`
+	// Where az keeps its login and extensions, when not in the default folders.
+	AzureConfigDir    string `json:"azureConfigDir,omitempty"`
+	AzureExtensionDir string `json:"azureExtensionDir,omitempty"`
 }
 
 // ReadSource reports whether dir is a mirror, and where from.

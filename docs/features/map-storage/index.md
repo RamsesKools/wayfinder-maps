@@ -58,7 +58,7 @@ That goes one way, from GitHub to you, and nothing is written back.
 These are on the backlog and don't work yet:
 
 - [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17)
-- [Azure DevOps](https://github.com/RamsesKools/wayfinder-maps/issues/18)
+- [Azure DevOps](https://github.com/RamsesKools/wayfinder-maps/issues/18): you can already [pull a map](../../guide/azure-devops.md), but your agent cannot change one yet
 - [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27)
 
 Give the one you use a thumbs-up, or [open an issue](https://github.com/RamsesKools/wayfinder-maps/issues/new) if yours is missing.
@@ -67,6 +67,7 @@ Give the one you use a thumbs-up, or [open an issue](https://github.com/RamsesKo
 
 - [Map format](../../guide/map-format.md): the Markdown files, and what `lint` checks.
 - [Maps kept as GitHub issues](../../guide/github-issues.md): the full `pull` reference, with accounts and errors.
+- [Maps kept as Azure DevOps work items](../../guide/azure-devops.md): pull one with `az`.
 - [Pull from GitHub](../pull.md): batches, the Refresh button and auto-refresh.
 - [Open a map from GitHub](../open-from-github.md): straight from the splash, with no pull first.
 - [GitHub comments](../ticket-comments.md): read a ticket's comments in the viewer.

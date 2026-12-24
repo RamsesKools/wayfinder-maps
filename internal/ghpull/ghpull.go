@@ -58,7 +58,7 @@ type backend struct {
 	token, who string
 }
 
-const usage = "usage: wayfinder-maps pull [--account <gh-user>] <owner/repo> <map-issue-number> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] <issue-url> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] --refresh <out-dir>"
+const usage = "usage: wayfinder-maps pull [--account <gh-user>] <owner/repo> <map-issue-number> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] <issue-url> [out-dir]\n       wayfinder-maps pull [--account <gh-user>] --refresh <out-dir>\n       wayfinder-maps pull <azure-devops-work-item-url> [out-dir]"
 
 // Connect is the GitHub mirror.Connect.
 func (c Config) Connect(src mirror.Source, account string) (mirror.Backend, error) {

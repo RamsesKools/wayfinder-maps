@@ -86,6 +86,7 @@ nav:
           - features/map-storage/index.md
           - Map format: guide/map-format.md
           - Maps kept as GitHub issues: guide/github-issues.md
+          - Maps kept in Azure DevOps: guide/azure-devops.md
           - Pull from GitHub: features/pull.md
           - Open a map from GitHub: features/open-from-github.md
           - GitHub comments: features/ticket-comments.md

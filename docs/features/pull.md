@@ -26,6 +26,18 @@ wayfinder-maps pull acme/widgets 10 [out-dir]
 
 ![The progress bar on a terminal](../images/pull-cli-tty.png)
 
+## Azure DevOps
+
+The same command mirrors a map kept as Azure Boards work items, through `az`:
+
+```sh
+wayfinder-maps pull https://dev.azure.com/acme/widgets/_workitems/edit/10
+```
+
+![A map pulled from Azure DevOps in the viewer](../images/azure-devops-map.png)
+
+[Maps kept as Azure DevOps work items](../guide/azure-devops.md) has the setup, the mapping and what is not there yet.
+
 ## Fast on large maps
 
 Upstream's script asks GitHub about one ticket at a time.
