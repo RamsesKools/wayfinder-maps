@@ -7,24 +7,24 @@ Open a ticket and they sit under its body: author, date, and the comment rendere
 
 ## The panel
 
-- **View on GitHub** links to the ticket's issue.
+- **View on GitHub** links to the ticket's issue, or **View on Azure DevOps** to its work item.
 - **N comments** appears when the ticket has comments and scrolls down to the list.
 - Each comment has a GitHub icon that opens that comment on GitHub.
 - Each comment's header stays at the top of the list while you read it, and its chevron collapses the text, so long comments can be skipped.
 
-Both chips are only on GitHub-backed maps, and the count is hidden at zero.
+Both chips are only on mirrored maps, and the count is hidden at zero.
 The map itself shows no comment counts or badges.
 
 ## The map issue
 
-On a GitHub-backed map the bottom bar shows a GitHub icon and a comment counter next to the map's title.
+On a mirrored map the bottom bar shows the tracker's icon and a comment counter next to the map's title.
 Clicking the title, or the start node, opens the map's panel: its body, with the map issue's comments below, as in a ticket.
 Clicking the counter opens the same panel at its comments.
 
 ![The map panel with its GitHub link and the map issue's comments](../images/map-issue-panel.png)
 
 The counter is hidden at zero.
-Local `.plan/` maps have no GitHub icon or counter, but the title and start node still open their body.
+Local `.plan/` maps have no tracker icon or counter, but the title and start node still open their body.
 
 ## Keeping them up to date
 

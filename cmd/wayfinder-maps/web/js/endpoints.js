@@ -6,6 +6,7 @@ import {S, ctx} from "./state.js";
 import {clamp, hexA} from "./util.js";
 import {palette, mapText} from "./theme.js";
 import {NONE, placeEndpoints} from "./direction.js";
+import {mapNumber} from "./tracker.js";
 
 export function setupEndpoints() {
   S.startPt = S.goalPt = null;
@@ -20,8 +21,8 @@ export var TITLE_ZOOM = 0.42; // below this the star map drops titles
 
 // startLabel is what both styles write on the start: a mirrored map adds its number.
 export function startLabel() {
-  var g = S.graph || {}, num = g.issue && /\/(?:issues|_workitems\/edit)\/(\d+)$/.exec(g.issue.url);
-  return {tag: num ? "START #" + num[1] : "START", name: g.name || ""};
+  var g = S.graph || {}, num = mapNumber(g.issue && g.issue.url);
+  return {tag: num ? "START #" + num : "START", name: g.name || ""};
 }
 
 function curve(ax, ay, bx, by) {

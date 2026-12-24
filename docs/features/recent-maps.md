@@ -37,7 +37,7 @@ Otherwise it all stacks in a single column, with Recent at the bottom.
 
 ## Long lists and cleanup
 
-Each entry is tagged `local` for a map on disk, a GitHub logo for a cached GitHub map, or a map count for a project.
+Each entry is tagged `local` for a map on disk, its tracker's logo (GitHub or Azure DevOps) for a cached map, or a map count for a project.
 The list scrolls when it is long, and a long title is cut off with `...` instead of wrapping.
 ![Recent entries at rest, with long titles cut off and local, GitHub and project tags](../images/recent-maps-long-titles.png){ width="420" }
 

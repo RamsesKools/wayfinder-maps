@@ -10,6 +10,7 @@ import {fillPanel, fillMapPanel, closePanel} from "./panel.js";
 import {startFade} from "./draw.js";
 import {createPulls, schedule} from "./pulls.js";
 import {tracker} from "./tracker.js";
+import {mergeNode} from "./merge.js";
 import {refreshGithub} from "./ghpicker.js";
 import {savePrefs, localStore} from "./static.js";
 import {isLight} from "./theme.js";
@@ -124,14 +125,8 @@ function updateGraph(ng) {
   var incoming = sortNodes(ng), keep = [];
   incoming.forEach(function(nn) {
     var old = S.byNum[nn.num];
-    if (old) {
-      if (old.status !== nn.status || old.undermined !== nn.undermined) old.flare = 1;
-      old.status = nn.status; old.undermined = nn.undermined; old.claimedBy = nn.claimedBy;
-      old.kind = nn.kind; old.pr = nn.pr; old.afk = nn.afk;
-      old.comments = nn.comments; old.commentCount = nn.commentCount; old.issueUrl = nn.issueUrl;
-      old.title = nn.title; old.type = nn.type; old.body = nn.body; old.rank = nn.rank; old.created = nn.created; old.blockers = nn.blockers;
-      keep.push(old);
-    } else { nn.enter = 0; nn.flare = 1; keep.push(nn); }
+    if (old) keep.push(mergeNode(old, nn));
+    else { nn.enter = 0; nn.flare = 1; keep.push(nn); }
   });
   S.nodes = keep; S.byNum = {}; S.nodes.forEach(function(n) { S.byNum[n.num] = n; });
   S.edges = ng.edges || []; S.graph = ng;
@@ -209,7 +204,7 @@ function showPullButton(eff) {
     if (!document.getElementById("projtag").textContent) document.getElementById("projtag").textContent = s.repo;
     var from = s.repo + "#" + s.map;
     ctl.hidden = false;
-    ghRow.hidden = s.backend === "azure-devops";
+    ghRow.hidden = !tracker(s.backend).usesGh;
     document.getElementById("pullbtn").textContent = "\u21bb Refresh from " + tracker(s.backend).name;
     document.getElementById("pullsrc").textContent = from;
     document.getElementById("pullbtn").title = "Refresh " + from + (s.account ? " as " + s.account : "");
