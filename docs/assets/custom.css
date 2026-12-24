@@ -430,7 +430,7 @@ html {
     background: var(--sk-bg);
 }
 
-[data-wf-style="flowchart"] [data-md-color-scheme="default"] .demo-frame {
+[data-md-color-scheme="default"] .demo-frame {
     background: #f8f7f6;
 }
 
@@ -726,6 +726,76 @@ body[data-md-color-scheme],
     box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--c-blue) 60%, transparent);
 }
 
+/* The look picker in the hero mirrors the two header buttons (docs/assets/look.js). */
+.looks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 1.2rem 0 0.8rem;
+}
+
+.md-typeset .looks p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--c-text-secondary);
+}
+
+.looks__group {
+    display: inline-flex;
+    padding: 3px;
+    gap: 3px;
+    border: 1px solid var(--c-border-strong);
+    border-radius: 999px;
+    background: var(--c-surface);
+}
+
+.looks button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--c-text-secondary);
+    font: 500 0.75rem var(--font);
+    cursor: pointer;
+}
+
+.looks button:hover {
+    color: var(--c-blue);
+}
+
+.looks button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--c-blue) 18%, transparent);
+    color: var(--c-blue-text);
+}
+
+.looks svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* One screenshot per look (docs_hooks.py writes the four), and only the current one shows. */
+.md-typeset img.look {
+    display: none;
+}
+
+:root:not([data-wf-style="flowchart"]) [data-md-color-scheme="slate"] .md-typeset img.look--starmap-dark,
+:root:not([data-wf-style="flowchart"]) [data-md-color-scheme="default"] .md-typeset img.look--starmap-light,
+:root[data-wf-style="flowchart"] [data-md-color-scheme="slate"] .md-typeset img.look--flowchart-dark,
+:root[data-wf-style="flowchart"] [data-md-color-scheme="default"] .md-typeset img.look--flowchart-light {
+    display: block;
+}
+
 .md-typeset .cards ul,
 .md-typeset .sources ul {
     list-style: none;
@@ -848,15 +918,110 @@ body[data-md-color-scheme],
     container-type: inline-size;
 }
 
+/* The live drawing's colors, following the viewer's two themes (js/theme.js). */
 .story__pin,
 .story__card {
+    --sm-bg: #05070d;
+    --sm-bar: #0a0d14;
+    --sm-line: rgba(232, 234, 238, 0.14);
+    --sm-text: #e6e9ef;
+    --sm-chip: #3a4356;
+    --sm-track: #262b36;
+    --sm-halo: rgba(0, 0, 0, 0.85);
+    --sm-star: #ffffff;
+    --sm-grid: rgba(139, 169, 255, 0.13);
+    --sm-box: #0b0e15;
+    --sm-tint: 18%;
+    --sm-edge: rgba(132, 146, 168, 0.34);
+    --sm-arrow: #6f7889;
+    --sm-done: rgba(160, 192, 166, 0.62);
+    --sm-done-arrow: #aecdb6;
+    --sm-mote: rgba(190, 225, 200, 0.55);
+    --sm-resolved-core: #b9d6c4;
+    --sm-resolved-glow: #5b9077;
+    --sm-resolved-label: #a2c1ac;
+    --sm-frontier-core: #8ad8ff;
+    --sm-frontier-glow: #2f9be0;
+    --sm-frontier-label: #b3e5ff;
+    --sm-blocked-core: #e2c3c3;
+    --sm-blocked-glow: #9a6f6f;
+    --sm-blocked-label: #d0b3b3;
+    --sm-station: #5fd1c0;
+    --sm-afk: #8fe0cf;
+    --sm-hitl: #e6dcc8;
+    --sm-badge: rgba(5, 7, 13, 0.85);
+    --sm-start: #9cc4ff;
+    --sm-start-dot: #e8f0ff;
+    --sm-start-text: #c4daf6;
+    --sm-start-box: #121a28;
+    --sm-goal-glow: #ffb020;
+    --sm-goal-dot: #ffe9b0;
+    --sm-goal-text: #ffd873;
+    --sm-goal-box: #11100f;
+    --sm-fog-a: #7a66b0;
+    --sm-fog-b: #c89b3c;
+    --sm-fog-c: #4f6aa8;
+    --sm-fog-text: #aab0c4;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid rgba(232, 234, 238, 0.14);
+    border: 1px solid var(--sm-line);
     border-radius: 12px;
-    background: #05070d;
+    background: var(--sm-bg);
     box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--c-blue) 55%, transparent);
+}
+
+[data-md-color-scheme="default"] :is(.story__pin, .story__card) {
+    --sm-bg: #f8f7f6;
+    --sm-bar: #ffffff;
+    --sm-line: rgba(27, 38, 41, 0.16);
+    --sm-text: #1b2629;
+    --sm-chip: rgba(27, 38, 41, 0.22);
+    --sm-track: #e4e1df;
+    --sm-halo: rgba(248, 247, 246, 0.9);
+    --sm-star: #4a6169;
+    --sm-grid: rgba(62, 119, 220, 0.2);
+    --sm-box: #ffffff;
+    --sm-tint: 12%;
+    --sm-edge: #8a979d;
+    --sm-arrow: #8a979d;
+    --sm-done: #3f7a5c;
+    --sm-done-arrow: #3f7a5c;
+    --sm-mote: #3f7a5c;
+    --sm-resolved-core: #3f7a5c;
+    --sm-resolved-glow: #5b9077;
+    --sm-resolved-label: #2f5a44;
+    --sm-frontier-core: #1670b8;
+    --sm-frontier-glow: #2f9be0;
+    --sm-frontier-label: #0f4f86;
+    --sm-blocked-core: #8c5a5a;
+    --sm-blocked-glow: #a97676;
+    --sm-blocked-label: #6b4444;
+    --sm-station: #146f5e;
+    --sm-afk: #146f5e;
+    --sm-hitl: #6e5a2c;
+    --sm-badge: rgba(255, 255, 255, 0.92);
+    --sm-start: #3e77dc;
+    --sm-start-dot: #3e77dc;
+    --sm-start-text: #1e4a9c;
+    --sm-start-box: #eaf1fd;
+    --sm-goal-glow: #e8a02c;
+    --sm-goal-dot: #b0781e;
+    --sm-goal-text: #805410;
+    --sm-goal-box: #fff8ec;
+    --sm-fog-a: #8c70d8;
+    --sm-fog-b: #e8a02c;
+    --sm-fog-c: #6a8ad0;
+    --sm-fog-text: #54408f;
+}
+
+.as-flow,
+[data-wf-style="flowchart"] .as-star {
+    display: none;
+}
+
+[data-wf-style="flowchart"] .as-flow {
+    display: inline;
 }
 
 .story__pin {
@@ -869,13 +1034,19 @@ body[data-md-color-scheme],
     aspect-ratio: 10 / 7;
 }
 
-.story__fallback {
+.story__stage > p {
+    height: 100%;
+    margin: 0;
+}
+
+.md-typeset img.story__fallback {
     width: 100%;
     height: 100%;
+    margin: 0;
     object-fit: cover;
 }
 
-.story--live .story__fallback {
+.story--live .story__stage > p {
     display: none;
 }
 
@@ -887,7 +1058,11 @@ body[data-md-color-scheme],
 }
 
 .ssky circle {
-    fill: #fff;
+    fill: var(--sm-star);
+}
+
+.sdot {
+    fill: var(--sm-grid);
 }
 
 .ssky .tw {
@@ -921,8 +1096,15 @@ body[data-md-color-scheme],
 .sfog__t {
     font-size: 10px;
     font-style: italic;
-    fill: #aab0c4;
-    opacity: 0.7;
+    fill: var(--sm-fog-text);
+    opacity: 0.8;
+}
+
+.sfog__box {
+    fill: none;
+    stroke: var(--sm-fog-text);
+    stroke-opacity: 0.55;
+    stroke-dasharray: 4 3;
 }
 
 .se,
@@ -938,29 +1120,29 @@ body[data-md-color-scheme],
 
 .se__line {
     fill: none;
-    stroke: rgba(132, 146, 168, 0.34);
+    stroke: var(--sm-edge);
     stroke-width: 1.3;
     stroke-dasharray: 4 6;
     transition: stroke 0.6s ease;
 }
 
 .se__arrow {
-    fill: #6f7889;
+    fill: var(--sm-arrow);
     transition: fill 0.6s ease;
 }
 
 .se.is-sat .se__line {
-    stroke: rgba(160, 192, 166, 0.62);
+    stroke: var(--sm-done);
     stroke-width: 1.8;
     stroke-dasharray: none;
 }
 
 .se.is-sat .se__arrow {
-    fill: #aecdb6;
+    fill: var(--sm-done-arrow);
 }
 
 .se__mote {
-    fill: rgba(190, 225, 200, 0.55);
+    fill: var(--sm-mote);
     opacity: 0;
 }
 
@@ -972,13 +1154,85 @@ body[data-md-color-scheme],
     font-size: 9px;
     letter-spacing: 0.14em;
     font-weight: 600;
-    fill: #aab8d8;
+    fill: var(--sm-start-text);
 }
 
 .sn__tag--goal {
-    fill: #ffd873;
+    fill: var(--sm-goal-text);
     letter-spacing: 0.05em;
     font-size: 10px;
+}
+
+.sn__foghead {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 7px;
+    font-weight: 600;
+    fill: var(--sm-fog-text);
+    opacity: 0.8;
+}
+
+.sn--start .sn__dot {
+    fill: var(--sm-start-dot);
+}
+
+.sn--goal .sn__dot {
+    fill: var(--sm-goal-dot);
+}
+
+.sn--start .sn__box {
+    fill: var(--sm-start-box);
+    stroke: var(--sm-start);
+}
+
+.sn--goal .sn__box {
+    fill: var(--sm-goal-box);
+    stroke: var(--sm-goal-text);
+    stroke-opacity: 0.6;
+    transition: fill 1s ease;
+}
+
+.sn--goal.is-done .sn__box {
+    fill: color-mix(in srgb, var(--sm-goal-glow) 30%, var(--sm-goal-box));
+    stroke-opacity: 1;
+}
+
+.st-resolved {
+    --core: var(--sm-resolved-core);
+    --label: var(--sm-resolved-label);
+}
+
+.st-frontier {
+    --core: var(--sm-frontier-core);
+    --label: var(--sm-frontier-label);
+}
+
+.st-blocked {
+    --core: var(--sm-blocked-core);
+    --label: var(--sm-blocked-label);
+}
+
+.sn:not(.sn--start, .sn--goal) .sn__box {
+    fill: color-mix(in srgb, var(--core) var(--sm-tint), var(--sm-box));
+    stroke: var(--core);
+    stroke-width: 1.2;
+    transition: fill 0.6s ease, stroke 0.6s ease;
+}
+
+.st-frontier .sn__box {
+    filter: drop-shadow(0 0 5px var(--sm-frontier-glow));
+}
+
+.sn__num,
+.sn__name {
+    fill: var(--label);
+}
+
+.sn__num {
+    font: 700 11px var(--font-mono);
+}
+
+.sn__name {
+    font-size: 9.5px;
 }
 
 .sn__goalglow {
@@ -996,7 +1250,8 @@ body[data-md-color-scheme],
 .sn__label {
     font-size: 10.5px;
     paint-order: stroke;
-    stroke: rgba(0, 0, 0, 0.85);
+    fill: var(--label);
+    stroke: var(--sm-halo);
     stroke-width: 3px;
     stroke-linejoin: round;
 }
@@ -1005,15 +1260,36 @@ body[data-md-color-scheme],
     transition: opacity 0.4s ease;
 }
 
+.sn__who circle {
+    fill: var(--sm-badge);
+    stroke-opacity: 0.5;
+}
+
+.sn__who--afk circle {
+    stroke: var(--sm-afk);
+}
+
+.sn__who--hitl circle {
+    stroke: var(--sm-hitl);
+}
+
+.sn__who--afk path {
+    fill: var(--sm-afk);
+}
+
+.sn__who--hitl path {
+    fill: var(--sm-hitl);
+}
+
 .sn__ring {
     fill: none;
-    stroke: #5fd1c0;
+    stroke: var(--sm-station);
     stroke-width: 1.2;
 }
 
 .sn__flare {
     fill: none;
-    stroke: rgba(255, 255, 255, 0.7);
+    stroke: var(--sm-frontier-core);
     stroke-width: 2;
     opacity: 0;
 }
@@ -1041,7 +1317,7 @@ body[data-md-color-scheme],
     }
 }
 
-.st-frontier>*:nth-child(2) {
+.st-frontier .sn__glow {
     transform-box: fill-box;
     transform-origin: center;
     animation: breathe 2.2s ease-in-out infinite alternate;
@@ -1053,9 +1329,9 @@ body[data-md-color-scheme],
     gap: 0.7rem;
     min-height: 2.6rem;
     padding: 0.5rem 0.9rem;
-    border-top: 1px solid rgba(232, 234, 238, 0.14);
-    background: #0a0d14;
-    color: #e6e9ef;
+    border-top: 1px solid var(--sm-line);
+    background: var(--sm-bar);
+    color: var(--sm-text);
     font-size: 0.65rem;
 }
 
@@ -1070,10 +1346,9 @@ body[data-md-color-scheme],
     align-items: center;
     gap: 0.3rem;
     padding: 0.1rem 0.55rem;
-    border: 1px solid #3a4356;
+    border: 1px solid var(--sm-chip);
     border-radius: 999px;
     white-space: nowrap;
-    color: #cfd5e1;
 }
 
 .hud__ic {
@@ -1085,7 +1360,7 @@ body[data-md-color-scheme],
     min-width: 3rem;
     height: 5px;
     border-radius: 3px;
-    background: #262b36;
+    background: var(--sm-track);
     overflow: hidden;
 }
 
@@ -1094,7 +1369,7 @@ body[data-md-color-scheme],
     height: 100%;
     width: 0;
     border-radius: 3px;
-    background: linear-gradient(90deg, #8ad8ff, #86f5d2);
+    background: linear-gradient(90deg, var(--sm-frontier-core), var(--sm-station));
     transition: width 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
@@ -1110,7 +1385,7 @@ body[data-md-color-scheme],
     width: 9px;
     height: 9px;
     padding: 0;
-    border: 1px solid #6f7889;
+    border: 1px solid var(--sm-arrow);
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
@@ -1118,8 +1393,8 @@ body[data-md-color-scheme],
 }
 
 .story__dots button.is-active {
-    background: #8ad8ff;
-    border-color: #8ad8ff;
+    background: var(--sm-frontier-core);
+    border-color: var(--sm-frontier-core);
     transform: scale(1.4);
 }
 
@@ -1145,12 +1420,12 @@ body[data-md-color-scheme],
         animation-delay: 0.24s;
     }
 
-    .md-typeset img.hero__image {
+    .md-typeset p:has(> img.hero__image) {
         animation: rise-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s both;
     }
 
     @supports (animation-timeline: view()) {
-        .md-content__inner:has(.hero) > :is(h2, .cards, .sources, .flow, .demo-frame) {
+        .md-content__inner:has(.hero) > :is(h2, .cards, .sources, .storage, .demo-frame) {
             animation: rise-in linear both;
             animation-timeline: view();
             animation-range: entry 5% entry 55%;
@@ -1160,7 +1435,7 @@ body[data-md-color-scheme],
 
 @media (prefers-reduced-motion: reduce) {
     .sfog__puff,
-    .st-frontier>*:nth-child(2) {
+    .st-frontier .sn__glow {
         animation: none;
     }
 
@@ -1172,63 +1447,20 @@ body[data-md-color-scheme],
     }
 }
 
-.flow {
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-    margin: 1.2rem 0;
+.md-typeset img.diagram {
+    width: 24rem;
 }
 
-.flow__node {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.2rem;
-    padding: 0.9rem 1rem;
+.md-typeset p:has(> img.diagram) {
     text-align: center;
-    background: var(--c-surface);
-    border: 1px solid var(--c-border-strong);
-    border-radius: 8px;
 }
 
-.flow__node span {
-    font-size: 0.8rem;
-    color: var(--c-text-secondary);
-    line-height: 1.4;
-}
-
-.flow__node--map {
-    border-color: var(--c-blue);
-}
-
-.flow__link {
-    flex: 0 0 2.5rem;
-    align-self: center;
-    height: 1px;
-    position: relative;
-    background: var(--c-border-strong);
-}
-
-.flow__link::before,
-.flow__link::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    width: 6px;
-    height: 6px;
-    border: solid var(--c-text-muted);
-    border-width: 1px 1px 0 0;
-}
-
-.flow__link::before {
-    left: 1px;
-    transform: rotate(-135deg);
-}
-
-.flow__link::after {
-    right: 1px;
-    transform: rotate(45deg);
+.storage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    gap: 2rem;
+    align-items: center;
+    margin: 1.2rem 0;
 }
 
 @media screen and (max-width: 44.9375em) {
@@ -1270,30 +1502,8 @@ body[data-md-color-scheme],
         inset: -9px;
     }
 
-    .flow {
-        flex-direction: column;
-    }
-
-    .flow__link {
-        flex-basis: 1.5rem;
-        width: 1px;
-        height: 1.5rem;
-    }
-
-    .flow__link::before,
-    .flow__link::after {
-        left: -3px;
-        right: auto;
-    }
-
-    .flow__link::before {
-        top: 1px;
-        transform: rotate(-45deg);
-    }
-
-    .flow__link::after {
-        top: auto;
-        bottom: 1px;
-        transform: rotate(135deg);
+    .storage {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
     }
 }

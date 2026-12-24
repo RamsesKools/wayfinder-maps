@@ -71,6 +71,8 @@ The README is a lighter pitch for GitHub, so its links are repo-relative (`docs/
 
 - A PR that adds or changes a user-facing feature updates its page under `docs/features/` with visuals (screenshots or short diagrams in `docs/images/`), not only prose, its line in the overview `docs/features/index.md`, and the table in `docs/features/fork-vs-upstream.md`.
 - Change the README or the landing page only when the overview, install or basic usage changes, and keep the two in step.
+- The landing page and README screenshots come from `scripts/landing-shots.mjs`, one per style and theme: rerun it after a visible viewer change. A `{look}` in a docs image path shows the one matching the reader's look.
+- The landing page's live drawing takes its colors from the `--sm-*` tokens in `docs/assets/custom.css`: check it in all four looks.
 - Design notes (`docs/starmap-design.md`, `docs/implement-phase-design.md`) stay out of the site.
 
 ## Releases
