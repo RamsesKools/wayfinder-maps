@@ -19,7 +19,7 @@ package main
 #include <stdlib.h>
 
 static char* wf_pick_folder(void) {
-	GtkWidget *dlg = gtk_file_chooser_dialog_new("Open a project folder", NULL,
+	GtkWidget *dlg = gtk_file_chooser_dialog_new("Choose a folder", NULL,
 		GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
 		"_Cancel", GTK_RESPONSE_CANCEL, "_Open", GTK_RESPONSE_ACCEPT, NULL);
 	char *out = NULL;

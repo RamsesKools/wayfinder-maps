@@ -355,6 +355,7 @@ a.c.pr:hover{background:var(--c-impl-wash);border-color:var(--c-impl-accent)}
 .setselect{flex:none;margin-left:auto;box-sizing:border-box;height:26px;padding:0 6px;font:inherit;font-size:12px;color:var(--c-text);background:var(--c-field);border:1px solid var(--c-line-hover);border-radius:6px}
 .setselect:focus{outline:none;border-color:var(--c-accent)}
 #exptitle{position:absolute;left:14px;top:11px;color:var(--c-text);font-size:13px;font-weight:600}
+.browse{min-width:0;margin-left:0}
 #expsize{color:var(--c-muted);font-size:12px;white-space:nowrap}
 #expnote{max-width:232px;padding:2px 10px 8px;color:var(--c-ok);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 #expnote[hidden]{display:none}

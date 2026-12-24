@@ -12,7 +12,7 @@ import (
 // dependency and no main-thread requirement.
 func pickFolder() string {
 	const script = `try
-	set p to choose folder with prompt "Open a project folder"
+	set p to choose folder with prompt "Choose a folder"
 	return POSIX path of p
 on error
 	return ""

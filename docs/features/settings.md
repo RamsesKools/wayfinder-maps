@@ -212,7 +212,7 @@ They work in the app, `serve` and every [export](export.md), and combine with `&
 ## Export folder
 
 Where the save dialog of [Export as an image](image-export.md) starts in the native window.
-Empty means `~/Downloads`; otherwise give a full path or one starting with `~/`.
+Empty means `~/Downloads`; otherwise type a full path or one starting with `~/`, or press **Browse**.
 The row is hidden in browsers, which pick their own download folder.
 
 ## Where settings are saved

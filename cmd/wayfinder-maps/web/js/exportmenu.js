@@ -3,6 +3,7 @@
 import {S, ctx, setContext} from "./state.js";
 import {painter, fogDim} from "./draw.js";
 import {menu} from "./menu.js";
+import {mountBrowse} from "./browse.js";
 import {mapBounds, fitScale, imageName} from "./imagefit.js";
 
 function paint(box, scale) {
@@ -72,6 +73,7 @@ export function mountExport() {
     save.focus();
   };
   scale.onchange = showSize;
+  mountBrowse(document.getElementById("expbrowse"), dir);
   save.onclick = function() {
     if (!ready() || save.getAttribute("aria-disabled")) return;
     var ext = format.value, box = mapBounds(S), name = imageName(S.graph.name, ext);

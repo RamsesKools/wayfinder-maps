@@ -14,7 +14,7 @@ import (
 func pickFolder() string {
 	const script = `Add-Type -AssemblyName System.Windows.Forms;` +
 		`$d = New-Object System.Windows.Forms.FolderBrowserDialog;` +
-		`$d.Description = 'Open a project folder';` +
+		`$d.Description = 'Choose a folder';` +
 		`if ($d.ShowDialog() -eq 'OK') { Write-Output $d.SelectedPath }`
 	out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Sta", "-Command", script).Output()
 	if err != nil {

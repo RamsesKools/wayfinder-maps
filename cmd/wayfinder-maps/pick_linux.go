@@ -20,7 +20,7 @@ func pickFolder() string {
 		}
 	}
 	if _, err := exec.LookPath("zenity"); err == nil {
-		out, err := exec.Command("zenity", "--file-selection", "--directory", "--title=Open a project folder").Output()
+		out, err := exec.Command("zenity", "--file-selection", "--directory", "--title=Choose a folder").Output()
 		if err != nil {
 			return "" // cancel exits nonzero
 		}

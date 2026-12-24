@@ -16,7 +16,7 @@ Save the whole map as a PNG or JPG, straight from the viewer: open the gear, pic
 
 - **Format**: PNG (sharp) or JPG (no transparency either way, and thin lines blur a bit).
 - **Scale**: 1x, 2x or 4x. A huge map is scaled down to what the browser can draw, and the menu shows the final size before you save.
-- **Folder** (native window only): where the save dialog starts, for this export. Empty uses the [Export folder](settings.md#export-folder) setting.
+- **Folder** (native window only): where the save dialog starts, for this export. Type a path (`~` works) or press **Browse**. Empty uses the [Export folder](settings.md#export-folder) setting.
 
 ## Where the file goes
 

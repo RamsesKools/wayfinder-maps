@@ -4,6 +4,7 @@ import {menu} from "./menu.js";
 import {savePrefs, localStore} from "./static.js";
 import {describeUpdate} from "./update.js";
 import {buildHud} from "./hud.js";
+import {mountBrowse} from "./browse.js";
 
 function save(patch) {
   if (S.static) { savePrefs(localStore(), patch); return Promise.resolve({ok: true}); }
@@ -67,6 +68,7 @@ export function mountSettings(setStable, resetLayout) {
       if (r && r.ok) { S.exportDir = v; expDir.value = v; } else { expDir.classList.add("bad"); }
     });
   };
+  mountBrowse(document.getElementById("exportbrowse"), expDir);
   return function() {
     expDir.value = S.exportDir;
     zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;

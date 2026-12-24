@@ -49,6 +49,9 @@ func TestExportEndpoint(t *testing.T) {
 	if c, _ := post("name=a.png&dir=/no/such/folder", true); c != http.StatusBadRequest {
 		t.Errorf("missing folder = %d", c)
 	}
+	if c, _ := post("name=a.png&dir=.", true); c != http.StatusBadRequest {
+		t.Errorf("relative folder = %d", c)
+	}
 	if c, b := post("name=../a.png", true); c != http.StatusOK || startedIn != downloads {
 		t.Errorf("default folder: %d %s, dialog in %s", c, b, startedIn)
 	}

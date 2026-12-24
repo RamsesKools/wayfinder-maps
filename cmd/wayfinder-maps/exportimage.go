@@ -12,13 +12,17 @@ import (
 var saveDialog = pickSave
 
 // exportFolder is the folder the save dialog starts in: dir, else the export
-// folder setting, else ~/Downloads. ok is false for a chosen folder that is not there.
+// folder setting, else ~/Downloads. ok is false for a chosen
+// folder that is relative or not there.
 func exportFolder(dir string) (path string, ok bool) {
 	home, _ := os.UserHomeDir()
 	if dir == "" {
 		dir = loadSettings().ExportDir
 	}
 	chosen := dir != ""
+	if !validExportDir(dir) {
+		return "", false
+	}
 	if !chosen {
 		dir = "~/Downloads"
 	}
@@ -48,7 +52,7 @@ func saveImage(w http.ResponseWriter, r *http.Request) {
 	}
 	dir, ok := exportFolder(strings.TrimSpace(r.URL.Query().Get("dir")))
 	if !ok {
-		http.Error(w, "the export folder does not exist", http.StatusBadRequest)
+		http.Error(w, "no such export folder, use a full path or one starting with ~/", http.StatusBadRequest)
 		return
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 256<<20))
