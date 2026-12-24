@@ -8,7 +8,7 @@ General-purpose agent skills, adapted from [Matt Pocock's skills](https://github
 
 ## Shared conventions
 
-- **`.plan/`** — the project's planning memory, committed to version control. Specs (`.plan/<slug>/spec.md`), ticket breakdowns (`.plan/<slug>/tickets.md`), wayfinder maps (`.plan/<slug>/map.md` + `.plan/<slug>/tickets/NN-<slug>.md`), and handoffs (`.plan/handoffs/`).
+- **`.plan/`** — the project's planning memory, committed to version control. Specs (`.plan/<slug>/spec.md`), ticket breakdowns (`.plan/<slug>/tickets.md`), wayfinder maps (`.plan/<slug>/map.md` + `.plan/<slug>/tickets/NN-<slug>.md`), and handoffs (`.plan/handoffs/`). For a map kept as GitHub issues, `.plan/` is a gitignored cache instead.
 - **`CONTEXT.md`** at the repo root — the domain glossary; **`docs/adr/`** — architecture decision records. Both created lazily by `domain-modeling`; skills that read them proceed silently when they don't exist.
 
 ## Skills
@@ -23,7 +23,7 @@ Five of these — `wayfinder-maps`, `grill-me`, `research`, `prototype`, `domain
 - **[improve-codebase-architecture](./.optional/improve-codebase-architecture/SKILL.md)** — scan for deepening opportunities, present as a visual HTML report, then grill through the chosen one.
 - **[to-spec](./.optional/to-spec/SKILL.md)** — synthesize the current conversation into a spec at `.plan/<slug>/spec.md`.
 - **[to-tickets](./.optional/to-tickets/SKILL.md)** — break a plan or spec into tracer-bullet tickets at `.plan/<slug>/tickets.md`.
-- **[wayfinder-maps](./wayfinder-maps/SKILL.md)** — chart a big, foggy effort as a map of investigation tickets, resolved one per session, optionally through to implementation ([IMPLEMENT-PLAN.md](./wayfinder-maps/IMPLEMENT-PLAN.md)). Storage is adapter-specific; the default is [local markdown](./wayfinder-maps/TRACKER-MARKDOWN.md) under `.plan/<slug>/`.
+- **[wayfinder-maps](./wayfinder-maps/SKILL.md)** — chart a big, foggy effort as a map of investigation tickets, resolved one per session, optionally through to implementation ([IMPLEMENT-PLAN.md](./wayfinder-maps/IMPLEMENT-PLAN.md)). Storage is adapter-specific: [local markdown](./wayfinder-maps/TRACKER-MARKDOWN.md) under `.plan/<slug>/` (the default) or [GitHub issues](./wayfinder-maps/TRACKER-GITHUB.md).
 - **[writing-great-skills](./.optional/writing-great-skills/SKILL.md)** — reference for writing and editing skills well.
 
 **Model-invoked** — reachable by the agent on its own (and by other skills), or by typing their name.
