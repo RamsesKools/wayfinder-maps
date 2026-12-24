@@ -1,20 +1,41 @@
-![The wayfinder star-map viewer on a release-notes map, laid out left to right from a start node to a goal cloud holding the fog, with teal implement stations, frontier badges, and a HUD with decision and implement counts](docs/images/demo.png)
+<p align="center">
+  <a href="https://wayfinder.ramseskools.nl/"><img src="docs/assets/favicon.svg" width="120" alt="wayfinder-maps"></a>
+</p>
 
-# wayfinder-maps
+<h1 align="center">wayfinder-maps</h1>
 
-A CLI and star-map viewer for [wayfinder](https://github.com/mattpocock/skills/tree/main/skills/engineering/wayfinder) maps, carried on from the first question into implementation.
+<p align="center"><b>Website:</b> <a href="https://wayfinder.ramseskools.nl/">wayfinder.ramseskools.nl</a> &nbsp;&middot;&nbsp; <b>Demo:</b> <a href="https://wayfinder.ramseskools.nl/demo/">try it in your browser</a> &nbsp;&middot;&nbsp; <b>Docs:</b> <a href="docs/guide/usage.md">guide</a></p>
 
-- Plan and build work too big for one agent session.
-- See the whole effort at a glance: decisions, dependencies, progress, and the fog that is left.
-- Carry the map from the first question to the merged PRs.
-- A CLI for agents, a star map for humans, with a [flowchart mode](docs/features/flowchart.md) a click away.
+<p align="center">
+  <a href="https://github.com/RamsesKools/wayfinder-maps/releases/latest"><img src="https://img.shields.io/github/v/release/RamsesKools/wayfinder-maps" alt="Latest release"></a>
+  <a href="https://github.com/RamsesKools/wayfinder-maps/actions/workflows/release.yml"><img src="https://github.com/RamsesKools/wayfinder-maps/actions/workflows/release.yml/badge.svg" alt="Release status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <a href="https://github.com/RamsesKools/wayfinder-maps/discussions"><img src="https://img.shields.io/badge/GitHub-Discussions-8250df?logo=github&logoColor=white" alt="Discussions"></a>
+</p>
 
-Wayfinder, created by [Matt Pocock](https://github.com/mattpocock), charts "an idea whose destination you can name but whose route you cannot yet see" as a map of tickets, resolved one per session, see [his doc](https://github.com/mattpocock/skills/blob/main/docs/engineering/wayfinder.md).
-The CLI and viewer are by John Goh, and this fork extends both so a map carries on into implementation, see [fork vs upstream](docs/features/fork-vs-upstream.md).
+<p align="center">
+  <b>Nothing is too big to plan.</b><br>
+  Chart work too big for one agent session, then build it, all on one map.
+</p>
 
-Read the full story and try the [live demo](https://wayfinder.ramseskools.nl/) before installing anything.
+Ask your agent to run `/wayfinder-maps` on a big, foggy effort, and it charts a map of tickets that every later session picks up from.
 
-## Install
+- **Memory between sessions.** One ticket per open question, resolved one per session, as Markdown in `.plan/` or as GitHub issues.
+- **From question to merged PR.** Implementation tickets live on the same map as the decisions.
+- **Agents and humans.** A CLI for your agents, a viewer for you, with every ready ticket marked AFK (an agent can take it) or HITL (it needs you).
+
+> [!NOTE]
+> Try the [live demo](https://wayfinder.ramseskools.nl/demo/) before installing anything.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/landing/map-starmap-light.png">
+    <img src="docs/images/landing/map-starmap-dark.png" width="900" alt="The wayfinder star map of a release-notes effort, from a start node to a goal cloud holding the fog, with a status bar counting decisions and implementation">
+  </picture>
+</p>
+<p align="center"><em>A release-notes map: what is done, what is ready, what is blocked, and how far it is to the goal.</em></p>
+
+## Get started
 
 The skills, as a Claude Code plugin:
 
@@ -34,26 +55,90 @@ Or on macOS with Homebrew, which then also does the upgrading:
 
 ```sh
 brew install RamsesKools/tap/wayfinder-maps
-brew update && brew upgrade wayfinder-maps
 ```
 
-Windows is not supported yet: I will add it when I need it myself, or when others [let me know](https://github.com/RamsesKools/wayfinder-maps/issues) they would like it.
+Then run `/wayfinder-maps` in your agent, and you get:
+
+```text
+.plan/release-notes/
+  map.md          destination, decisions, fog
+  tickets/
+    01-audience-and-format.md
+    07-parse-prs-into-entries.md
+    ...
+```
+
+> [!IMPORTANT]
+> Windows is not supported yet: I will add it when I need it myself, or when others [let me know](https://github.com/RamsesKools/wayfinder-maps/issues) they would like it.
+
 Pinned releases, drop-in skills and updates are on the [install page](docs/install.md).
 
-## Usage
+## Pick your look
 
-1. Ask your agent to run `/wayfinder-maps` on a big, foggy effort. It charts the map under `.plan/<effort>/`.
-2. Each later session claims a ticket from the frontier and resolves it.
-3. Follow along from the terminal or the star map:
+Sci-fi or business, light or dark: two buttons in the viewer.
 
-```sh
-wayfinder-maps status .plan/<effort>   # resolved, in flight, and ready to claim
-wayfinder-maps lint .plan/<effort>     # does the map still tell the truth?
-wayfinder-maps app .plan/<effort>      # the star map in a native window (serve for a browser)
-wayfinder-maps export .plan/<effort> site   # the map as a static website to host, share or embed
+| | Dark | Light |
+| --- | --- | --- |
+| **Star map** | <img src="docs/images/landing/map-starmap-dark.png" alt="Star map, dark"> | <img src="docs/images/landing/map-starmap-light.png" alt="Star map, light"> |
+| **Flowchart** | <img src="docs/images/landing/map-flowchart-dark.png" alt="Flowchart, dark"> | <img src="docs/images/landing/map-flowchart-light.png" alt="Flowchart, light"> |
+
+## See it in action
+
+```console
+$ wayfinder-maps status .plan/release-notes
+Release notes generator
+Decisions:      6 resolved · 1 claimed · 7 open ...
+Implementation: 1 resolved · 1 claimed · 2 open ...
 ```
 
-The [guide](docs/guide/usage.md) covers every command, the map format and maps kept as GitHub issues.
+Click a ticket in the viewer to read it, down to the acceptance criteria and the PR:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/landing/ticket-starmap-light.png">
+    <img src="docs/images/landing/ticket-starmap-dark.png" width="420" alt="A resolved implement ticket: its PR chip, the tickets it blocks, the ticked acceptance criteria and the answer">
+  </picture>
+</p>
+
+## What it does
+
+| Feature | What you get |
+| --- | --- |
+| [Implement tickets](docs/features/implement-tickets.md) | Shipped work on the map, with its PR |
+| [AFK or HITL frontier](docs/features/afk-hitl.md) | You always know who is next |
+| [Flowchart mode](docs/features/flowchart.md) | The same map as boxes and arrows, in four directions |
+| [Focus mode](docs/features/focus-mode.md) | Click a ticket to light its dependency chain |
+| [GitHub issue maps](docs/guide/github-issues.md) | Open a map from GitHub, comments included, and it [refreshes itself](docs/features/pull.md#auto-refresh) |
+| [Export](docs/features/export.md) | A static website to host or embed, or an [image](docs/features/image-export.md) |
+
+The [features overview](docs/features/index.md) has the rest.
+
+## When to reach for it
+
+| Situation | What wayfinder does |
+| --- | --- |
+| You can name the destination, but not the route | Charts the open questions and the fog |
+| The effort outlasts one agent session | Each session claims one ticket and leaves the answer behind |
+| Plans change while you build | New questions land on the same map as the build tickets |
+| Several agents can work at once | The frontier shows what is ready to claim |
+
+## Common commands
+
+```sh
+wayfinder-maps status .plan/<effort>         # resolved, in flight, and ready to claim
+wayfinder-maps lint .plan/<effort>           # does the map still tell the truth?
+wayfinder-maps app .plan/<effort>            # the viewer in a native window
+wayfinder-maps serve .plan/<effort>          # the viewer in your browser
+wayfinder-maps pull <owner/repo> <issue>     # mirror a GitHub issue map into .plan/
+wayfinder-maps export .plan/<effort> site    # the map as a static website
+```
+
+The [guide](docs/guide/usage.md) covers every command and the [map format](docs/guide/map-format.md).
+
+## Where it comes from
+
+Wayfinder, created by [Matt Pocock](https://github.com/mattpocock), charts "an idea whose destination you can name but whose route you cannot yet see", see [his doc](https://github.com/mattpocock/skills/blob/main/docs/engineering/wayfinder.md).
+The CLI and viewer are by John Goh, and this fork extends both so a map carries on into implementation, see [fork vs upstream](docs/features/fork-vs-upstream.md).
 
 ## Contributing
 
@@ -72,6 +157,6 @@ More on [building from source](docs/install.md#build-from-source).
 
 ## License
 
-MIT, see [LICENSE](https://github.com/RamsesKools/wayfinder-maps/blob/main/LICENSE).
-The CLI and viewer are by John Goh, the wayfinder method and skills by Matt Pocock (MIT, see [skills/LICENSE](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/LICENSE)).
+MIT, see [LICENSE](LICENSE).
+The CLI and viewer are by John Goh, the wayfinder method and skills by Matt Pocock (MIT, see [skills/LICENSE](skills/LICENSE)).
 This is a fork of [rengwu/wayfinder-maps](https://github.com/rengwu/wayfinder-maps) and is not merged back upstream.

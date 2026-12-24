@@ -9,8 +9,20 @@ hide:
 
 # Nothing is too big to plan
 
-Chart work too big for one agent session, then build it, all on one star map.
+Chart work too big for one agent session, then build it, all on one map.
 { .hero__tagline }
+
+<div class="looks">
+<p>Pick your look: sci-fi or business, light or dark. The page and the demo follow.</p>
+<div class="looks__group" role="group" aria-label="Style">
+<button type="button" data-look-style="starmap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 14.5L8 6.5l5 5 3.5-7.5"/><circle cx="3.5" cy="14.5" r="1.8"/><circle cx="8" cy="6.5" r="1.8"/><circle cx="13" cy="11.5" r="1.8"/><circle cx="16.5" cy="4" r="1.8"/></svg>Star map</button>
+<button type="button" data-look-style="flowchart"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="7.5" width="5" height="5" rx="1"/><rect x="13" y="2.5" width="5" height="5" rx="1"/><rect x="13" y="12.5" width="5" height="5" rx="1"/><path d="M7 10h3M13 5h-3v10h3"/></svg>Flowchart</button>
+</div>
+<div class="looks__group" role="group" aria-label="Theme">
+<button type="button" data-look-theme="default"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M15.7 4.3l-1.4 1.4M5.7 14.3l-1.4 1.4"/></svg>Light</button>
+<button type="button" data-look-theme="slate"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9z"/></svg>Dark</button>
+</div>
+</div>
 
 <div class="hero__buttons" markdown>
 [Try the demo](#try-it){ .md-button .md-button--primary }
@@ -19,7 +31,7 @@ Chart work too big for one agent session, then build it, all on one star map.
 
 </div>
 
-![The wayfinder star-map viewer on a release-notes map, laid out left to right from a start node to a goal cloud holding the fog, with teal implement stations, frontier badges, and a HUD with decision and implement counts](images/demo.png){ .hero__image }
+![The wayfinder viewer on a release-notes map, laid out left to right from start to goal, with the status of every ticket and a status bar with decision and implement counts](images/landing/map-{look}.png){ .hero__image }
 
 ## Why this tool
 
@@ -28,7 +40,7 @@ Chart work too big for one agent session, then build it, all on one star map.
 - Plan and build work too big for one agent session.
 - See the whole effort at a glance: decisions, dependencies, progress, and the fog that is left.
 - Carry the map from the first question to the merged PRs.
-- A CLI for agents, a star map for humans.
+- A CLI for agents, a star map or a flowchart for humans.
 
 </div>
 
@@ -54,18 +66,18 @@ The method is [Matt Pocock's](https://github.com/mattpocock), and he and others 
 ## See it
 
 Text is not the best format for a human to grasp a complex problem quickly, a picture is.
-The star map shows the state of the work: what depends on what, what is done, and how far it is to the goal.
+The viewer draws the state of the work, as a star map or a [flowchart](features/flowchart.md): what depends on what, what is done, and how far it is to the goal.
 
 <div class="flow">
   <div class="flow__node"><strong>Your agents</strong><span>work the map through the CLI</span></div>
   <div class="flow__link"></div>
   <div class="flow__node flow__node--map"><strong>The map</strong><span>your GitHub issues, or Markdown files in <code>.plan/</code></span></div>
   <div class="flow__link"></div>
-  <div class="flow__node"><strong>You</strong><span>follow along in the star map</span></div>
+  <div class="flow__node"><strong>You</strong><span>follow along in the viewer</span></div>
 </div>
 
 The map lives in your GitHub issues or in local Markdown files, and your agents update it while they work.
-The CLI suits agents and the star map suits humans, so each side gets the format it reads best.
+The CLI suits agents and the viewer suits humans, so each side gets the format it reads best.
 Other ticketing systems could be a backend too, vote on the [issues](https://github.com/RamsesKools/wayfinder-maps/issues) if you want yours.
 
 ## Build it
@@ -132,16 +144,16 @@ Every ready ticket says whether an agent can take it alone (AFK) or needs you (H
 Implementation tickets join the map once the way is clear.
 They carry their acceptance criteria and a link to the PR, and new questions found while building land on the same map.
 
-![A resolved implement ticket in the viewer: its PR chip, the tickets it blocks, the acceptance criteria ticked and the answer](images/landing-ticket.png)
+![A resolved implement ticket in the viewer: its PR chip, the tickets it blocks, the acceptance criteria ticked and the answer](images/landing/ticket-{look}.png)
 </div>
 
 <div class="story__chapter" markdown>
 ### Follow along
 
-Watch the fog clear from the terminal or the star map, or flip it to a [flowchart](features/flowchart.md).
+Watch the fog clear from the terminal or the viewer.
 The status bar counts decisions and implementation apart, and its legend says how many tickets an agent can take and how many need you.
 
-![The viewer status bar of the release notes generator map: 3 agents can take, 2 need you, decisions 6/15 resolved, implement 1/5 resolved, a color legend and a progress bar](images/landing-hud.png)
+![The viewer status bar of the release notes generator map: 3 agents can take, 2 need you, decisions 6/15 resolved, implement 1/5 resolved, a color legend and a progress bar](images/landing/hud-{look}.png)
 
 ```console
 $ wayfinder-maps status .plan/release-notes
@@ -153,10 +165,12 @@ Implementation: 1 resolved · 1 claimed · 2 open ...
 
 </div>
 
-<div class="story__side">
-<div class="story__pin">
-<div class="story__stage">
-<img class="story__fallback" src="images/demo.png" alt="The wayfinder star-map viewer on a release-notes map">
+<div class="story__side" markdown>
+<div class="story__pin" markdown>
+<div class="story__stage" markdown>
+
+![The wayfinder viewer on a release-notes map](images/landing/map-{look}.png){ .story__fallback }
+
 </div>
 </div>
 </div>
