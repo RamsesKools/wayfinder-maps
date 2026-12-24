@@ -68,17 +68,25 @@ The method is [Matt Pocock's](https://github.com/mattpocock), and he and others 
 Text is not the best format for a human to grasp a complex problem quickly, a picture is.
 The viewer draws the state of the work, as a star map or a [flowchart](features/flowchart.md): what depends on what, what is done, and how far it is to the goal.
 
-<div class="flow">
-  <div class="flow__node"><strong>Your agents</strong><span>work the map through the CLI</span></div>
-  <div class="flow__link"></div>
-  <div class="flow__node flow__node--map"><strong>The map</strong><span>your GitHub issues, or Markdown files in <code>.plan/</code></span></div>
-  <div class="flow__link"></div>
-  <div class="flow__node"><strong>You</strong><span>follow along in the viewer</span></div>
+<div class="storage" markdown>
+<div class="storage__text" markdown>
+
+### You and your agents share one map
+
+You talk it through, your agents write it down, and both of you can change it.
+
+- The map lives in local Markdown files or in your GitHub issues, you pick.
+- The CLI suits agents and the viewer suits humans, so each side gets the format it reads best.
+- Other tools could be a backend too, vote on the [issues](https://github.com/RamsesKools/wayfinder-maps/issues) if you want yours.
+
+[How the map is stored and synced](features/map-storage/index.md)
+
 </div>
 
-The map lives in your GitHub issues or in local Markdown files, and your agents update it while they work.
-The CLI suits agents and the viewer suits humans, so each side gets the format it reads best.
-Other ticketing systems could be a backend too, vote on the [issues](https://github.com/RamsesKools/wayfinder-maps/issues) if you want yours.
+![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.](images/map-storage-light.svg#only-light){ .diagram }
+![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.](images/map-storage-dark.svg#only-dark){ .diagram }
+
+</div>
 
 ## Build it
 

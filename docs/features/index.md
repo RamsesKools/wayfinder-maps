@@ -8,6 +8,16 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Implement tickets](implement-tickets.md): the build goes on the same map as the decisions.
 - [AFK or HITL frontier](afk-hitl.md): see which ready tickets an agent can take alone.
 
+## Where the map lives
+
+- [Where the map lives](map-storage/index.md): choose between Markdown and GitHub issues, and work with either.
+- [Map format](../guide/map-format.md): the Markdown files behind a map.
+- [Maps kept as GitHub issues](../guide/github-issues.md): the full `pull` reference.
+- [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`, in batches.
+  The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
+- [Open a map from GitHub](open-from-github.md): open one straight from the splash.
+- [GitHub comments](ticket-comments.md): read a ticket's or the map issue's comments in the panel, with links to GitHub.
+
 ## The viewer
 
 - [Flowchart mode](flowchart.md): switch the star map to a flowchart, in four directions, dark or light, that morphs on live updates, with an optional stable layout, and back.
@@ -25,10 +35,6 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 ## Opening maps
 
-- [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`, in batches.
-  The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
-- [Open a map from GitHub](open-from-github.md): open one straight from the splash.
-- [GitHub comments](ticket-comments.md): read a ticket's or the map issue's comments in the panel, with links to GitHub.
 - [Recent maps](recent-maps.md): get back to maps you opened before, in their own column on wide screens, and [keep the open one across reloads and new tabs](recent-maps.md#reloads-and-new-tabs).
 
 ## Installing and updating

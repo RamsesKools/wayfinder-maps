@@ -1425,7 +1425,7 @@ body[data-md-color-scheme],
     }
 
     @supports (animation-timeline: view()) {
-        .md-content__inner:has(.hero) > :is(h2, .cards, .sources, .flow, .demo-frame) {
+        .md-content__inner:has(.hero) > :is(h2, .cards, .sources, .storage, .demo-frame) {
             animation: rise-in linear both;
             animation-timeline: view();
             animation-range: entry 5% entry 55%;
@@ -1447,63 +1447,20 @@ body[data-md-color-scheme],
     }
 }
 
-.flow {
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-    margin: 1.2rem 0;
+.md-typeset img.diagram {
+    width: 24rem;
 }
 
-.flow__node {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.2rem;
-    padding: 0.9rem 1rem;
+.md-typeset p:has(> img.diagram) {
     text-align: center;
-    background: var(--c-surface);
-    border: 1px solid var(--c-border-strong);
-    border-radius: 8px;
 }
 
-.flow__node span {
-    font-size: 0.8rem;
-    color: var(--c-text-secondary);
-    line-height: 1.4;
-}
-
-.flow__node--map {
-    border-color: var(--c-blue);
-}
-
-.flow__link {
-    flex: 0 0 2.5rem;
-    align-self: center;
-    height: 1px;
-    position: relative;
-    background: var(--c-border-strong);
-}
-
-.flow__link::before,
-.flow__link::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    width: 6px;
-    height: 6px;
-    border: solid var(--c-text-muted);
-    border-width: 1px 1px 0 0;
-}
-
-.flow__link::before {
-    left: 1px;
-    transform: rotate(-135deg);
-}
-
-.flow__link::after {
-    right: 1px;
-    transform: rotate(45deg);
+.storage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    gap: 2rem;
+    align-items: center;
+    margin: 1.2rem 0;
 }
 
 @media screen and (max-width: 44.9375em) {
@@ -1545,30 +1502,8 @@ body[data-md-color-scheme],
         inset: -9px;
     }
 
-    .flow {
-        flex-direction: column;
-    }
-
-    .flow__link {
-        flex-basis: 1.5rem;
-        width: 1px;
-        height: 1.5rem;
-    }
-
-    .flow__link::before,
-    .flow__link::after {
-        left: -3px;
-        right: auto;
-    }
-
-    .flow__link::before {
-        top: 1px;
-        transform: rotate(-45deg);
-    }
-
-    .flow__link::after {
-        top: auto;
-        bottom: 1px;
-        transform: rotate(135deg);
+    .storage {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
     }
 }

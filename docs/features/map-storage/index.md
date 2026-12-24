@@ -1,0 +1,78 @@
+# Where the map lives
+
+A map lives in one place, its backend: Markdown files in your repo, or GitHub issues.
+You and your agent can both change it there, and the CLI and viewer show where it stands.
+
+![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.](../../images/map-storage-light.svg#only-light){ .diagram }
+![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.](../../images/map-storage-dark.svg#only-dark){ .diagram }
+
+## Choose a backend
+
+| | Markdown | GitHub issues |
+| --- | --- | --- |
+| Lives in | `.plan/`, committed to your repo | A map issue with one sub-issue per ticket |
+| You need | Nothing extra | The [GitHub CLI](https://cli.github.com), logged in |
+| Change it with | Any editor, or your agent | The GitHub website, or `gh` |
+| Works offline | Yes | Reading the last pull does, changing the map does not |
+| Several sessions at once | [One at a time](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-MARKDOWN.md#one-session-at-a-time), or a hub with workers | Yes, GitHub hands out the ticket numbers |
+| Discussion | In the ticket file | Comments on each ticket |
+
+Start with Markdown if you work alone or want the map versioned next to the code.
+Pick GitHub issues if several people or agents work on the map, or if you want to follow it from your phone.
+
+The [bundled skill](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/SKILL.md) writes Markdown by default.
+For GitHub issues, say so in your repo's `AGENTS.md` or `CLAUDE.md`, for example:
+
+```md
+Wayfinder maps are GitHub issues:
+one map issue, with a sub-issue per ticket.
+`.plan/` is a gitignored cache,
+refreshed with `wayfinder-maps pull`.
+```
+
+## Work with a Markdown map
+
+You or your agent edit the files in `.plan/` directly, and the viewer follows along.
+[Map format](../../guide/map-format.md) describes the files, and `wayfinder-maps lint` checks them after an edit by hand.
+
+## Work with a GitHub map
+
+Change the map on GitHub, never in the local copy: the next pull overwrites that.
+
+| To | On the website or with `gh` |
+| --- | --- |
+| Claim a ticket | Assign it: `gh issue edit 12 --add-assignee @me` |
+| Answer it | Comment, then close it: `gh issue close 12 --comment "We go with SQLite"` |
+| Rule it out | Close it as not planned: `gh issue close 12 --reason "not planned"` |
+| Add a ticket | Add a sub-issue to the map issue, with a `wayfinder:<type>` label |
+| Make it wait on another | Mark it as blocked by that issue |
+
+[How issues map to tickets](../../guide/github-issues.md#how-issues-map-to-tickets) has the details.
+
+### Keep the local copy current
+
+The CLI and viewer read files, so a GitHub map is first pulled to your machine.
+That goes one way, from GitHub to you, and nothing is written back.
+
+- **From the CLI:** `wayfinder-maps pull <owner/repo> <map-issue>` writes the copy to `.plan/`, and `pull --refresh <dir>` updates it.
+  Add that folder to `.gitignore`.
+- **From the viewer:** [open the map from GitHub](../open-from-github.md), which keeps its copy in your user cache folder instead.
+  An open map then [refreshes itself](../pull.md#auto-refresh) within a minute of a change, or right away with the [Refresh button](../pull.md#refresh-from-the-viewer).
+
+## Other tools
+
+These are on the backlog and don't work yet:
+
+- [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17)
+- [Azure DevOps](https://github.com/RamsesKools/wayfinder-maps/issues/18)
+- [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27)
+
+Give the one you use a thumbs-up, or [open an issue](https://github.com/RamsesKools/wayfinder-maps/issues/new) if yours is missing.
+
+## Read more
+
+- [Map format](../../guide/map-format.md): the Markdown files, and what `lint` checks.
+- [Maps kept as GitHub issues](../../guide/github-issues.md): the full `pull` reference, with accounts and errors.
+- [Pull from GitHub](../pull.md): batches, the Refresh button and auto-refresh.
+- [Open a map from GitHub](../open-from-github.md): straight from the splash, with no pull first.
+- [GitHub comments](../ticket-comments.md): read a ticket's comments in the viewer.
