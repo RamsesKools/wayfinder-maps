@@ -151,7 +151,7 @@ You can commit that folder, or keep the map in GitHub issues and treat `.plan/` 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/images/map-storage-light.svg">
-    <img src="docs/images/map-storage-dark.svg" width="480" alt="You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or optionally GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.">
+    <img src="docs/images/map-storage-dark.svg" width="480" alt="You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.">
   </picture>
 </p>
 

@@ -21,8 +21,7 @@
 <text x="132" y="257" fill="#59636e" font-size="12">your agent, or you</text>
 <text x="132" y="274" fill="#59636e" font-size="12">in any editor</text>
 <rect x="246" y="156" width="204" height="146" rx="8" fill="#f6f8fa" stroke="#6e7781" stroke-width="1"/>
-<text x="348" y="180" fill="#1f2328" font-size="15" font-weight="600">GitHub issues</text>
-<text x="348" y="198" fill="#59636e" font-size="12">optional</text>
+<text x="348" y="188" fill="#1f2328" font-size="15" font-weight="600">GitHub issues</text>
 <rect x="256" y="210" width="184" height="38" rx="8" fill="#ffffff" stroke="#6e7781" stroke-width="1"/>
 <text x="348" y="226" fill="#1f2328" font-size="14">GitHub website</text>
 <text x="348" y="242" fill="#59636e" font-size="12">you</text>
