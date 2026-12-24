@@ -1,7 +1,6 @@
 package ghpull
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -77,16 +76,12 @@ func TestEveryPageOfCommentsIsSaved(t *testing.T) {
 	if err := p.Pull(Options{Repo: "acme/widgets", Map: 10, Out: out}); err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(filepath.Join(out, "comments", "11.json"))
+	e, err := wayfinder.Load(out)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var saved []object
-	if err := json.Unmarshal(b, &saved); err != nil {
-		t.Fatal(err)
-	}
-	if len(saved) != 2 || saved[1]["author"] != "ghost" {
-		t.Errorf("saved comments = %v", saved)
+	if got := e.ByNum(11).Comments; len(got) != 2 || got[1].Author != "ghost" {
+		t.Errorf("saved comments = %+v", got)
 	}
 }
 
@@ -96,7 +91,7 @@ func TestClosedTicketWithCommentsStillCloses(t *testing.T) {
 	if ticket.Status != wayfinder.StatusResolved {
 		t.Errorf("status = %s, want resolved:\n%s", ticket.Status, text)
 	}
-	if strings.Contains(text, "Invoices are immutable.") || strings.Contains(text, "comments/11.json") {
+	if strings.Contains(text, "Invoices are immutable.") || strings.Contains(text, "comments/11") {
 		t.Errorf("comments leaked into the ticket:\n%s", text)
 	}
 	if !strings.Contains(text, "## Answer\n\n_Closed on GitHub; see its comments._\n") {
@@ -143,11 +138,11 @@ func TestMapIssueCommentsAreSaved(t *testing.T) {
 	if err := p.Pull(Options{Repo: "acme/widgets", Map: 10, Out: out}); err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(filepath.Join(out, "comments", "map.json"))
+	b, err := os.ReadFile(filepath.Join(out, "comments", "map", "0001.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), `"body": "Map note."`) || !strings.Contains(string(b), `"author": "alice"`) {
+	if !strings.Contains(string(b), "\n\nMap note.\n") || !strings.Contains(string(b), "\nauthor: alice\n") {
 		t.Errorf("map comments = %s", b)
 	}
 	if !slices.Contains(commentEndpoints(f), "repos/acme/widgets/issues/10/comments?per_page=100") {
@@ -162,7 +157,7 @@ func TestMapIssueWithoutCommentsWritesNoFile(t *testing.T) {
 	if err := p.Pull(Options{Repo: "acme/widgets", Map: 10, Out: out}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(out, "comments", "map.json")); !os.IsNotExist(err) {
-		t.Errorf("map.json written for a map with no comments: %v", err)
+	if _, err := os.Stat(filepath.Join(out, "comments", "map")); !os.IsNotExist(err) {
+		t.Errorf("comments/map written for a map with no comments: %v", err)
 	}
 }

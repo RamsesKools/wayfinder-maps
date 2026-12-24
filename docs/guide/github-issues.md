@@ -132,9 +132,28 @@ The viewer counts batches instead (`1/3 batches`), see [Pull from GitHub](../fea
 
 ## Comments
 
-Every ticket's comments are saved to `comments/<n>.json` beside `tickets/`, open or closed: a list of `author`, `created_at`, `html_url` and `body`, oldest first.
+Every comment, on open and closed tickets alike, is saved as its own Markdown file, numbered oldest first:
+
+```text
+.plan/billing-rewrite/comments/
+  map/0001.md      the map issue's comments
+  101/0001.md      ticket #101, first comment
+  101/0002.md
+```
+
+```markdown
+---
+author: alice
+created_at: 2026-04-05T10:00:00Z
+html_url: https://github.com/acme/widgets/issues/101#issuecomment-1
+---
+
+Invoices are immutable.
+```
+
 A comment whose author has been deleted reads as `ghost`, as on GitHub.
-Only tickets GitHub counts comments on are read, one request each, and a file exists only where there were comments.
+Only tickets GitHub counts comments on are read, one request each, and a folder exists only where there were comments.
+A mirror pulled before v0.52 holds `comments/<n>.json` instead: the viewer still reads it, and the next pull replaces it.
 
 A closed ticket with comments gets `_Closed on GitHub; see its comments._` as its `## Answer` or `## Ruled out`, so its status still derives from the ticket file.
 The viewer shows the comments in the [ticket panel](../features/ticket-comments.md).

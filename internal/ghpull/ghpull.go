@@ -504,30 +504,17 @@ type restComment struct {
 	} `json:"user"`
 }
 
-// saveComments writes the comments of issue num to comments/<file>.json under out,
+// saveComments mirrors the comments of issue num as comments/<name>/ under out,
 // and reports whether it wrote any. Nothing is read when GitHub counts none.
-func (p *Puller) saveComments(token, repo, out, file string, num, count int) (bool, error) {
+func (p *Puller) saveComments(token, repo, out, name string, num, count int) (bool, error) {
 	if count == 0 {
 		return false, nil
 	}
 	cs, err := p.fetchComments(token, repo, num)
-	if err != nil || len(cs) == 0 {
+	if err != nil {
 		return false, err
 	}
-	if err := os.MkdirAll(filepath.Join(out, "comments"), 0o755); err != nil {
-		return false, err
-	}
-	var sb bytes.Buffer
-	enc := json.NewEncoder(&sb)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(cs); err != nil {
-		return false, err
-	}
-	if err := os.WriteFile(filepath.Join(out, "comments", file+".json"), sb.Bytes(), 0o644); err != nil {
-		return false, err
-	}
-	return true, nil
+	return len(cs) > 0, wayfinder.WriteComments(out, name, cs)
 }
 
 // fetchComments reads every page of an issue's comments, oldest first. A comment
