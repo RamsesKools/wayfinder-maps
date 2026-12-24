@@ -148,17 +148,12 @@ The [features overview](docs/features/index.md) has the rest.
 A map is plain Markdown in `.plan/`, one file per ticket, and the CLI and viewer read just those files.
 You can commit that folder, or keep the map in GitHub issues and treat `.plan/` as a local cache.
 
-```mermaid
-flowchart LR
-    agent([Your agent])
-    github[(GitHub issues)]
-    plan[Markdown in .plan/]
-    read[CLI and viewer]
-    agent -->|writes| plan
-    agent -->|or writes| github
-    github -->|wayfinder-maps pull| plan
-    plan --> read
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/map-storage-light.svg">
+    <img src="docs/images/map-storage-dark.svg" width="420" alt="Your agent writes the map as Markdown in .plan/, or as GitHub issues that wayfinder-maps pull copies into .plan/. The CLI and viewer read .plan/.">
+  </picture>
+</p>
 
 The sync goes one way, from GitHub to your machine, and the viewer can [refresh it for you](docs/features/pull.md#auto-refresh).
 More in [maps kept as GitHub issues](docs/guide/github-issues.md), and every command is in the [guide](docs/guide/usage.md).
