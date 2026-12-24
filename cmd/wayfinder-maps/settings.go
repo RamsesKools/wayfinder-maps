@@ -125,7 +125,7 @@ func (p settingsPatch) apply(s *settings) bool {
 
 // validExportDir reports whether d is empty, absolute or under the home folder.
 func validExportDir(d string) bool {
-	return d == "" || d == "~" || strings.HasPrefix(d, "~/") || filepath.IsAbs(d)
+	return d == "" || d == "~" || strings.HasPrefix(filepath.ToSlash(d), "~/") || filepath.IsAbs(d)
 }
 
 var accountRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)

@@ -26,7 +26,7 @@ func exportFolder(dir string) (path string, ok bool) {
 	if !chosen {
 		dir = "~/Downloads"
 	}
-	if dir == "~" || strings.HasPrefix(dir, "~/") {
+	if dir == "~" || strings.HasPrefix(filepath.ToSlash(dir), "~/") {
 		dir = filepath.Join(home, dir[1:])
 	}
 	if info, err := os.Stat(dir); err == nil && info.IsDir() {
