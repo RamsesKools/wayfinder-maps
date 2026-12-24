@@ -17,21 +17,19 @@ func githubDemo(t *testing.T) string {
 	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "internal", "wayfinder", "testdata", "implement-demo"))); err != nil {
 		t.Fatal(err)
 	}
-	comments := `[
-  {"author": "alice", "created_at": "2026-04-05T10:00:00Z", "html_url": "https://github.com/acme/widgets/issues/7#issuecomment-71", "body": "First."},
-  {"author": "ghost", "created_at": "2026-04-06T11:00:00Z", "html_url": "https://github.com/acme/widgets/issues/7#issuecomment-72", "body": "Second."}
-]`
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	must(os.Mkdir(filepath.Join(dir, "comments"), 0o755))
-	must(os.WriteFile(filepath.Join(dir, "comments", "7.json"), []byte(comments), 0o644))
-	must(os.WriteFile(filepath.Join(dir, "comments", "map.json"), []byte(`[
-  {"author": "bob", "created_at": "2026-04-07T09:00:00Z", "html_url": "https://github.com/acme/widgets/issues/10#issuecomment-81", "body": "Map note."}
-]`), 0o644))
+	must(wayfinder.WriteComments(dir, "7", []wayfinder.Comment{
+		{Author: "alice", CreatedAt: "2026-04-05T10:00:00Z", HTMLURL: "https://github.com/acme/widgets/issues/7#issuecomment-71", Body: "First."},
+		{Author: "ghost", CreatedAt: "2026-04-06T11:00:00Z", HTMLURL: "https://github.com/acme/widgets/issues/7#issuecomment-72", Body: "Second."},
+	}))
+	must(wayfinder.WriteComments(dir, wayfinder.MapCommentsFile, []wayfinder.Comment{
+		{Author: "bob", CreatedAt: "2026-04-07T09:00:00Z", HTMLURL: "https://github.com/acme/widgets/issues/10#issuecomment-81", Body: "Map note."},
+	}))
 	must(os.WriteFile(filepath.Join(dir, ".source.json"), []byte(`{"repo": "acme/widgets", "map": 10, "auth": "gh", "account": "alice"}`), 0o644))
 	return dir
 }

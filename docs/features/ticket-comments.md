@@ -29,9 +29,9 @@ Local `.plan/` maps have no GitHub icon or counter, but the title and start node
 ## Keeping them up to date
 
 `pull`, and the viewer's Refresh or auto-refresh, save the map issue's comments and every ticket's comments, open or closed.
+Each comment is a [Markdown file with front matter](../guide/github-issues.md#comments), so your agent reads them like any other file in `.plan/`.
 Closed tickets no longer paste the comments into their `## Answer` or `## Ruled out` section.
 They get a short note saying to see the comments, so the status is unchanged.
-See [Maps kept as GitHub issues](../guide/github-issues.md#comments).
 
 ## Export
 

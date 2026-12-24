@@ -176,7 +176,7 @@ If `pull` warns that a ticket links more than one PR, check that it picked the o
 Check the rest by hand:
 
 1. Every ticket you created is in `tickets/` and has one type label (`pull` reads a missing one as grilling).
-2. Every ticket you resolved has its answer in `comments/<n>.json`, or a `pr:` in its ticket file.
+2. Every ticket you resolved has its answer in `comments/<n>/`, or a `pr:` in its ticket file.
 3. The gist on the map says what the answer says.
 4. Every fog title names a question no ticket holds.
 5. No progress count is written in the map or the repo.
