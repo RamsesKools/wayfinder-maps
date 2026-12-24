@@ -12,7 +12,8 @@ import (
 )
 
 var html = converter.NewConverter(converter.WithPlugins(
-	base.NewBasePlugin(), commonmark.NewCommonmarkPlugin(), table.NewTablePlugin(),
+	base.NewBasePlugin(), commonmark.NewCommonmarkPlugin(),
+	table.NewTablePlugin(table.WithNewlineBehavior(table.NewlineBehaviorPreserve), table.WithHeaderPromotion(true)),
 ))
 
 var (
@@ -20,6 +21,8 @@ var (
 	rawAnchor = regexp.MustCompile(`<(clears-with:\s*\d+)>`)
 	// Azure DevOps drops a saved anchor unless it is written with entities.
 	escapedAnchor = regexp.MustCompile(`(?:&lt;|\\<)(clears-with:\s*\d+)(?:&gt;|\\?>)`)
+	// The map parser does not see "## **Destination**" as that section.
+	boldHeading = regexp.MustCompile(`(?m)^(#{1,6} )\*\*([^*\n]+)\*\*[ \t]*$`)
 )
 
 // markdown is the description of an item, which is stored as Markdown or HTML.
@@ -30,6 +33,7 @@ func markdown(it workItem) (string, error) {
 		if s, err = html.ConvertString(rawAnchor.ReplaceAllString(s, "&lt;$1&gt;")); err != nil {
 			return "", err
 		}
+		s = boldHeading.ReplaceAllString(strings.ReplaceAll(s, "\u00a0", " "), "$1$2")
 	}
 	s = escapedAnchor.ReplaceAllString(s, "<$1>")
 	return strings.TrimSpace(strings.ReplaceAll(s, "\r\n", "\n")), nil

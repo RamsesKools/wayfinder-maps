@@ -136,7 +136,8 @@ func (p *Puller) pull(o Options, ifChanged bool) (bool, error) {
 
 	// Taken before the fetch, so a change landing during the pull shows next time.
 	stamp, err := b.Stamp()
-	if ifChanged && (err != nil || stamp == src.Stamp) {
+	// An empty stamp says nothing changed, whatever .source.json claims.
+	if ifChanged && (err != nil || stamp == "" || stamp == src.Stamp) {
 		return false, err
 	}
 	if err != nil {
@@ -157,7 +158,11 @@ func (p *Puller) pull(o Options, ifChanged bool) (bool, error) {
 	src.Stamp = stamp
 	out := o.Out
 	if out == "" {
-		out = filepath.Join(".plan", Slugify(m.Title))
+		slug := Slugify(m.Title)
+		if slug == "" {
+			slug = fmt.Sprintf("map-%d", src.Map)
+		}
+		out = filepath.Join(".plan", slug)
 	}
 	count, err := p.write(out, src, m, progress)
 	if err != nil {
@@ -272,7 +277,11 @@ func (p *Puller) writeTicket(dir, tracker string, t Ticket, lists *sections) (st
 	}
 	blockedJSON, _ := json.Marshal(blockedBy)
 
-	name := fmt.Sprintf("%d-%s.md", t.Num, Slugify(t.Title))
+	slug := Slugify(t.Title)
+	if slug == "" {
+		slug = "ticket" // The parser skips "7-.md".
+	}
+	name := fmt.Sprintf("%d-%s.md", t.Num, slug)
 	file := "./tickets/" + name
 
 	var f strings.Builder

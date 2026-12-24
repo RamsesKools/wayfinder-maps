@@ -28,7 +28,9 @@ az login --allow-no-subscriptions
 
 If you keep the login or the extensions outside the default folders, set `AZURE_CONFIG_DIR` or `AZURE_EXTENSION_DIR`.
 The pull saves them in `.source.json`, so a refresh, also from the viewer, finds them again.
-Relative paths in that file are ignored, since `az` runs code from its extension folder.
+`az` runs code from these folders and a `.source.json` can come with a cloned repo, so `pull` only uses a saved folder you have set yourself on this machine.
+To accept one, pull once with the variable set.
+The saved path usually holds your home folder name, so check it before committing `.plan/`.
 
 ## What maps to what
 
@@ -46,6 +48,7 @@ Grandchildren are not tickets.
 | claim | Assigned To on an open ticket, by display name, never the email |
 
 A child you cannot read is left out with a warning.
+A Predecessor that is not a child of the map stays in `blocked_by`, so `lint` reports it and its ticket stays blocked.
 
 ## The map body
 

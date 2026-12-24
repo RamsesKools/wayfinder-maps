@@ -22,7 +22,7 @@ func fakeAZ(t *testing.T) *int {
 		if strings.Contains(strings.Join(args, " "), "workItemTypes") {
 			return []byte(`{"value":[]}`), nil
 		}
-		return []byte(`{"value":[{"id":10,"fields":{"System.Title":"Map","System.Description":"b"},
+		return []byte(`{"value":[{"id":10,"fields":{"System.Title":"Map","System.Description":"b","System.TeamProject":"widgets"},
 		  "relations":[{"rel":"System.LinkTypes.Hierarchy-Forward","url":"x/10"}]}]}`), nil
 	}
 	t.Cleanup(func() { azRunner = old })
@@ -114,5 +114,30 @@ func TestViewerRefreshesAnAzureDevOpsMirror(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "tickets")); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestPullKeepsOtherMapsWhenATitleHasNoSlug(t *testing.T) {
+	isolateConfig(t)
+	t.Chdir(t.TempDir())
+	fakeAZ(t)
+	inner := azRunner
+	azRunner = func(env []string, args ...string) ([]byte, error) {
+		b, err := inner(env, args...)
+		return bytes.Replace(b, []byte(`"Map"`), []byte(`"地図"`), 1), err
+	}
+	if err := os.MkdirAll(".plan/other", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var out, errw bytes.Buffer
+
+	if code := pullCmd([]string{"-q", "https://dev.azure.com/acme/widgets", "10"}, noGH(t), &out, &errw); code != 0 {
+		t.Fatal(errw.String())
+	}
+
+	for _, dir := range []string{".plan/other", ".plan/map-10/tickets/10-ticket.md"} {
+		if _, err := os.Stat(dir); err != nil {
+			t.Error(err)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
@@ -18,6 +19,9 @@ var azRunner azpull.Runner = azpull.AZ
 func newPuller(gh ghpull.Runner, stdout, stderr io.Writer) *mirror.Puller {
 	github := ghpull.Config{GH: gh, Getenv: os.Getenv, DefaultAccount: loadSettings().GHAccount, Stderr: stderr}
 	azure := azpull.Config{AZ: azRunner, Getenv: os.Getenv, Stderr: stderr}
+	if dir, err := os.UserConfigDir(); err == nil {
+		azure.TrustFile = filepath.Join(dir, "wayfinder-maps", "azure-folders.json")
+	}
 	connect := func(src mirror.Source, account string) (mirror.Backend, error) {
 		switch src.Backend {
 		case "", mirror.GitHub:

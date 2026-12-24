@@ -18,11 +18,17 @@ function mdFmt(t) {
 
 // Protect code spans as placeholders before emphasis, so bold can WRAP an
 // inline-code span, and a * inside code (Go pointer types) is never italicised.
+// Backslash escapes are protected the same way. `s` is already escaped, so an
+// entity written in the source arrives as &amp;lt; and a <br /> as &lt;br /&gt;.
 function mdInline(s) {
-  var codes = [];
-  s = s.replace(/`([^`]+)`/g, function(m, c) { codes.push(c); return "\x00" + (codes.length - 1) + "\x00"; });
+  var held = [];
+  function hold(html) { held.push(html); return "\x00" + (held.length - 1) + "\x00"; }
+  s = s.replace(/\\(&amp;|&lt;|&gt;|[!-\/:-@\[-`{-~])|`([^`]+)`/g, function(m, ch, code) {
+    return hold(ch === undefined ? "<code>" + code + "</code>" : ch);
+  });
+  s = s.replace(/&amp;(lt|gt|amp);/g, "&$1;").replace(/&lt;br ?\/?&gt;/g, "<br>");
   s = mdFmt(s);
-  return s.replace(/\x00(\d+)\x00/g, function(m, i) { return "<code>" + codes[i] + "</code>"; });
+  return s.replace(/\x00(\d+)\x00/g, function(m, i) { return held[i]; });
 }
 
 export function mdToHtml(src) {

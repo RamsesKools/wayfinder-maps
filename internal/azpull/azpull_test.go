@@ -143,8 +143,11 @@ func (r result) read(t *testing.T, name string) string {
 	return string(b)
 }
 
-func puller(f *fakeAZ, env map[string]string, stderr *bytes.Buffer) *mirror.Puller {
+func puller(f *fakeAZ, env map[string]string, stderr *bytes.Buffer, trust ...string) *mirror.Puller {
 	c := azpull.Config{AZ: f.run, Getenv: func(k string) string { return env[k] }, Stderr: stderr}
+	if len(trust) > 0 {
+		c.TrustFile = trust[0]
+	}
 	return &mirror.Puller{Connect: c.Connect, Stdout: &bytes.Buffer{}}
 }
 
@@ -304,15 +307,16 @@ func TestAzureFoldersAreRecordedAndReused(t *testing.T) {
 	f := newFake(mapItem("", 2), item{id: 2, title: "Two", state: "To Do"})
 	config, ext := t.TempDir(), t.TempDir()
 	out := filepath.Join(t.TempDir(), "map")
+	trust := filepath.Join(t.TempDir(), "conf", "azure-folders.json")
 	var stderr bytes.Buffer
 	src := mirror.Source{Backend: mirror.AzureDevOps, Repo: "acme/" + project, Map: 1}
-	with := puller(f, map[string]string{"AZURE_CONFIG_DIR": config, "AZURE_EXTENSION_DIR": ext}, &stderr)
+	with := puller(f, map[string]string{"AZURE_CONFIG_DIR": config, "AZURE_EXTENSION_DIR": ext}, &stderr, trust)
 	if err := with.Pull(mirror.Options{Source: src, Out: out}); err != nil {
 		t.Fatal(err)
 	}
 	f.env = nil
 
-	if err := puller(f, nil, &stderr).Pull(mirror.Options{Out: out, Refresh: true}); err != nil {
+	if err := puller(f, nil, &stderr, trust).Pull(mirror.Options{Out: out, Refresh: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -323,20 +327,91 @@ func TestAzureFoldersAreRecordedAndReused(t *testing.T) {
 	}
 }
 
-// A .source.json travels with a repo, and az runs code from its extension folder.
-func TestARelativeAzureFolderInSourceJSONIsIgnored(t *testing.T) {
-	f := newFake(mapItem("", 2), item{id: 2, title: "Two", state: "To Do"})
-	var stderr bytes.Buffer
-	src := mirror.Source{Backend: mirror.AzureDevOps, Repo: "acme/" + project, Map: 1, AzureExtensionDir: "evil"}
+// A .source.json travels with a repo, and az runs code from these folders.
+func TestAnAzureFolderTheUserNeverSetIsRefused(t *testing.T) {
+	for name, src := range map[string]mirror.Source{
+		"extensions": {AzureExtensionDir: t.TempDir()},
+		"config":     {AzureConfigDir: t.TempDir()},
+		"relative":   {AzureExtensionDir: "evil"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFake(mapItem("", 2), item{id: 2, title: "Two", state: "To Do"})
+			src.Backend, src.Repo, src.Map = mirror.AzureDevOps, "acme/P", 1
 
-	if err := puller(f, nil, &stderr).Pull(mirror.Options{Source: src, Out: filepath.Join(t.TempDir(), "m")}); err != nil {
+			err := puller(f, nil, &bytes.Buffer{}, filepath.Join(t.TempDir(), "trust.json")).
+				Pull(mirror.Options{Source: src, Out: filepath.Join(t.TempDir(), "m")})
+
+			if err == nil || !strings.Contains(err.Error(), "AZURE_") || f.calls != 0 {
+				t.Errorf("err = %v, %d az calls", err, f.calls)
+			}
+		})
+	}
+}
+
+func TestTheUsersOwnAzureFolderReplacesAnUntrustedOne(t *testing.T) {
+	f := newFake(mapItem("", 2), item{id: 2, title: "Two", state: "To Do"})
+	mine := t.TempDir()
+	out := filepath.Join(t.TempDir(), "m")
+	src := mirror.Source{Backend: mirror.AzureDevOps, Repo: "acme/" + project, Map: 1, AzureExtensionDir: t.TempDir()}
+
+	if err := puller(f, map[string]string{"AZURE_EXTENSION_DIR": mine}, &bytes.Buffer{}).Pull(mirror.Options{Source: src, Out: out}); err != nil {
 		t.Fatal(err)
 	}
 
-	for _, kv := range f.env[0] {
-		if strings.HasPrefix(kv, "AZURE_EXTENSION_DIR=") {
-			t.Errorf("env = %v", f.env[0])
+	if got, _ := mirror.ReadSource(out); got.AzureExtensionDir != mine || !slices.Equal(f.env[0], []string{"AZURE_EXTENSION_DIR=" + mine}) {
+		t.Errorf("recorded %q, env %v", got.AzureExtensionDir, f.env[0])
+	}
+}
+
+func TestTheRecordedProjectIsTheMapsOwn(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "m")
+	src := mirror.Source{Backend: mirror.AzureDevOps, Repo: "acme/Wrong", Map: 1}
+
+	if err := puller(newFake(mapItem("", 2), item{id: 2, title: "Two", state: "To Do"}), nil, &bytes.Buffer{}).Pull(mirror.Options{Source: src, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := mirror.ReadSource(out); got.Repo != "acme/"+project {
+		t.Errorf("repo = %q", got.Repo)
+	}
+}
+
+func TestSetupAdviceNamesBothAzureFolders(t *testing.T) {
+	config, ext := t.TempDir(), t.TempDir()
+	for _, stderr := range []string{"", "ERROR: 'devops invoke' is misspelled or not recognized by the system."} {
+		f := newFake()
+		f.fail = azpull.Classify(errors.New("exit status 1"), stderr)
+		if stderr == "" {
+			f.fail = azpull.Classify(azpull.ErrNotInstalled, "")
 		}
+		src := mirror.Source{Backend: mirror.AzureDevOps, Repo: "acme/P", Map: 1}
+		env := map[string]string{"AZURE_CONFIG_DIR": config, "AZURE_EXTENSION_DIR": ext}
+
+		err := puller(f, env, &bytes.Buffer{}).Pull(mirror.Options{Source: src, Out: filepath.Join(t.TempDir(), "m")})
+
+		want := fmt.Sprintf("AZURE_CONFIG_DIR=%q AZURE_EXTENSION_DIR=%q az extension add", config, ext)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("err = %v, want %q", err, want)
+		}
+	}
+}
+
+func TestHTMLTablesAndHeadingsKeepTheirShape(t *testing.T) {
+	body := "<h2><b>Destination</b></h2><p>Wet.</p>" +
+		"<h2>Not yet specified</h2><ul><li><b>Dosing.</b> later &lt;clears-with:&nbsp;2&gt;</li></ul>" +
+		"<table><tr><th>a</th><th>b</th></tr><tr><td>1<br>2</td><td>3</td></tr></table>" +
+		"<table><tr><td>c</td><td>d</td></tr><tr><td>4</td><td>5</td></tr></table>"
+
+	r := pull(t, newFake(item{id: 1, title: "G", state: "To Do", body: body, children: []int{2}}, item{id: 2, title: "Two", state: "To Do"}))
+
+	got := r.read(t, "map.md")
+	for _, want := range []string{"## Destination\n", "| a ", "| 3 ", "<br />", "| c "} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q lacks %q", got, want)
+		}
+	}
+	if strings.Contains(got, "|     |") || len(r.effort.Map.Fog) != 1 || r.effort.Map.Fog[0].ClearsWith != 2 {
+		t.Errorf("empty header or lost anchor: %s", got)
 	}
 }
 
@@ -344,6 +419,13 @@ func TestNoChangeStampMeansNoBackgroundPull(t *testing.T) {
 	f := newFake(mapItem("", 2), item{id: 2, title: "Two", state: "To Do"})
 	r := pull(t, f)
 	f.calls = 0
+
+	// A hand-written stamp must not pass for a change either.
+	source := filepath.Join(r.out, ".source.json")
+	b := r.read(t, ".source.json")
+	if err := os.WriteFile(source, []byte(strings.Replace(b, "{", `{"stamp":"x",`, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	pulled, err := puller(f, nil, &bytes.Buffer{}).PullIfChanged(mirror.Options{Out: r.out})
 
@@ -392,6 +474,7 @@ func TestMapsThatCannotBePulled(t *testing.T) {
 		{"no map", "", "acme/P", nil, "work item #1 does not exist"},
 		{"no children", "", "acme/P", []item{mapItem("")}, "#1 has no child work items"},
 		{"bad organization", "", "evil.test?x/P", nil, "not an Azure DevOps organization/project"},
+		{"shell characters", "", "acme/R&calc", nil, "not an Azure DevOps organization/project"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := mirror.Source{Backend: mirror.AzureDevOps, Repo: tc.repo, Map: 1}

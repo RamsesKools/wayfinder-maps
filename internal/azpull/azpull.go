@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,6 +22,8 @@ type Config struct {
 	AZ     Runner
 	Getenv func(string) string
 	Stderr io.Writer
+	// TrustFile lists the az folders this user has set; "" keeps no list.
+	TrustFile string
 }
 
 const (
@@ -35,9 +36,9 @@ const (
 // backend is one map's mirror.Backend.
 type backend struct {
 	Config
-	src          mirror.Source
-	org, project string
-	env          []string
+	src mirror.Source
+	org string
+	env []string
 	// categories are the state categories by project, then type and state.
 	categories map[string]map[[2]string]string
 }
@@ -48,14 +49,14 @@ func (c Config) Connect(src mirror.Source, account string) (mirror.Backend, erro
 		return nil, mirror.UserError("--account is for GitHub. An Azure DevOps pull uses the az login; to switch, run: az login --allow-no-subscriptions")
 	}
 	org, project, _ := strings.Cut(src.Repo, "/")
-	if !orgRE.MatchString(org) || project == "" || strings.Contains(project, "/") || strings.HasPrefix(project, "-") {
+	if !orgRE.MatchString(org) || !validProject(project) {
 		return nil, mirror.UserError("%q is not an Azure DevOps organization/project", src.Repo)
 	}
 	if src.Map <= 0 {
 		return nil, mirror.UserError("name the map by its work item:\n%s", forms)
 	}
 	src.Backend, src.Auth = mirror.AzureDevOps, "az"
-	b := &backend{Config: c, org: org, project: project, categories: map[string]map[[2]string]string{}}
+	b := &backend{Config: c, org: org, categories: map[string]map[[2]string]string{}}
 	var err error
 	if src.AzureConfigDir, err = b.folder(configVar, src.AzureConfigDir); err != nil {
 		return nil, err
@@ -67,23 +68,63 @@ func (c Config) Connect(src mirror.Source, account string) (mirror.Backend, erro
 	return b, nil
 }
 
-// folder picks the recorded az folder over the environment's, and passes it on
-// to az. A .source.json can come with a cloned repo and az runs code from its
-// extension folder, so a relative recorded path is ignored.
+// validProject rejects what no project name has, and what would reach cmd.exe
+// unquoted: az is a batch file on Windows.
+func validProject(name string) bool {
+	return name != "" && !strings.HasPrefix(name, "-") && !strings.ContainsAny(name, `/&|<>^%"`)
+}
+
+// folder picks the az folder and passes it on to az. A .source.json can come
+// with a cloned repo and az runs code from these folders, so a recorded one
+// counts only if this user has set it in their environment before.
 func (b *backend) folder(name, recorded string) (string, error) {
-	dir := recorded
-	if !filepath.IsAbs(dir) {
-		if dir = b.Getenv(name); dir == "" {
-			return "", nil
-		}
+	var own string
+	if dir := b.Getenv(name); dir != "" {
 		abs, err := filepath.Abs(dir)
 		if err != nil {
 			return "", err
 		}
-		dir = abs
+		own = abs
+	}
+	trusted := b.trusted()
+	dir := own
+	if recorded != "" && (recorded == own || slices.Contains(trusted, name+"="+recorded)) {
+		dir = recorded
+	} else if own == "" && recorded != "" {
+		return "", mirror.UserError("this map names an az folder you have not used: %s=%q. az runs code from it, so if you trust it, pull once with that variable set", name, recorded)
+	}
+	if dir == "" {
+		return "", nil
+	}
+	if dir == own {
+		b.trust(trusted, name+"="+dir)
 	}
 	b.env = append(b.env, name+"="+dir)
 	return dir, nil
+}
+
+func (b *backend) trusted() []string {
+	var list []string
+	if data, err := os.ReadFile(b.TrustFile); err == nil {
+		json.Unmarshal(data, &list)
+	}
+	return list
+}
+
+func (b *backend) trust(list []string, entry string) {
+	if b.TrustFile == "" || slices.Contains(list, entry) {
+		return
+	}
+	data, err := json.Marshal(append(list, entry))
+	if err == nil {
+		err = os.MkdirAll(filepath.Dir(b.TrustFile), 0o700)
+	}
+	if err == nil {
+		err = os.WriteFile(b.TrustFile, data, 0o600)
+	}
+	if err != nil {
+		fmt.Fprintf(b.Stderr, "wayfinder-maps pull: cannot remember %s: %v\n", entry, err)
+	}
 }
 
 func (b *backend) Source() mirror.Source { return b.src }
@@ -167,6 +208,9 @@ func (b *backend) read(ids []int) ([]*workItem, error) {
 // category is the state category of an item, e.g. "Completed".
 func (b *backend) category(it workItem) (string, error) {
 	project := it.Fields.Project
+	if !validProject(project) {
+		return "", fmt.Errorf("work item #%d is in a project with an unusable name: %q", it.ID, project)
+	}
 	states, ok := b.categories[project]
 	if !ok {
 		var types []struct {
@@ -200,6 +244,10 @@ func (b *backend) Fetch() (*mirror.Map, error) {
 		return nil, mirror.UserError("work item #%d does not exist in %s, or you cannot read it", b.src.Map, b.org)
 	}
 	m := *items[0]
+	// Work item ids are organization-wide, so the URL may have named another project.
+	if validProject(m.Fields.Project) {
+		b.src.Repo = b.org + "/" + m.Fields.Project
+	}
 	children := m.linked("System.LinkTypes.Hierarchy-Forward")
 	if len(children) == 0 {
 		return nil, mirror.UserError("work item #%d has no child work items", b.src.Map)
@@ -243,12 +291,6 @@ func (b *backend) batch(ids []int, from int) (*mirror.Batch, error) {
 // ticketURL is the organization-wide browser link, which needs no project name.
 func ticketURL(org string, id int) string {
 	return fmt.Sprintf("https://dev.azure.com/%s/_workitems/edit/%d", org, id)
-}
-
-// ItemURL is the browser link of a work item of an organization/project.
-func ItemURL(repo string, id int) string {
-	org, project, _ := strings.Cut(repo, "/")
-	return fmt.Sprintf("https://dev.azure.com/%s/%s/_workitems/edit/%d", org, url.PathEscape(project), id)
 }
 
 func (b *backend) ticket(it workItem) (mirror.Ticket, error) {
@@ -314,19 +356,18 @@ func (b *backend) explain(err error) error {
 	if !errors.As(err, &ae) {
 		return err
 	}
-	login := "az login --allow-no-subscriptions"
-	if dir := b.src.AzureConfigDir; dir != "" {
-		login = fmt.Sprintf("%s=%q %s", configVar, dir, login)
+	var folders string
+	for _, kv := range b.env {
+		name, dir, _ := strings.Cut(kv, "=")
+		folders += fmt.Sprintf("%s=%q ", name, dir)
 	}
+	login := folders + "az login --allow-no-subscriptions"
+	add := folders + "az extension add --name azure-devops"
 	switch ae.kind {
 	case kindMissing:
-		return mirror.UserError("az is not installed or not on PATH. Install the Azure CLI from https://aka.ms/azure-cli, then run: az extension add --name azure-devops, and: %s", login)
+		return mirror.UserError("az is not installed or not on PATH. Install the Azure CLI from https://aka.ms/azure-cli, then run: %s, and: %s", add, login)
 	case kindNoExtension:
-		where := ""
-		if dir := b.src.AzureExtensionDir; dir != "" {
-			where = fmt.Sprintf(" in %s=%q", extVar, dir)
-		}
-		return mirror.UserError("az has no azure-devops extension%s. Run: az extension add --name azure-devops", where)
+		return mirror.UserError("az has no azure-devops extension. Run: %s", add)
 	case kindNoAuth:
 		return mirror.UserError("az is not logged in, or the login expired. Run: %s", login)
 	case kindRefused:
