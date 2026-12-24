@@ -4,9 +4,8 @@ import {menu} from "./menu.js";
 import {savePrefs, localStore} from "./static.js";
 import {describeUpdate} from "./update.js";
 import {buildHud} from "./hud.js";
-import {mountBrowse} from "./browse.js";
 
-function save(patch) {
+export function save(patch) {
   if (S.static) { savePrefs(localStore(), patch); return Promise.resolve({ok: true}); }
   return fetch("/api/settings", {method: "POST", headers: {"X-Wayfinder": "1"}, body: JSON.stringify(patch)}).catch(function() {});
 }
@@ -60,21 +59,7 @@ export function mountSettings(setStable, resetLayout) {
       if (r && r.ok) { S.ghAccount = v; acct.value = v; } else { acct.classList.add("bad"); }
     });
   };
-  var expDir = document.getElementById("exportdir");
-  var expNote = document.getElementById("exportdirnote");
-  function expError(text) { expDir.classList.toggle("bad", !!text); expNote.textContent = text; expNote.hidden = !text; }
-  expDir.oninput = function() { expError(""); };
-  expDir.onchange = function() {
-    var v = expDir.value.trim();
-    save({exportDir: v}).then(function(r) {
-      if (r && r.ok) { S.exportDir = v; expDir.value = v; return; }
-      if (r) return r.text().then(function(t) { expError(t.trim()); });
-      expError("Could not save the setting.");
-    });
-  };
-  mountBrowse(document.getElementById("exportbrowse"), expDir);
   return function() {
-    expDir.value = S.exportDir;
     zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
     freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); acct.value = S.ghAccount; showUpdate();
   };

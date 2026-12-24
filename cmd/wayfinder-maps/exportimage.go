@@ -31,14 +31,10 @@ func expandHome(dir string) string {
 	return dir
 }
 
-// exportFolder is the folder the save dialog starts in: dir, else the export
-// folder setting, else ~/Downloads. ok is false for a chosen
-// folder that is relative or not there.
+// exportFolder is the folder the save dialog starts in: dir, else ~/Downloads.
+// ok is false for a chosen folder that is relative or not there.
 func exportFolder(dir string) (path string, ok bool) {
 	home, _ := os.UserHomeDir()
-	if dir == "" {
-		dir = loadSettings().ExportDir
-	}
 	chosen := dir != ""
 	if !validExportDir(dir) {
 		return "", false

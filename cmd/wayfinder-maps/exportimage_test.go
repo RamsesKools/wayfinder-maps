@@ -61,13 +61,8 @@ func TestExportEndpoint(t *testing.T) {
 		t.Errorf("saved file: %q %v", got, err)
 	}
 
-	s := loadSettings()
-	s.ExportDir = "~"
-	if err := saveSettings(s); err != nil {
-		t.Fatal(err)
-	}
-	if post("name=b.jpg", true); startedIn != home {
-		t.Errorf("setting folder: dialog in %s", startedIn)
+	if post("name=b.jpg&dir=~", true); startedIn != home {
+		t.Errorf("home folder: dialog in %s", startedIn)
 	}
 	if post("name=b.jpg&dir=~/Downloads", true); startedIn != downloads {
 		t.Errorf("chosen folder: dialog in %s", startedIn)

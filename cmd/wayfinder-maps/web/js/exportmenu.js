@@ -4,6 +4,7 @@ import {S, ctx, setContext} from "./state.js";
 import {painter, fogDim} from "./draw.js";
 import {menu} from "./menu.js";
 import {mountBrowse} from "./browse.js";
+import {save as saveSetting} from "./settings.js";
 import {mapBounds, fitScale, imageName} from "./imagefit.js";
 
 function paint(box, scale, clear) {
@@ -70,11 +71,22 @@ export function mountExport() {
   }
   open.onclick = function() {
     m.open(); showSize(); say(ready() ? "" : "Open a map first.");
-    dir.placeholder = S.exportDir || "~/Downloads";
+    dir.value = S.exportDir; dir.classList.remove("bad");
     save.focus();
   };
   scale.onchange = showSize;
   format.onchange = function() { clearRow.hidden = format.value !== "png"; }; // JPG has no transparency
+  dir.oninput = function() { dir.classList.remove("bad"); say(""); };
+  // The folder is remembered for the next export.
+  dir.onchange = function() {
+    var v = dir.value.trim();
+    saveSetting({exportDir: v}).then(function(r) {
+      if (r && r.ok) { S.exportDir = v; return; }
+      dir.classList.add("bad");
+      if (r) return r.text().then(function(t) { say(t.trim(), true); });
+      say("Could not remember the folder.", true);
+    });
+  };
   mountBrowse(document.getElementById("expbrowse"), dir);
   save.onclick = function() {
     if (!ready() || save.getAttribute("aria-disabled")) return;

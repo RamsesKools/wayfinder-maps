@@ -32,7 +32,7 @@ type settings struct {
 	StableLayout bool `json:"stableLayout"`
 	// FlowDir is the flowchart's direction, apart from the star map's.
 	FlowDir string `json:"flowDir"`
-	// ExportDir is where the native window's image save dialog starts; empty means ~/Downloads.
+	// ExportDir is the folder last chosen in the export menu; empty means ~/Downloads.
 	ExportDir string `json:"exportDir"`
 }
 
