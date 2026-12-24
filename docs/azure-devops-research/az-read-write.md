@@ -174,8 +174,13 @@ Hash instead, without bodies:
 - Hyperlink relations: the test map has none.
 - Paging past one batch, and throttling.
 
+## Decided
+
+- The `.plan/` mirror is Markdown where possible, with extra fields in front matter; other formats only when really needed. So pull converts HTML to Markdown.
+- Out of scope is a tag, `wayfinder:out-of-scope`, on a ticket in a `Completed` state. It works on every process.
+- The alternative, a custom state through an [inherited process](https://learn.microsoft.com/en-us/azure/devops/organizations/settings/work/customize-process-workflow), changes the process for every project using it, and `Completed` allows only one state.
+
 ## Open questions
 
-- HTML items: convert to Markdown in pull (suggested), or render sanitized HTML in the viewer?
-- Basic process: how does a ticket go out of scope without a `Removed` state? A tag such as `wayfinder:out-of-scope` would work.
 - GitHub PR links: depend on an undocumented data provider, or show only hyperlinks and Azure Repos PRs at first?
+- Comments are mirrored as `comments/<n>.json` today, for GitHub too: move them to Markdown?
