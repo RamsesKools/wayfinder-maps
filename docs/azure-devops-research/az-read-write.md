@@ -147,7 +147,8 @@ Hash instead, without bodies:
 | link Azure Repos PR | `az repos pr work-item add --id PR --work-items N` |
 | link any URL | `az boards work-item relation add --relation-type hyperlink --target-url URL` |
 
-- Unverified: an update should keep a Markdown item Markdown, as the format is one-way. Turning an HTML item into Markdown needs a PATCH by `id`, which `invoke` cannot reach.
+- Live: an update keeps a Markdown item Markdown.
+- Turning an HTML item into Markdown needs a PATCH by `id`, which `invoke` cannot reach.
 - `--fields "System.Tags=a; b"` sets the whole field, so read, then add.
 - [Add Comment](https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/comments/add-comment?view=azure-devops-rest-7.1) documents only `text`, but `--query-parameters format=markdown` on the POST works ([#163 notes](https://github.com/RamsesKools/wayfinder-maps/issues/163#issuecomment-8032294915)).
 - A patch can start with `{"op":"test","path":"/rev","value":N}` to fail on a concurrent edit ([update](https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/work-items/update?view=azure-devops-rest-7.1)), which could make claims safe.
@@ -165,6 +166,10 @@ Hash instead, without bodies:
 - Maps: a link query for `Hierarchy-Forward` where the target's `System.Tags` contains one of the five `wayfinder:<type>` tags; the distinct sources are the maps. Live: this finds map 18, and `Contains` matches whole tags only (`wayfinder` finds nothing). A second batch gets titles and progress.
 - A link query caps results like any query (20,000, [limits](https://learn.microsoft.com/en-us/azure/devops/organizations/settings/work/object-limits)).
 - As on GitHub, a map is only found if at least one child is tagged.
+
+## Fog anchors
+
+Live, on a Markdown description saved with `az boards work-item update --description`: `<clears-with: 22>` is silently removed, `&lt;clears-with: 22&gt;` is stored as written, and the item stays Markdown.
 
 ## Still unverified
 

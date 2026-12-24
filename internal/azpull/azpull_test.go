@@ -264,9 +264,10 @@ func TestMapBodyLinksToTicketsBecomeMirrorLinks(t *testing.T) {
 
 func TestHTMLReadsAsMarkdownAndKeepsFogAnchors(t *testing.T) {
 	for name, m := range map[string]item{
-		"markdown":     {format: "markdown", body: "## Not yet specified\r\n\r\n- **Dosing.** later <clears-with: 2>\r\n"},
-		"escaped html": {format: "html", body: "<h2>Not yet specified</h2><ul><li><b>Dosing.</b> later &lt;clears-with: 2&gt;</li></ul>"},
-		"raw html":     {body: "<h2>Not yet specified</h2><ul><li><b>Dosing.</b> later <clears-with: 2></li></ul>"},
+		"entities in markdown": {format: "markdown", body: "## Not yet specified\n\n- **Dosing.** later &lt;clears-with: 2&gt;"},
+		"markdown":             {format: "markdown", body: "## Not yet specified\r\n\r\n- **Dosing.** later <clears-with: 2>\r\n"},
+		"escaped html":         {format: "html", body: "<h2>Not yet specified</h2><ul><li><b>Dosing.</b> later &lt;clears-with: 2&gt;</li></ul>"},
+		"raw html":             {body: "<h2>Not yet specified</h2><ul><li><b>Dosing.</b> later <clears-with: 2></li></ul>"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			m.id, m.title, m.state, m.children = 1, "Greenhouse", "To Do", []int{2}
@@ -277,6 +278,9 @@ func TestHTMLReadsAsMarkdownAndKeepsFogAnchors(t *testing.T) {
 			fog := r.effort.Map.Fog
 			if len(fog) != 1 || fog[0].Title != "Dosing" || fog[0].ClearsWith != 2 {
 				t.Errorf("fog = %+v from %s", fog, r.read(t, "map.md"))
+			}
+			if s := r.read(t, "map.md"); !strings.Contains(s, "later <clears-with: 2>") {
+				t.Errorf("anchor not as written locally: %s", s)
 			}
 			body := r.read(t, "tickets/2-frost.md")
 			for _, want := range []string{"## Question\n", "Below **2 C**?", "| a |"} {

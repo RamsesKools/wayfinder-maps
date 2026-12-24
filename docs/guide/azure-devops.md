@@ -58,8 +58,10 @@ A child you cannot read is left out with a warning.
 A Markdown description is kept as it is, an HTML one is converted to Markdown.
 In HTML, use real headings: a typed `##` stays text.
 
-A fog anchor such as `<clears-with: 23>` survives both formats.
-Whether Azure DevOps itself keeps one when you save a description is not checked yet: if an anchor is missing from `map.md`, look at the work item's source.
+### Write fog anchors escaped
+
+Azure DevOps silently drops `<clears-with: 23>` when you save a description from `az`, also in Markdown.
+Save it as `&lt;clears-with: 23&gt;` instead: it is kept, and `pull` turns it back into `<clears-with: 23>`.
 
 ## When a pull fails
 

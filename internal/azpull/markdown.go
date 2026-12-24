@@ -15,8 +15,12 @@ var html = converter.NewConverter(converter.WithPlugins(
 	base.NewBasePlugin(), commonmark.NewCommonmarkPlugin(), table.NewTablePlugin(),
 ))
 
-// An unescaped fog anchor would be parsed as a tag and lost.
-var rawAnchor = regexp.MustCompile(`<(clears-with:\s*\d+)>`)
+var (
+	// An unescaped fog anchor would be parsed as a tag and lost.
+	rawAnchor = regexp.MustCompile(`<(clears-with:\s*\d+)>`)
+	// Azure DevOps drops a saved anchor unless it is written with entities.
+	escapedAnchor = regexp.MustCompile(`(?:&lt;|\\<)(clears-with:\s*\d+)(?:&gt;|\\?>)`)
+)
 
 // markdown is the description of an item, which is stored as Markdown or HTML.
 func markdown(it workItem) (string, error) {
@@ -27,6 +31,7 @@ func markdown(it workItem) (string, error) {
 			return "", err
 		}
 	}
+	s = escapedAnchor.ReplaceAllString(s, "<$1>")
 	return strings.TrimSpace(strings.ReplaceAll(s, "\r\n", "\n")), nil
 }
 
