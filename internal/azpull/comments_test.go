@@ -77,6 +77,7 @@ func TestCommentTextReadsAsAzureDevOpsShowsIt(t *testing.T) {
 	mention := `<a href="" data-vss-mention="version:2.0,` + guid + `" class="mention-link ">@Sam Lee</a>`
 	for name, tc := range map[string]struct{ format, text, rendered, want string }{
 		"stored entities":  {"markdown", "a &lt; b &amp;&amp; `c &gt; d`\r\n&gt; quoted", "", "a < b && `c > d`\n> quoted"},
+		"bare ampersands":  {"markdown", "https://x.test/?a=1&copy=2&lt=3 &amp;lt;", "", "https://x.test/?a=1&copy=2&lt=3 &lt;"},
 		"markdown mention": {"markdown", "Ask @<" + strings.ToUpper(guid) + ">.", "<p>Ask " + mention + ".</p>", "Ask @Sam Lee."},
 		"encoded mention":  {"markdown", "Ask @&lt;" + guid + "&gt;.", "<p>Ask " + mention + ".</p>", "Ask @Sam Lee."},
 		"nameless mention": {"markdown", "Ask @<" + guid + ">.", "", "Ask @someone."},
@@ -141,6 +142,35 @@ func TestProgressMovesWhileCommentsLoad(t *testing.T) {
 	}
 	if err != nil || !slices.Equal(steps, want) || !slices.Equal(reads, []int{0, 4, 8, 10}) {
 		t.Errorf("err %v, steps %+v, reads %v", err, steps, reads)
+	}
+}
+
+func TestEveryTicketGetsItsOwnCommentsAcrossBatches(t *testing.T) {
+	var ids []int
+	var items []item
+	want := map[int]string{}
+	for id := 2; id <= 452; id++ {
+		ids = append(ids, id)
+		if id%50 == 0 {
+			continue // unreadable
+		}
+		it := item{id: id, title: "T" + strconv.Itoa(id), state: "To Do"}
+		if id%7 == 0 || id > 195 && id < 210 {
+			want[id] = "on " + strconv.Itoa(id)
+			it.comments = []obj{comment("markdown", want[id], "")}
+		}
+		items = append(items, it)
+	}
+
+	r := pull(t, newFake(append(items, mapItem("", ids...))...))
+
+	if len(r.effort.Tickets) != len(items) {
+		t.Errorf("%d tickets, want %d", len(r.effort.Tickets), len(items))
+	}
+	for _, tk := range r.effort.Tickets {
+		if got := strings.Join(bodies(tk.Comments), "|"); got != want[tk.Num] {
+			t.Errorf("#%d comments = %q, want %q", tk.Num, got, want[tk.Num])
+		}
 	}
 }
 

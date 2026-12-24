@@ -50,6 +50,8 @@ var (
 	// A mention in Markdown is only the person's id.
 	mentionID = regexp.MustCompile(`@<([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})>`)
 	htmlTag   = regexp.MustCompile(`<[^>]*>`)
+	// Unescaping all of a text would also turn the "&copy=2" of a URL into "©=2".
+	entity = regexp.MustCompile(`&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);`)
 )
 
 // mentioned is the name in the text of a mention link.
@@ -74,7 +76,7 @@ func commentMarkdown(text, format, rendered string) (string, error) {
 		names[strings.ToLower(m[1])] = mentioned(m[2])
 	}
 	// Azure DevOps stores comment Markdown with HTML entities, also inside code.
-	s, err := toMarkdown(stdhtml.UnescapeString(text), format)
+	s, err := toMarkdown(entity.ReplaceAllStringFunc(text, stdhtml.UnescapeString), format)
 	return mentionID.ReplaceAllStringFunc(s, func(m string) string {
 		if who := names[strings.ToLower(m[2:len(m)-1])]; who != "" {
 			return "@" + who
