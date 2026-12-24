@@ -13,7 +13,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Where the map lives](map-storage/index.md): keep it in Markdown or GitHub issues, and let your agent work with either.
 - [Map format](../guide/map-format.md): the Markdown files behind a map.
 - [Maps kept as GitHub issues](../guide/github-issues.md): the full `pull` reference.
-- [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/`, in batches.
+- [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/` from [a pasted URL](pull.md#paste-a-url) or `owner/repo`, in batches.
   The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
 - [Open a map from GitHub](open-from-github.md): open one straight from the splash.
 - [GitHub comments](ticket-comments.md): read a ticket's or the map issue's comments in the panel, with links to GitHub.

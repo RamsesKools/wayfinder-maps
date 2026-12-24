@@ -27,7 +27,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Export as an image](image-export.md) | The whole map as a PNG or JPG at 1x, 2x or 4x, in the look on screen |
 | [Narrow-screen layout](narrow-screens.md) | Wrapping top bar and a status bar that collapses to a corner |
 | [Custom scrollbars](narrow-screens.md#scrollbars) | Slim scrollbars in the viewer's palette instead of the browser's default ones; long text in the ticket panel wraps |
-| [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/`, with account choice and progress. It uses GraphQL to [fetch 50 tickets per query](pull.md#fast-on-large-maps) where upstream's script goes one ticket at a time, which speeds up pulls a lot |
+| [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/` from `owner/repo` or [a pasted URL](pull.md#paste-a-url), with account choice and progress. It uses GraphQL to [fetch 50 tickets per query](pull.md#fast-on-large-maps) where upstream's script goes one ticket at a time, which speeds up pulls a lot |
 | [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer, in the gear popover with auto-refresh on and in the top bar with it off |
 | [Auto-refresh](pull.md#auto-refresh) | An open GitHub-backed map updates itself within a minute of a change on GitHub, pulling only when something changed |
 | [Open from GitHub](open-from-github.md) | Find a map in a repo and open it from the splash, with account choice, no `pull` first |

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -15,6 +16,8 @@ const DefaultHost = "github.com"
 var (
 	repoPartRE = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 	scpURLRE   = regexp.MustCompile(`^git@([^:]+):`)
+	webURLRE   = regexp.MustCompile(`^(https?://|(www\.)?github\.com/)`)
+	issueRE    = regexp.MustCompile(`^(.+)/issues/([1-9][0-9]*)$`)
 )
 
 // ParseRepo normalises "owner/repo" or a GitHub URL (https, scp-style ssh, with
@@ -49,6 +52,31 @@ func ParseRepo(s string) (string, error) {
 		}
 	}
 	return parts[0] + "/" + parts[1], nil
+}
+
+// ParseMapRef reads pull's first argument: owner/repo or a repo URL (issue 0),
+// or an issue URL.
+func ParseMapRef(s string) (repo string, issue int, err error) {
+	ref := strings.TrimSpace(s)
+	if webURLRE.MatchString(ref) {
+		if i := strings.IndexAny(ref, "?#"); i >= 0 {
+			ref = ref[:i]
+		}
+	}
+	ref = strings.TrimRight(ref, "/")
+	if m := issueRE.FindStringSubmatch(ref); m != nil {
+		ref = m[1]
+		issue, _ = strconv.Atoi(m[2])
+	}
+	repo, err = ParseRepo(ref)
+	// ParseRepo drops trailing paths, which here would name something else.
+	if err != nil || !strings.HasSuffix(strings.TrimSuffix(ref, ".git"), repo) {
+		return "", 0, userErr("%q is not a %s repo or issue. Use one of:\n"+
+			"  <owner>/<repo> <n>\n"+
+			"  https://%[2]s/<owner>/<repo> <n>\n"+
+			"  https://%[2]s/<owner>/<repo>/issues/<n>", s, DefaultHost)
+	}
+	return repo, issue, nil
 }
 
 // MapInfo is a map found in a repo: a parent issue whose sub-issues carry
