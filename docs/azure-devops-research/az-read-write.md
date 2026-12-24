@@ -179,8 +179,8 @@ Hash instead, without bodies:
 - The `.plan/` mirror is Markdown where possible, with extra fields in front matter; other formats only when really needed. So pull converts HTML to Markdown.
 - Out of scope is a tag, `wayfinder:out-of-scope`, on a ticket in a `Completed` state. It works on every process.
 - The alternative, a custom state through an [inherited process](https://learn.microsoft.com/en-us/azure/devops/organizations/settings/work/customize-process-workflow), changes the process for every project using it, and `Completed` allows only one state.
+- Comments move from `comments/<n>.json` to Markdown for both backends: [#170](https://github.com/RamsesKools/wayfinder-maps/issues/170).
 
 ## Open questions
 
 - GitHub PR links: depend on an undocumented data provider, or show only hyperlinks and Azure Repos PRs at first?
-- Comments are mirrored as `comments/<n>.json` today, for GitHub too: move them to Markdown?
