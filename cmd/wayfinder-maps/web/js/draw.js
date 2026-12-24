@@ -17,7 +17,7 @@ import {flowChart} from "./drawflow.js";
 var EASE = 0.28;    // cam eases toward goal each frame
 var FOCUS_RATE = 6; // focus fade rate per second
 var T0 = (window.performance && performance.now ? performance.now() : Date.now());
-var focusEdges = null, focusNum = null, focusMode = null, focusSet = null, fogDim = 1;
+var focusEdges = null, focusNum = null, focusMode = null, focusSet = null, fogLevel = 1;
 
 // focusOf returns the lit part of the graph for the lit category, else the selected ticket; null when nothing dims.
 function focusOf() {
@@ -36,6 +36,8 @@ function categoryOf() {
 }
 
 
+export function fogDim() { return fogLevel; }
+
 // easeFocus moves each node, edge and the fog/endpoints toward their focus opacity.
 // A new edge or node starts at its target so a live update does not flash it in.
 function easeFocus(F, dt) {
@@ -53,7 +55,7 @@ function easeFocus(F, dt) {
     if (e.fa == null) e.fa = F && !F.edges.has(e) ? FOCUS_DIM : 1;
     e.fa = step(e.fa, F && !F.edges.has(e) ? FOCUS_DIM : 1);
   });
-  fogDim = step(fogDim, F ? FOCUS_DIM : 1);
+  fogLevel = step(fogLevel, F ? FOCUS_DIM : 1);
 }
 
 export function startFade(from, to, dur, cb) {
@@ -102,8 +104,8 @@ export function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   paint.backdrop(W, H); // never fades
   ctx.save(); ctx.globalAlpha = S.mapAlpha; ctx.translate(S.ec.x, S.ec.y); ctx.scale(S.ec.s, S.ec.s);
-  paint.world(fogDim);
+  paint.world(fogLevel);
   ctx.restore();
-  paint.labels(fogDim);
+  paint.labels(fogLevel);
   requestAnimationFrame(render);
 }

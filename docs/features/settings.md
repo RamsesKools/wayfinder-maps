@@ -209,6 +209,12 @@ They work in the app, `serve` and every [export](export.md), and combine with `&
 - The compass stays usable, but a direction picked under `?compass=` is not saved either.
 - A missing or unknown value is ignored, so the saved setting or the default applies.
 
+## Export folder
+
+Where the save dialog of [Export as an image](image-export.md) starts in the native window.
+Empty means `~/Downloads`; otherwise give a full path or one starting with `~/`.
+The row is hidden in browsers, which pick their own download folder.
+
 ## Where settings are saved
 
 Settings live in `settings.json` in the `wayfinder-maps` folder of your user config directory (on macOS, `~/Library/Application Support/wayfinder-maps/`), next to `recents.json`.
@@ -228,7 +234,8 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "style": "starmap",
   "theme": "dark",
   "stableLayout": false,
-  "flowDir": "E"
+  "flowDir": "E",
+  "exportDir": ""
 }
 ```
 

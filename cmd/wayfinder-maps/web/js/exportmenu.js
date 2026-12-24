@@ -1,0 +1,86 @@
+// Export image: the whole map, painted by the viewer's own painters onto an offscreen
+// canvas, and the small menu that picks format, scale and (in the native window) folder.
+import {S, ctx, setContext} from "./state.js";
+import {painter, fogDim} from "./draw.js";
+import {menu} from "./menu.js";
+import {mapBounds, fitScale, imageName} from "./imagefit.js";
+
+function paint(box, scale) {
+  var canvas = document.createElement("canvas");
+  canvas.width = Math.round(box.w * scale); canvas.height = Math.round(box.h * scale);
+  var g = canvas.getContext("2d");
+  if (!g) return null;
+  var screen = ctx, was = {cam: S.cam, ec: S.ec, mapAlpha: S.mapAlpha}, p = painter();
+  S.cam = S.ec = {x: -box.x, y: -box.y, s: 1}; S.mapAlpha = 1;
+  setContext(g);
+  try {
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    p.backdrop(box.w, box.h);
+    g.save(); g.translate(-box.x, -box.y); p.world(fogDim()); g.restore();
+    p.labels(fogDim());
+  } finally {
+    setContext(screen); Object.assign(S, was);
+  }
+  return canvas;
+}
+
+// toImage retries smaller when the browser cannot hold a canvas that large.
+function toImage(box, scale, type) {
+  var canvas = paint(box, scale);
+  return new Promise(function(done) {
+    if (canvas) canvas.toBlob(done, type, 0.92); else done(null);
+  }).then(function(blob) {
+    if (blob) return {blob: blob, width: canvas.width, height: canvas.height};
+    if (scale < 0.1) throw new Error("the map is too large for this browser");
+    return toImage(box, scale / 1.5, type);
+  });
+}
+
+function download(blob, name) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function() { URL.revokeObjectURL(a.href); }, 60000);
+}
+
+// The native window ignores download links, so the server saves through a save dialog.
+function saveViaServer(blob, name, dir) {
+  var url = "/api/export?name=" + encodeURIComponent(name) + "&dir=" + encodeURIComponent(dir);
+  return fetch(url, {method: "POST", headers: {"X-Wayfinder": "1"}, body: blob}).then(function(r) {
+    if (!r.ok) return r.text().then(function(t) { throw new Error(t.trim()); });
+    return r.json();
+  }).then(function(d) { return d.path; });
+}
+
+export function mountExport() {
+  var pop = document.getElementById("exportpop"), open = document.getElementById("exportbtn");
+  var format = document.getElementById("expformat"), scale = document.getElementById("expscale");
+  var dir = document.getElementById("expdir"), save = document.getElementById("expsave");
+  var size = document.getElementById("expsize"), note = document.getElementById("expnote");
+  var m = menu(document.getElementById("settings"), open, pop);
+
+  function say(text, failed) { note.textContent = text; note.hidden = !text; note.classList.toggle("failed", !!failed); }
+  function ready() { return S.screen === "map" && !!S.graph; }
+  function showSize() {
+    if (!ready()) { size.textContent = ""; return; }
+    var box = mapBounds(S), s = fitScale(box, +scale.value);
+    size.textContent = Math.round(box.w * s) + " \u00d7 " + Math.round(box.h * s) + (s < +scale.value ? " (capped)" : "");
+  }
+  open.onclick = function() {
+    m.open(); showSize(); say(ready() ? "" : "Open a map first.");
+    dir.placeholder = S.exportDir || "~/Downloads";
+    save.focus();
+  };
+  scale.onchange = showSize;
+  save.onclick = function() {
+    if (!ready() || save.getAttribute("aria-disabled")) return;
+    var ext = format.value, box = mapBounds(S), name = imageName(S.graph.name, ext);
+    save.setAttribute("aria-disabled", "true"); say("");
+    toImage(box, fitScale(box, +scale.value), ext === "jpg" ? "image/jpeg" : "image/png").then(function(img) {
+      var dims = img.width + " \u00d7 " + img.height;
+      if (!S.nativeWindow) { download(img.blob, name); say("Downloaded " + name + ", " + dims); return; }
+      return saveViaServer(img.blob, name, dir.value.trim()).then(function(path) { say(path ? "Saved to " + path + ", " + dims : ""); });
+    }).catch(function(e) { say("Export failed: " + e.message, true); })
+      .then(function() { save.removeAttribute("aria-disabled"); });
+  };
+}

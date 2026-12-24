@@ -8,6 +8,7 @@
 //	wayfinder-maps-webview --version              print the version
 //	wayfinder-maps-webview --check                exit 0 (loading it is the check)
 //	wayfinder-maps-webview --pick-folder          print a chosen folder, or nothing
+//	wayfinder-maps-webview --save-file <path>     print a chosen save path, or nothing
 //	wayfinder-maps-webview --window <url> <title> open the native window
 package main
 
@@ -21,6 +22,21 @@ static char* wf_pick_folder(void) {
 	GtkWidget *dlg = gtk_file_chooser_dialog_new("Open a project folder", NULL,
 		GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
 		"_Cancel", GTK_RESPONSE_CANCEL, "_Open", GTK_RESPONSE_ACCEPT, NULL);
+	char *out = NULL;
+	if (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_ACCEPT)
+		out = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dlg));
+	gtk_widget_destroy(dlg);
+	while (g_main_context_iteration(NULL, FALSE));
+	return out;
+}
+
+static char* wf_save_file(const char *dir, const char *name) {
+	GtkWidget *dlg = gtk_file_chooser_dialog_new("Export image", NULL,
+		GTK_FILE_CHOOSER_ACTION_SAVE,
+		"_Cancel", GTK_RESPONSE_CANCEL, "_Save", GTK_RESPONSE_ACCEPT, NULL);
+	gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dlg), TRUE);
+	gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dlg), dir);
+	gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dlg), name);
 	char *out = NULL;
 	if (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_ACCEPT)
 		out = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dlg));
@@ -46,6 +62,7 @@ import "C"
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"unsafe"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/version"
@@ -54,7 +71,7 @@ import (
 func main() {
 	args := os.Args[1:]
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: wayfinder-maps-webview --version | --check | --pick-folder | --window <url> [title]")
+		fmt.Fprintln(os.Stderr, "usage: wayfinder-maps-webview --version | --check | --pick-folder | --save-file <path> | --window <url> [title]")
 		os.Exit(2)
 	}
 	switch args[0] {
@@ -69,6 +86,17 @@ func main() {
 		}
 		p := C.wf_pick_folder()
 		if p != nil {
+			fmt.Println(C.GoString(p))
+			C.free(unsafe.Pointer(p))
+		}
+	case "--save-file":
+		if len(args) < 2 || C.gtk_init_check(nil, nil) == 0 {
+			os.Exit(1)
+		}
+		cdir, cname := C.CString(filepath.Dir(args[1])), C.CString(filepath.Base(args[1]))
+		defer C.free(unsafe.Pointer(cdir))
+		defer C.free(unsafe.Pointer(cname))
+		if p := C.wf_save_file(cdir, cname); p != nil {
 			fmt.Println(C.GoString(p))
 			C.free(unsafe.Pointer(p))
 		}

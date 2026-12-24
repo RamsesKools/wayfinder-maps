@@ -10,6 +10,7 @@ import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
+import {mountExport} from "./exportmenu.js";
 import {DEFAULT, isDir, isFlowDir} from "./direction.js";
 import {isStatic, loadPrefs, localStore, overrides, watchLook} from "./static.js";
 import {FOCUS_MODES} from "./focus.js";
@@ -17,6 +18,8 @@ import {FOCUS_MODES} from "./focus.js";
 // An exported site has no server: the map comes from graph.json and the server-only UI is hidden by CSS.
 S.static = isStatic(document);
 document.body.classList.toggle("static", S.static);
+S.nativeWindow = !S.static && new URLSearchParams(location.search).has("window");
+document.body.classList.toggle("window", S.nativeWindow);
 
 function resize() {
   canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
@@ -68,6 +71,7 @@ function syncCompass() {
 var syncThemeBtn = mountTheme(document.getElementById("themebtn"), function(theme) { setTheme(theme); syncThemeBtn(); });
 function syncStyle() { syncStyleBtn(); syncThemeBtn(); syncCompass(); applyZoomMode(); }
 var syncSettings = mountSettings(setStable, resetLayout);
+mountExport();
 S.override = overrides(location.search);
 
 // An address override wins over the saved value.
@@ -87,7 +91,7 @@ function bootServer() {
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap"; S.theme = st.theme === "light" ? "light" : "dark";
     S.flowDir = ov(S.override.flowDir, isFlowDir(st.flowDir) ? st.flowDir : DEFAULT);
-    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; syncSettings();
+    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; S.exportDir = typeof st.exportDir === "string" ? st.exportDir : ""; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     var at = resume.boot(init);
     if (at.effort) { S.lastProject = at.project || null; loadMap(at.effort); }

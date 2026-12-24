@@ -26,7 +26,7 @@ func app(dir string) int {
 	defer w.Destroy()
 	w.SetTitle(title)
 	w.SetSize(1120, 820, webview.HintNone)
-	w.Navigate(url)
+	w.Navigate(url + "?window")
 	w.Run()
 	return 0
 }

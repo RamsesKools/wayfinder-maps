@@ -4,7 +4,9 @@
 // State touched by only one module (starfield layers, drag tracking) stays
 // local to that module instead.
 export const canvas = document.getElementById("sky");
-export const ctx = canvas.getContext("2d");
+export let ctx = canvas.getContext("2d");
+// setContext points the painters at another canvas, for the image export.
+export function setContext(c) { ctx = c; }
 export const dpr = Math.max(1, window.devicePixelRatio || 1);
 
 export const S = {
@@ -20,6 +22,10 @@ export const S = {
 
   // Static mode: an exported site with no server behind it (see static.js).
   static: false,
+  // The page is shown in the app's native window, which cannot download files.
+  nativeWindow: false,
+  // Where the native window's image save dialog starts (the stored setting); "" means ~/Downloads.
+  exportDir: "",
 
   // Zoom with the +/- buttons instead of the wheel, so scrolling over an embedded map scrolls the page.
   // zoomButtons is the effective value: the stored setting (zoomPref) unless the page address overrides it.

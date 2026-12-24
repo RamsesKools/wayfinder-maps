@@ -37,7 +37,7 @@ func app(dir string) int {
 
 	h := helperPath()
 	if h != "" {
-		cmd := exec.Command(h, "--window", url, title)
+		cmd := exec.Command(h, "--window", url+"?window", title)
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err == nil {
 			return 0

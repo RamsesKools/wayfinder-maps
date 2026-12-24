@@ -59,7 +59,16 @@ export function mountSettings(setStable, resetLayout) {
       if (r && r.ok) { S.ghAccount = v; acct.value = v; } else { acct.classList.add("bad"); }
     });
   };
+  var expDir = document.getElementById("exportdir");
+  expDir.oninput = function() { expDir.classList.remove("bad"); };
+  expDir.onchange = function() {
+    var v = expDir.value.trim();
+    save({exportDir: v}).then(function(r) {
+      if (r && r.ok) { S.exportDir = v; expDir.value = v; } else { expDir.classList.add("bad"); }
+    });
+  };
   return function() {
+    expDir.value = S.exportDir;
     zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
     freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); acct.value = S.ghAccount; showUpdate();
   };

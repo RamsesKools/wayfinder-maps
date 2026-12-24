@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -31,6 +32,29 @@ func pickFolder() string {
 			return ""
 		}
 		return strings.TrimSpace(string(out))
+	}
+	return ""
+}
+
+// pickSave is pickFolder's counterpart for a save dialog in dir.
+func pickSave(dir, name string) string {
+	path := filepath.Join(dir, name)
+	if h := helperPath(); h != "" {
+		if out, err := exec.Command(h, "--save-file", path).Output(); err == nil {
+			return strings.TrimSpace(string(out))
+		}
+	}
+	for _, args := range [][]string{
+		{"zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Export image", "--filename=" + path},
+		{"kdialog", "--getsavefilename", path},
+	} {
+		if _, err := exec.LookPath(args[0]); err == nil {
+			out, err := exec.Command(args[0], args[1:]...).Output()
+			if err != nil {
+				return ""
+			}
+			return strings.TrimSpace(string(out))
+		}
 	}
 	return ""
 }
