@@ -13,7 +13,7 @@ import (
 
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 
-	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 func graphTicket(num int, typ wayfinder.Type, answered bool, pr string, afk bool, blocked ...int) *wayfinder.Ticket {
@@ -144,10 +144,10 @@ func TestPullEndpoint(t *testing.T) {
 	var pulled []string
 	old := runPull
 	var fail error
-	runPull = func(e string, progress func(ghpull.Step)) error {
+	runPull = func(e string, progress func(mirror.Step)) error {
 		pulled = append(pulled, e)
-		progress(ghpull.Step{Done: 1, Total: 3, Batches: 1})
-		progress(ghpull.Step{Done: 2, Total: 4, Batch: 1, Batches: 2})
+		progress(mirror.Step{Done: 1, Total: 3, Batches: 1})
+		progress(mirror.Step{Done: 2, Total: 4, Batch: 1, Batches: 2})
 		return fail
 	}
 	defer func() { runPull = old }()

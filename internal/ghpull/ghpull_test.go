@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -11,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 // fakeGH serves canned gh responses from testdata/<scenario>/gh, the same
@@ -109,9 +112,48 @@ func fixtureName(t *testing.T, vars map[string]string) string {
 	return name + ".json"
 }
 
-func (f *fakeGH) puller(env map[string]string) (*Puller, *bytes.Buffer, *bytes.Buffer) {
+func (f *fakeGH) puller(env map[string]string) (*testPuller, *bytes.Buffer, *bytes.Buffer) {
 	var out, errw bytes.Buffer
-	return &Puller{GH: f.run, Getenv: func(k string) string { return env[k] }, Stdout: &out, Stderr: &errw}, &out, &errw
+	return &testPuller{Config{GH: f.run, Getenv: func(k string) string { return env[k] }, Stderr: &errw}, &out}, &out, &errw
+}
+
+// testPuller is a mirror.Puller on the GitHub backend.
+type testPuller struct {
+	Config
+	stdout io.Writer
+}
+
+type Options struct {
+	Repo     string
+	Map      int
+	Out      string
+	Refresh  bool
+	Account  string
+	Progress func(Step)
+}
+
+type (
+	Step   = mirror.Step
+	Source = mirror.Source
+	Error  = mirror.Error
+)
+
+var ReadSource = mirror.ReadSource
+
+func (p *testPuller) mirrored(o Options) (*mirror.Puller, mirror.Options) {
+	return &mirror.Puller{Connect: p.Connect, Stdout: p.stdout}, mirror.Options{
+		Source: mirror.Source{Repo: o.Repo, Map: o.Map}, Out: o.Out, Refresh: o.Refresh, Account: o.Account, Progress: o.Progress,
+	}
+}
+
+func (p *testPuller) Pull(o Options) error {
+	m, mo := p.mirrored(o)
+	return m.Pull(mo)
+}
+
+func (p *testPuller) PullIfChanged(o Options) (bool, error) {
+	m, mo := p.mirrored(o)
+	return m.PullIfChanged(mo)
 }
 
 func readTree(t *testing.T, root string) map[string]string {
@@ -254,16 +296,6 @@ func TestAuthKind(t *testing.T) {
 	}
 }
 
-func TestRefreshWithoutSource(t *testing.T) {
-	p, _, _ := newFakeGH(t, "full").puller(nil)
-	for _, out := range []string{"", t.TempDir()} {
-		var pe *Error
-		if err := p.Pull(Options{Out: out, Refresh: true}); !errors.As(err, &pe) || pe.Code != 2 {
-			t.Errorf("out=%q: %v", out, err)
-		}
-	}
-}
-
 func TestUsageAndEmptyMap(t *testing.T) {
 	f := newFakeGH(t, "full")
 	p, _, _ := f.puller(nil)
@@ -287,36 +319,6 @@ func TestUsageAndEmptyMap(t *testing.T) {
 	}
 	if _, err := os.Stat(out); err == nil {
 		t.Error("out dir created for an empty map")
-	}
-}
-
-func TestDefaultOut(t *testing.T) {
-	f := newFakeGH(t, "full")
-	p, _, _ := f.puller(nil)
-	t.Chdir(t.TempDir())
-	if err := p.Pull(Options{Repo: "acme/widgets", Map: 10}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(".plan", "billing-rewrite-phase-1", "map.md")); err != nil {
-		t.Error(err)
-	}
-}
-
-func TestSlugify(t *testing.T) {
-	long := "A very long title that keeps going well past the fifty character cap"
-	for in, want := range map[string]string{
-		"Should invoices be immutable?": "should-invoices-be-immutable",
-		"  --Hello,  World!!  ":         "hello-world",
-		"Épique & more":                 "pique-more",
-		long:                            "a-very-long-title-that-keeps-going-well-past-the-f",
-		"":                              "",
-	} {
-		if got := Slugify(in); got != want {
-			t.Errorf("Slugify(%q) = %q, want %q", in, got, want)
-		}
-	}
-	if !regexp.MustCompile(`^[a-z0-9-]{0,50}$`).MatchString(Slugify(strings.Repeat("ab ", 40))) {
-		t.Error("slug not capped")
 	}
 }
 

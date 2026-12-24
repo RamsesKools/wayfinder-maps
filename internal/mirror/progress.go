@@ -1,4 +1,4 @@
-package ghpull
+package mirror
 
 import (
 	"fmt"

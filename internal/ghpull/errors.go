@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 // Kind classifies why a gh call failed.
@@ -20,7 +22,7 @@ const (
 	KindRateLimit      // primary or secondary rate limit
 )
 
-// GHError is a failed gh call. Runners return it so Pull can explain the
+// GHError is a failed gh call. Runners return it so Explain can put the
 // failure in terms the user can act on.
 type GHError struct {
 	Kind     Kind
@@ -83,29 +85,33 @@ func endpointOf(args []string) string {
 	return strings.Join(args[:min(len(args), 2)], " ")
 }
 
-// explain turns a gh failure into a message that says what to do next. who
-// names the credentials in use, e.g. "gh account 'alice'".
-func explain(err error, who string) error {
+// Explain turns a gh failure into a message that says what to do next. who
+// names the credentials in use, e.g. "gh account 'alice'", or "" for the active
+// account.
+func Explain(err error, who string) error {
+	if who == "" {
+		who = "the active gh account"
+	}
 	var ge *GHError
 	if !errors.As(err, &ge) {
 		return err
 	}
 	switch ge.Kind {
 	case KindMissing:
-		return userErr("gh is not installed or not on PATH. Install it from https://cli.github.com, then run: gh auth login")
+		return mirror.UserError("gh is not installed or not on PATH. Install it from https://cli.github.com, then run: gh auth login")
 	case KindNoAuth:
-		return userErr("gh is not logged in. Run: gh auth login (or set GH_TOKEN)")
+		return mirror.UserError("gh is not logged in. Run: gh auth login (or set GH_TOKEN)")
 	case KindRateLimit:
-		return userErr("GitHub rate limited %s: %s. Wait and pull again; see the reset time with: gh api rate_limit", who, ge.reason())
+		return mirror.UserError("GitHub rate limited %s: %s. Wait and pull again; see the reset time with: gh api rate_limit", who, ge.reason())
 	case KindForbidden:
 		if ge.Status == 401 {
-			return userErr("GitHub rejected %s (HTTP 401). The login may have expired; check with: gh auth status", who)
+			return mirror.UserError("GitHub rejected %s (HTTP 401). The login may have expired; check with: gh auth status", who)
 		}
 		why := ": " + ge.reason()
 		if ge.Status != 0 {
 			why = fmt.Sprintf(" (HTTP %d)", ge.Status)
 		}
-		return userErr("cannot read %s as %s%s. Check the repo name and issue number, and that this account can see the repo; check with: gh auth status", ge.Endpoint, who, why)
+		return mirror.UserError("cannot read %s as %s%s. Check the repo name and issue number, and that this account can see the repo; check with: gh auth status", ge.Endpoint, who, why)
 	}
 	return fmt.Errorf("%v", ge)
 }
@@ -113,13 +119,4 @@ func explain(err error, who string) error {
 // reason is gh's message, ready to be followed by a full stop.
 func (e *GHError) reason() string {
 	return strings.TrimSuffix(strings.TrimPrefix(e.Detail, "gh: "), ".")
-}
-
-// Explain is explain for callers outside Pull; who names the credentials, e.g.
-// "gh account 'alice'", or "" for the active account.
-func Explain(err error, who string) error {
-	if who == "" {
-		who = "the active gh account"
-	}
-	return explain(err, who)
 }

@@ -42,7 +42,7 @@ func (f *fakeGH) ran(operation string) int {
 }
 
 // probed is a mirror of the full scenario, pulled while the probe answered one ticket per page.
-func probed(t *testing.T, pages ...[]object) (*fakeGH, *Puller, string) {
+func probed(t *testing.T, pages ...[]object) (*fakeGH, *testPuller, string) {
 	t.Helper()
 	f := fixtures(t)
 	f.saveProbe("2026-01-01T00:00:00Z", pages...)
@@ -55,7 +55,7 @@ func probed(t *testing.T, pages ...[]object) (*fakeGH, *Puller, string) {
 	return f, p, out
 }
 
-func ifChanged(t *testing.T, p *Puller, out string) bool {
+func ifChanged(t *testing.T, p *testPuller, out string) bool {
 	t.Helper()
 	pulled, err := p.PullIfChanged(Options{Out: out})
 	if err != nil {

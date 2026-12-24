@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 // Seams for tests: the gh runner and the user cache dir.
@@ -21,7 +22,7 @@ var (
 )
 
 // runOpen pulls a map into o.Out in-process, serialised with refresh pulls.
-var runOpen = func(o ghpull.Options, progress func(ghpull.Step)) error {
+var runOpen = func(o mirror.Options, progress func(mirror.Step)) error {
 	pullMu.Lock()
 	defer pullMu.Unlock()
 	o.Progress = progress
@@ -77,7 +78,7 @@ func rememberRepo(repo string) {
 // isCachedMirror reports whether path is a mirror the viewer pulled into the user cache dir.
 func isCachedMirror(path string) bool {
 	cache, err := userCacheDir()
-	return err == nil && ghpull.IsMirror(cache, path)
+	return err == nil && mirror.IsMirror(cache, path)
 }
 
 // needsHeader answers 400 unless the request has the method and the custom
@@ -97,7 +98,7 @@ func ghError(w http.ResponseWriter, err error, account string) {
 	}
 	err = ghpull.Explain(err, who)
 	code := http.StatusBadGateway
-	var pe *ghpull.Error
+	var pe *mirror.Error
 	if errors.As(err, &pe) {
 		code = http.StatusBadRequest
 	}
@@ -105,8 +106,8 @@ func ghError(w http.ResponseWriter, err error, account string) {
 }
 
 // streamSSE runs fn and streams its progress as SSE: "progress" with a
-// ghpull.Step, then "done" with the data or "error" {message}.
-func streamSSE(w http.ResponseWriter, fn func(progress func(ghpull.Step)) (any, error)) {
+// mirror.Step, then "done" with the data or "error" {message}.
+func streamSSE(w http.ResponseWriter, fn func(progress func(mirror.Step)) (any, error)) {
 	fl, _ := w.(http.Flusher)
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -117,8 +118,8 @@ func streamSSE(w http.ResponseWriter, fn func(progress func(ghpull.Step)) (any, 
 			fl.Flush()
 		}
 	}
-	send("progress", ghpull.Step{})
-	data, err := fn(func(s ghpull.Step) { send("progress", s) })
+	send("progress", mirror.Step{})
+	data, err := fn(func(s mirror.Step) { send("progress", s) })
 	if err != nil {
 		send("error", map[string]string{"message": err.Error()})
 		return
@@ -203,7 +204,7 @@ func registerGitHub(mux *http.ServeMux, writeJSON func(http.ResponseWriter, any)
 			http.Error(w, "repo, map and the user cache dir are required", http.StatusBadRequest)
 			return
 		}
-		path, ok := ghpull.FindMirror(cache, repo, num)
+		path, ok := mirror.FindMirror(cache, mirror.GitHub, repo, num)
 		writeJSON(w, map[string]any{"cached": ok, "path": path})
 	})
 
@@ -226,9 +227,9 @@ func registerGitHub(mux *http.ServeMux, writeJSON func(http.ResponseWriter, any)
 			http.Error(w, cerr.Error(), http.StatusInternalServerError)
 			return
 		}
-		out := ghpull.MirrorDir(cache, repo, q.Get("title"), num)
-		streamSSE(w, func(progress func(ghpull.Step)) (any, error) {
-			if err := runOpen(ghpull.Options{Repo: repo, Map: num, Out: out, Account: q.Get("account")}, progress); err != nil {
+		out := mirror.MirrorDir(cache, mirror.GitHub, repo, q.Get("title"), num)
+		streamSSE(w, func(progress func(mirror.Step)) (any, error) {
+			if err := runOpen(mirror.Options{Source: mirror.Source{Repo: repo, Map: num}, Out: out, Account: q.Get("account")}, progress); err != nil {
 				return nil, err
 			}
 			rememberRepo(repo)
@@ -236,7 +237,7 @@ func registerGitHub(mux *http.ServeMux, writeJSON func(http.ResponseWriter, any)
 		})
 	})
 
-	// Delete a cached GitHub mirror and forget its recents entry. Unlike
+	// Delete a cached mirror and forget its recents entry. Unlike
 	// /api/recents/remove this touches files, so it only ever accepts a mirror
 	// inside the user cache dir.
 	mux.HandleFunc("/api/recents/cleanup", func(w http.ResponseWriter, r *http.Request) {
@@ -246,7 +247,7 @@ func registerGitHub(mux *http.ServeMux, writeJSON func(http.ResponseWriter, any)
 		path := r.URL.Query().Get("project")
 		cache, err := userCacheDir()
 		if err == nil {
-			err = ghpull.RemoveMirror(cache, path)
+			err = mirror.RemoveMirror(cache, path)
 		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)

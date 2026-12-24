@@ -27,8 +27,14 @@ const probeQuery = `query WayfinderProbe($owner: String!, $name: String!, $numbe
   }
 }`
 
-// stamp is a hash of the probe's answer: it moves when the map does.
-func (p *Puller) stamp(token, repo string, num int) (string, error) {
+// Stamp is a hash of the probe's answer: it moves when the map does.
+func (b *backend) Stamp() (string, error) {
+	stamp, err := b.probe()
+	return stamp, b.explain(err)
+}
+
+func (b *backend) probe() (string, error) {
+	repo, num := b.src.Repo, b.src.Map
 	owner, name, _ := strings.Cut(repo, "/")
 	subject := fmt.Sprintf("%s#%d", repo, num)
 	h := sha256.New()
@@ -45,7 +51,7 @@ func (p *Puller) stamp(token, repo string, num int) (string, error) {
 				} `json:"issue"`
 			} `json:"repository"`
 		}
-		if err := graphql(p.GH, token, subject, &res, probeQuery, vars...); err != nil {
+		if err := graphql(b.GH, b.token, subject, &res, probeQuery, vars...); err != nil {
 			return "", err
 		}
 		m := res.Repository.Issue
