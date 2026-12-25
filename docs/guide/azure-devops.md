@@ -54,7 +54,7 @@ A Predecessor that is not a child of the map stays in `blocked_by`, so `lint` re
 
 An `implement` ticket gets its `pr:` from the work item's links.
 
-![An implement ticket with its PR chip](../images/azure-devops-pr.png)
+![Two implement tickets of one Azure DevOps map, with an Azure Repos PR chip and a GitHub PR chip](../images/azure-devops-pr.png)
 
 | Link on the work item | Result |
 | --- | --- |

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 function element(tag) {
   const children = [], parts = {};
   return {
-    tag, children, style: {},
+    tag, children, textContent: tag, style: {},
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     appendChild(c) { children.push(c); return c; },
     setAttribute() {}, addEventListener() {},
@@ -25,6 +25,7 @@ globalThis.document = {
 };
 globalThis.window = { open: (url) => { opened.push(url); return {}; } };
 
+const { tracker } = await import("../web/js/tracker.js");
 const { S } = await import("../web/js/state.js");
 const { fillPanel, fillMapPanel, openExternal } = await import("../web/js/panel.js");
 
@@ -51,6 +52,20 @@ test("the panel links web URLs from map data", () => {
 
 test("the panel never links a script URL from map data", () => {
   assert.deepEqual(fill("javascript:alert(1)"), Array(5).fill(undefined));
+});
+
+test("the PR chip draws the icon of where the PR lives, whatever the map's tracker", () => {
+  for (const [url, backend] of [["https://github.com/o/r/pull/12", "github"], ["https://dev.azure.com/o/p/_git/r/pullrequest/7", "azure-devops"]]) {
+    for (const map of ["github", "azure-devops"]) {
+      reset();
+      S.nodes = [];
+      S.graph = { name: "m", body: "", backend: map };
+      fillPanel({ num: 1, title: "t", status: "open", body: "", pr: url });
+      const chip = all(panel.querySelector(".meta")).find((e) => e.tag === "a");
+      assert.equal(chip.innerHTML, tracker(backend).mark, url);
+      assert.match(chip.children[0].textContent, /^PR #\d+$/);
+    }
+  }
 });
 
 test("openExternal opens web URLs only", () => {

@@ -4,7 +4,7 @@ import {S} from "./state.js";
 import {el, pad2, glyphSvg, isWebURL, linkOut, prLabel} from "./util.js";
 import {GLYPH} from "./theme.js";
 import {mdToHtml} from "./markdown.js";
-import {tracker} from "./tracker.js";
+import {tracker, prTracker} from "./tracker.js";
 import {commentCountLabel, commentDate, commentPreview, commentToggleLabel} from "./comments.js";
 
 const CHEVRON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -101,7 +101,9 @@ function scrollToComments() {
 }
 
 function prChip(url) {
-  var a = el("a", "c pr", prLabel(url));
+  var a = el("a", "c pr"), t = prTracker(url);
+  if (t) a.innerHTML = t.mark;
+  a.appendChild(el("span", null, prLabel(url)));
   linkOut(a, url); a.title = url;
   return a;
 }
