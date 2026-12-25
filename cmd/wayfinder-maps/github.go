@@ -7,8 +7,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
@@ -27,52 +25,6 @@ var runOpen = func(o mirror.Options, progress func(mirror.Step)) error {
 	defer pullMu.Unlock()
 	o.Progress = progress
 	return newPuller(ghRunner, io.Discard, io.Discard).Pull(o)
-}
-
-// maxRememberedRepos caps the repos kept for the picker's dropdown.
-const maxRememberedRepos = 10
-
-func reposFile() (string, error) {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "wayfinder-maps", "github-repos.json"), nil
-}
-
-// rememberedRepos are the repos maps were opened from, newest first.
-func rememberedRepos() []string {
-	f, err := reposFile()
-	if err != nil {
-		return nil
-	}
-	b, err := os.ReadFile(f)
-	if err != nil {
-		return nil
-	}
-	var repos []string
-	json.Unmarshal(b, &repos)
-	return repos
-}
-
-func rememberRepo(repo string) {
-	f, err := reposFile()
-	if err != nil {
-		return
-	}
-	out := []string{repo}
-	for _, r := range rememberedRepos() {
-		if r != repo {
-			out = append(out, r)
-		}
-	}
-	if len(out) > maxRememberedRepos {
-		out = out[:maxRememberedRepos]
-	}
-	os.MkdirAll(filepath.Dir(f), 0o755)
-	if b, err := json.Marshal(out); err == nil {
-		os.WriteFile(f, b, 0o644)
-	}
 }
 
 // isCachedMirror reports whether path is a mirror the viewer pulled into the user cache dir.
@@ -143,7 +95,7 @@ func registerGitHub(mux *http.ServeMux, writeJSON func(http.ResponseWriter, any)
 		if !needsHeader(w, r, http.MethodGet) {
 			return
 		}
-		repos := rememberedRepos()
+		repos := rememberedRepos(githubRepos)
 		seen := map[string]bool{}
 		for _, r := range repos {
 			seen[strings.ToLower(r)] = true
@@ -178,63 +130,22 @@ func registerGitHub(mux *http.ServeMux, writeJSON func(http.ResponseWriter, any)
 			ghError(w, err, account)
 			return
 		}
+		// A map's own URL preselects it.
+		_, selected, _ := ghpull.ParseMapRef(r.URL.Query().Get("repo"))
 		maps, err := ghpull.ListMaps(ghRunner, token, repo)
 		if err != nil {
 			ghError(w, err, account)
 			return
 		}
 		if maps == nil {
-			maps = []ghpull.MapInfo{}
+			maps = []mirror.MapInfo{}
 		}
-		writeJSON(w, map[string]any{"repo": repo, "maps": maps})
+		writeJSON(w, map[string]any{"repo": repo, "maps": maps, "selected": selected})
 	})
 
-	// Pull a map into the user cache dir, streaming progress as SSE. The
-	// "done" event carries the mirror's path, which the client then opens.
-	// Whether the map already has a cached mirror, which the picker opens
-	// straight away and then refreshes.
-	mux.HandleFunc("/api/github/cached", func(w http.ResponseWriter, r *http.Request) {
-		if !needsHeader(w, r, http.MethodGet) {
-			return
-		}
-		repo, err := ghpull.ParseRepo(r.URL.Query().Get("repo"))
-		num, nerr := strconv.Atoi(r.URL.Query().Get("map"))
-		cache, cerr := userCacheDir()
-		if err != nil || nerr != nil || cerr != nil {
-			http.Error(w, "repo, map and the user cache dir are required", http.StatusBadRequest)
-			return
-		}
-		path, ok := mirror.FindMirror(cache, mirror.GitHub, repo, num)
-		writeJSON(w, map[string]any{"cached": ok, "path": path})
-	})
-
-	mux.HandleFunc("/api/github/open", func(w http.ResponseWriter, r *http.Request) {
-		if !needsHeader(w, r, http.MethodPost) {
-			return
-		}
-		q := r.URL.Query()
-		repo, err := ghpull.ParseRepo(q.Get("repo"))
-		num, nerr := strconv.Atoi(q.Get("map"))
-		cache, cerr := userCacheDir()
-		switch {
-		case err != nil:
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		case nerr != nil || num <= 0:
-			http.Error(w, "map must be a positive issue number", http.StatusBadRequest)
-			return
-		case cerr != nil:
-			http.Error(w, cerr.Error(), http.StatusInternalServerError)
-			return
-		}
-		out := mirror.MirrorDir(cache, mirror.GitHub, repo, q.Get("title"), num)
-		streamSSE(w, func(progress func(mirror.Step)) (any, error) {
-			if err := runOpen(mirror.Options{Source: mirror.Source{Repo: repo, Map: num}, Out: out, Account: q.Get("account")}, progress); err != nil {
-				return nil, err
-			}
-			rememberRepo(repo)
-			return map[string]string{"path": out}, nil
-		})
+	registerMirrors(mux, writeJSON, mirrorRoutes{
+		prefix: "/api/github", backend: mirror.GitHub, reposFile: githubRepos,
+		parseRepo: ghpull.ParseRepo, number: "issue number",
 	})
 
 	// Delete a cached mirror and forget its recents entry. Unlike

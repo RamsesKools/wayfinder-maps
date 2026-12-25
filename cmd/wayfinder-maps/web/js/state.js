@@ -64,6 +64,10 @@ export const S = {
 
   // Default gh account for pull and Open from GitHub; "" means the active one.
   ghAccount: "",
+  // Where az keeps its login; "" means its default folder.
+  azureConfigDir: "",
+  // The tracker chosen on the splash.
+  splashTracker: "github",
 
   // Map style: the chosen setting, and the style the open map is currently drawn in.
   style: "starmap",

@@ -28,7 +28,7 @@ func isolateGitHub(t *testing.T, gh ghpull.Runner) (cache string) {
 }
 
 func call(h http.Handler, method, target string, header bool) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(method, target, nil)
+	req := httptest.NewRequest(method, "http://localhost"+target, nil)
 	if header {
 		req.Header.Set("X-Wayfinder", "1")
 	}
@@ -96,8 +96,8 @@ func TestGitHubReposListsRememberedReposFirstThenRecentOnesWithoutDuplicates(t *
 		}
 		return []byte(`[{"type":"PushEvent","repo":{"name":"acme/widgets"}},{"type":"PushEvent","repo":{"name":"acme/gadgets"}}]`), nil
 	})
-	rememberRepo("zed/old")
-	rememberRepo("acme/gadgets")
+	rememberRepo(githubRepos, "zed/old")
+	rememberRepo(githubRepos, "acme/gadgets")
 
 	rec := call(newServer(""), "GET", "/api/github/repos?account=bob", true)
 
@@ -115,7 +115,7 @@ func TestGitHubReposListsRememberedReposFirstThenRecentOnesWithoutDuplicates(t *
 
 func TestGitHubReposStillAnswersWithRememberedReposWhenGitHubFails(t *testing.T) {
 	isolateGitHub(t, func(string, ...string) ([]byte, error) { return nil, errBoom })
-	rememberRepo("zed/old")
+	rememberRepo(githubRepos, "zed/old")
 
 	rec := call(newServer(""), "GET", "/api/github/repos", true)
 
@@ -136,7 +136,7 @@ func TestGitHubMapsEndpointValidatesTheRepoAndListsMaps(t *testing.T) {
 	rec := call(h, "GET", "/api/github/maps?repo="+url.QueryEscape("https://github.com/acme/widgets.git"), true)
 	var res struct {
 		Repo string
-		Maps []ghpull.MapInfo
+		Maps []mirror.MapInfo
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil || res.Repo != "acme/widgets" || len(res.Maps) != 1 || res.Maps[0].Percent != 75 || res.Maps[0].Number != 2 {
 		t.Errorf("res = %+v, err = %v, body %s", res, err, rec.Body)
@@ -169,7 +169,7 @@ func TestOpeningFromGitHubPullsIntoTheCacheRemembersTheRepoAndStreamsTheResult(t
 	if !strings.Contains(body, "event: progress") || !strings.Contains(body, "event: done") || !strings.Contains(body, strings.ReplaceAll(want, `\`, `\\`)) {
 		t.Errorf("stream = %q", body)
 	}
-	if repos := rememberedRepos(); len(repos) != 1 || repos[0] != "acme/widgets" {
+	if repos := rememberedRepos(githubRepos); len(repos) != 1 || repos[0] != "acme/widgets" {
 		t.Errorf("remembered = %v", repos)
 	}
 }
@@ -185,7 +185,7 @@ func TestOpeningFromGitHubReportsAFailedPullAsAnErrorEventAndRemembersNothing(t 
 	if body := rec.Body.String(); !strings.Contains(body, "event: error") || strings.Contains(body, "event: done") {
 		t.Errorf("stream = %q", body)
 	}
-	if repos := rememberedRepos(); len(repos) != 0 {
+	if repos := rememberedRepos(githubRepos); len(repos) != 0 {
 		t.Errorf("remembered = %v", repos)
 	}
 }

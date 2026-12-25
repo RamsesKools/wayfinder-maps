@@ -81,17 +81,6 @@ func ParseMapRef(s string) (repo string, issue int, err error) {
 	return repo, issue, nil
 }
 
-// MapInfo is a map found in a repo: a parent issue whose sub-issues carry
-// wayfinder labels.
-type MapInfo struct {
-	Number    int    `json:"number"`
-	Title     string `json:"title"`
-	Closed    bool   `json:"closed"`
-	Completed int    `json:"completed"`
-	Total     int    `json:"total"`
-	Percent   int    `json:"percent"`
-}
-
 // mapsQuery scans the 100 most recently updated issues in one request. Labels
 // are read from the first 30 sub-issues, which is plenty to spot a map.
 const mapsQuery = `
@@ -109,7 +98,7 @@ query($owner: String!, $name: String!) {
 
 // ListMaps finds the maps in repo, open ones first (most recently updated
 // first within each group), closed ones after.
-func ListMaps(gh Runner, token, repo string) ([]MapInfo, error) {
+func ListMaps(gh Runner, token, repo string) ([]mirror.MapInfo, error) {
 	owner, name, _ := strings.Cut(repo, "/")
 	var res struct {
 		Repository struct {
@@ -131,12 +120,12 @@ func ListMaps(gh Runner, token, repo string) ([]MapInfo, error) {
 	if err := graphql(gh, token, repo, &res, mapsQuery, "-f", "owner="+owner, "-f", "name="+name); err != nil {
 		return nil, err
 	}
-	var open, closed []MapInfo
+	var open, closed []mirror.MapInfo
 	for _, n := range res.Repository.Issues.Nodes {
 		if n.Summary.Total == 0 || !hasWayfinderChild(n.SubIssues.Nodes) {
 			continue
 		}
-		m := MapInfo{Number: n.Number, Title: n.Title, Closed: n.State == "CLOSED",
+		m := mirror.MapInfo{Number: n.Number, Title: n.Title, Closed: n.State == "CLOSED",
 			Completed: n.Summary.Completed, Total: n.Summary.Total, Percent: n.Summary.PercentCompleted}
 		if m.Closed {
 			closed = append(closed, m)

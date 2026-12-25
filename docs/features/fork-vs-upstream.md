@@ -33,6 +33,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer, in the gear popover with auto-refresh on and in the top bar with it off |
 | [Auto-refresh](pull.md#auto-refresh) | An open GitHub or Azure DevOps map updates itself within a minute of a change, pulling only when something changed |
 | [Open from GitHub](open-from-github.md) | Find a map in a repo and open it from the splash, with account choice, no `pull` first |
+| [Open from Azure DevOps](open-from-azure-devops.md) | Find a map in an Azure DevOps project and open it from the splash, with no `pull` first |
 | [Comments in the ticket panel](ticket-comments.md) | A mirrored ticket shows its comments under the body, with links to GitHub or Azure DevOps; the map's body and comments open from the bottom bar; `export --no-comments` leaves the text out |
 | [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash, in a second column on wide screens; a [reload or new tab](recent-maps.md#reloads-and-new-tabs) keeps the open map |
 | [GitHub adapter in the skill](map-storage/index.md#choose-a-backend) | Agents chart, claim and resolve a map kept as GitHub issues, using `gh` |

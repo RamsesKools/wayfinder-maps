@@ -18,7 +18,7 @@ var azRunner azpull.Runner = azpull.AZ
 // newPuller is the seam for the gh runner and the environment.
 func newPuller(gh ghpull.Runner, stdout, stderr io.Writer) *mirror.Puller {
 	github := ghpull.Config{GH: gh, Getenv: os.Getenv, DefaultAccount: loadSettings().GHAccount, Stderr: stderr}
-	azure := azpull.Config{AZ: azRunner, Getenv: os.Getenv, Stderr: stderr}
+	azure := azpull.Config{AZ: azRunner, Getenv: os.Getenv, Setting: azureSetting, Stderr: stderr}
 	if dir, err := os.UserConfigDir(); err == nil {
 		azure.TrustFile = filepath.Join(dir, "wayfinder-maps", "azure-folders.json")
 	}

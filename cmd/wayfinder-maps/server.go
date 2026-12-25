@@ -14,12 +14,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
 var openURL = openBrowser
+
+// settingsMu keeps two settings posts from losing each other's change.
+var settingsMu sync.Mutex
 
 // serve runs the map viewer as a local web server, blocking until interrupted.
 // The GUI requires a working folder dialog (only Linux can lack one), checked
@@ -184,13 +188,21 @@ func newServer(initial string) http.Handler {
 			return
 		}
 		var p settingsPatch
+		settingsMu.Lock()
+		defer settingsMu.Unlock()
 		s := loadSettings()
+		oldAzureDir := s.AzureConfigDir
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p); err != nil || !p.apply(&s) {
-			if p.ExportDir != nil {
+			if p.ExportDir != nil || p.AzureConfigDir != nil {
 				http.Error(w, "No such folder. Use a full path or one starting with ~/", http.StatusBadRequest)
 				return
 			}
-			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout or style is required", http.StatusBadRequest)
+			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout, style or splashTracker is required", http.StatusBadRequest)
+			return
+		}
+		// az runs code from this folder, so a DNS-rebound page must not name it.
+		if s.AzureConfigDir != "" && s.AzureConfigDir != oldAzureDir && !localHost(r.Host) {
+			http.Error(w, "only requests addressed to localhost may set the Azure config folder", http.StatusForbidden)
 			return
 		}
 		if err := saveSettings(s); err != nil {
@@ -244,7 +256,8 @@ func newServer(initial string) http.Handler {
 		writeJSON(w, buildGraph(e))
 	})
 
-	registerGitHub(mux, func(w http.ResponseWriter, v any) { writeJSON(w, v) })
+	registerGitHub(mux, writeJSON)
+	registerAzure(mux, writeJSON)
 
 	// Whether the effort is a mirror, so the client can offer a pull.
 	mux.HandleFunc("/api/source", func(w http.ResponseWriter, r *http.Request) {
@@ -285,7 +298,18 @@ func newServer(initial string) http.Handler {
 		fmt.Fprint(w, effortVersion(r.URL.Query().Get("effort")))
 	})
 
-	return mux
+	return localOnly("/api/azure/", mux)
+}
+
+// localOnly refuses requests under prefix that name another host: they run az.
+func localOnly(prefix string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, prefix) && !localHost(r.Host) {
+			http.Error(w, "only requests addressed to localhost are allowed", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // localHost reports whether a Host header names this machine. A page that rebinds its own

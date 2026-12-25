@@ -213,14 +213,14 @@ func TestSettingsEndpoint(t *testing.T) {
 		return rec.Code
 	}
 
-	if c, b := get(); c != http.StatusOK || b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if c, b := get(); c != http.StatusOK || b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("default = %d %s", c, b)
 	}
 	for _, d := range []string{"N", "NE", "E", "SE", "S", "SW", "W", "NW", "none"} {
 		if c := post(`{"direction":"`+d+`"}`, true); c != http.StatusNoContent {
 			t.Errorf("post %s = %d", d, c)
 		}
-		if _, b := get(); b != `{"direction":"`+d+`","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+		if _, b := get(); b != `{"direction":"`+d+`","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 			t.Errorf("after post %s: %s", d, b)
 		}
 	}
@@ -230,7 +230,7 @@ func TestSettingsEndpoint(t *testing.T) {
 		rec := httptest.NewRecorder()
 		newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
 		return rec.Code, strings.TrimSpace(rec.Body.String())
-	}(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	}(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("after restart: %s", b)
 	}
 
@@ -248,7 +248,7 @@ func TestSettingsEndpoint(t *testing.T) {
 			t.Errorf("%s = %d, want 400", name, c)
 		}
 	}
-	if _, b := get(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"none","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("rejected posts changed the setting: %s", b)
 	}
 
@@ -256,18 +256,18 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"freezeNodes":true}`, true); c != http.StatusNoContent {
 		t.Errorf("post freezeNodes = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"none","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"none","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("freezeNodes kept no direction: %s", b)
 	}
 	if c := post(`{"direction":"W"}`, true); c != http.StatusNoContent {
 		t.Errorf("post direction = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("direction dropped freezeNodes: %s", b)
 	}
 	rec := httptest.NewRecorder()
 	newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
-	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("freezeNodes after restart: %s", b)
 	}
 	if c := post(`{"freezeNodes":false}`, true); c != http.StatusNoContent {
@@ -278,17 +278,17 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"updateCheck":false}`, true); c != http.StatusNoContent {
 		t.Errorf("post updateCheck = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("updateCheck off: %s", b)
 	}
 	rec = httptest.NewRecorder()
 	newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
-	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if b := strings.TrimSpace(rec.Body.String()); b != `{"direction":"W","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("updateCheck after restart: %s", b)
 	}
 	f0, _ := settingsFile()
 	os.WriteFile(f0, []byte(`{"direction":"S","freezeNodes":true}`), 0o644)
-	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("old file without updateCheck: %s", b)
 	}
 
@@ -296,13 +296,13 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"ghAccount":" alice "}`, true); c != http.StatusNoContent {
 		t.Errorf("post ghAccount = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"alice","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"alice","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("ghAccount set: %s", b)
 	}
 	if c := post(`{"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true}`, true); c != http.StatusNoContent {
 		t.Errorf("clear ghAccount = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"S","freezeNodes":true,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("ghAccount cleared: %s", b)
 	}
 	if c := post(`{"exportDir":"relative/dir"}`, true); c != http.StatusBadRequest {
@@ -317,7 +317,7 @@ func TestSettingsEndpoint(t *testing.T) {
 	if _, b := get(); !strings.Contains(b, `"exportDir":"~"`) {
 		t.Errorf("exportDir set: %s", b)
 	}
-	if c := post(`{"exportDir":""}`, true); c != http.StatusNoContent {
+	if c := post(`{"exportDir":"","azureConfigDir":"","splashTracker":"github"}`, true); c != http.StatusNoContent {
 		t.Errorf("clear exportDir = %d", c)
 	}
 	os.WriteFile(f0, []byte(`{"ghAccount":"not a login"}`), 0o644)
@@ -327,7 +327,7 @@ func TestSettingsEndpoint(t *testing.T) {
 
 	// A hand-written file may hold just one key.
 	os.WriteFile(f0, []byte(`{"updateCheck":false}`), 0o644)
-	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":false,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("minimal file: %s", b)
 	}
 
@@ -356,7 +356,7 @@ func TestSettingsEndpoint(t *testing.T) {
 	if c := post(`{"zoomButtons":true,"autoRefresh":true,"focus":"full","focusCategory":true}`, true); c != http.StatusNoContent {
 		t.Errorf("post zoomButtons = %d", c)
 	}
-	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":true,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":true,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("zoomButtons on: %s", b)
 	}
 	rec = httptest.NewRecorder()
@@ -455,11 +455,11 @@ func TestSettingsEndpoint(t *testing.T) {
 	}
 
 	os.WriteFile(f, []byte(`{"direction":"sideways","freezeNodes":true}`), 0o644)
-	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":""}` {
+	if _, b := get(); b != `{"direction":"E","freezeNodes":false,"updateCheck":true,"ghAccount":"","zoomButtons":false,"autoRefresh":true,"focus":"full","focusCategory":true,"style":"starmap","theme":"dark","stableLayout":false,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}` {
 		t.Errorf("invalid file: %s", b)
 	}
 
-	if c := post(`{"stableLayout":true,"flowDir":"E","exportDir":""}`, true); c != http.StatusNoContent {
+	if c := post(`{"stableLayout":true,"flowDir":"E","exportDir":"","azureConfigDir":"","splashTracker":"github"}`, true); c != http.StatusNoContent {
 		t.Errorf("post stableLayout = %d", c)
 	}
 	if c := post(`{"stableLayout":"yes"}`, true); c != http.StatusBadRequest {
@@ -564,5 +564,42 @@ func TestInitialEndpoint(t *testing.T) {
 	}
 	if got := get(newServer("")); got["effort"] != "" || got["project"] != "" {
 		t.Errorf("no path must stay empty, got %v", got)
+	}
+}
+
+func TestSplashSettings(t *testing.T) {
+	isolateConfig(t)
+	h := newServer("")
+	post := func(body string) int {
+		req := httptest.NewRequest(http.MethodPost, "http://localhost/api/settings", strings.NewReader(body))
+		req.Header.Set("X-Wayfinder", "1")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	stored := func() string {
+		rec := httptest.NewRecorder()
+		newServer("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+		return strings.TrimSpace(rec.Body.String())
+	}
+	dir := filepath.ToSlash(t.TempDir())
+
+	if c := post(`{"azureConfigDir":" ` + dir + ` "}`); c != http.StatusNoContent {
+		t.Errorf("post folder = %d", c)
+	}
+	if c := post(`{"splashTracker":"azure-devops"}`); c != http.StatusNoContent {
+		t.Errorf("post tracker = %d", c)
+	}
+	for _, bad := range []string{`{"azureConfigDir":"relative"}`, `{"azureConfigDir":"//host/share"}`, `{"azureConfigDir":"` + dir + `/missing"}`, `{"splashTracker":"gitlab"}`} {
+		if c := post(bad); c != http.StatusBadRequest {
+			t.Errorf("post %s = %d, want 400", bad, c)
+		}
+	}
+	want := `"azureConfigDir":"` + dir + `","splashTracker":"azure-devops"`
+	if b := stored(); !strings.Contains(b, want) {
+		t.Errorf("after restart: %s", b)
+	}
+	if c := post(`{"azureConfigDir":""}`); c != http.StatusNoContent || !strings.Contains(stored(), `"azureConfigDir":""`) {
+		t.Errorf("clearing the folder = %d %s", c, stored())
 	}
 }

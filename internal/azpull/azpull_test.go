@@ -167,10 +167,11 @@ func (f *fakeAZ) run(env []string, args ...string) ([]byte, error) {
 			return nil, err
 		}
 		var req struct {
-			IDs    []int  `json:"ids"`
-			Expand string `json:"$expand"`
+			IDs    []int    `json:"ids"`
+			Expand string   `json:"$expand"`
+			Fields []string `json:"fields"`
 		}
-		if err := json.Unmarshal(b, &req); err != nil || req.Expand != "relations" || len(req.IDs) > 200 {
+		if err := json.Unmarshal(b, &req); err != nil || (req.Expand == "relations") == (len(req.Fields) > 0) || len(req.IDs) > 200 {
 			return nil, fmt.Errorf("bad request %s", b)
 		}
 		f.batches = append(f.batches, req.IDs)

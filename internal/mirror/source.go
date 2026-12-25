@@ -27,6 +27,17 @@ type Source struct {
 	AzureExtensionDir string `json:"azureExtensionDir,omitempty"`
 }
 
+// MapInfo is a map found in a tracker: a parent item whose children carry
+// wayfinder tags.
+type MapInfo struct {
+	Number    int    `json:"number"`
+	Title     string `json:"title"`
+	Closed    bool   `json:"closed"`
+	Completed int    `json:"completed"`
+	Total     int    `json:"total"`
+	Percent   int    `json:"percent"`
+}
+
 // ReadSource reports whether dir is a mirror, and where from.
 func ReadSource(dir string) (Source, bool) {
 	var src Source

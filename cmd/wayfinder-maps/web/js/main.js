@@ -6,7 +6,7 @@ import {initStars} from "./drawstarmap.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
 import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullMap, setDirection, setStyle, setTheme, setStable, resetLayout, resume} from "./screens.js";
-import {mountGithub} from "./ghpicker.js";
+import {mountPicker} from "./picker.js";
 import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
@@ -36,7 +36,7 @@ document.getElementById("backbtn").onclick = function() {
 };
 
 document.getElementById("pullbtn").onclick = pullMap;
-mountGithub(function(path, refresh) { S.lastProject = null; loadMap(path); if (refresh) pullMap(); });
+mountPicker(function(path, refresh) { S.lastProject = null; loadMap(path); if (refresh) pullMap(); });
 
 // The compass rides above the HUD bar, whose height changes with its content and width.
 var hudEl = document.getElementById("hud"), panelEl = document.getElementById("panel");
@@ -91,7 +91,7 @@ function bootServer() {
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap"; S.theme = st.theme === "light" ? "light" : "dark";
     S.flowDir = ov(S.override.flowDir, isFlowDir(st.flowDir) ? st.flowDir : DEFAULT);
-    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; S.exportDir = typeof st.exportDir === "string" ? st.exportDir : ""; syncSettings();
+    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; S.exportDir = typeof st.exportDir === "string" ? st.exportDir : ""; S.azureConfigDir = typeof st.azureConfigDir === "string" ? st.azureConfigDir : ""; S.splashTracker = st.splashTracker === "azure-devops" ? "azure-devops" : "github"; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     var at = resume.boot(init);
     if (at.effort) { S.lastProject = at.project || null; loadMap(at.effort); }

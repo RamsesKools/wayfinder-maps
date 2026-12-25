@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 // settings are the viewer preferences kept across restarts. They live in a file
@@ -34,6 +36,10 @@ type settings struct {
 	FlowDir string `json:"flowDir"`
 	// ExportDir is the folder last chosen in the export menu; empty means ~/Downloads.
 	ExportDir string `json:"exportDir"`
+	// AzureConfigDir is where az keeps its login, when not the default folder.
+	AzureConfigDir string `json:"azureConfigDir"`
+	// SplashTracker is the tracker last chosen on the splash.
+	SplashTracker string `json:"splashTracker"`
 }
 
 // settingsPatch is a partial update: absent fields keep their stored value.
@@ -51,11 +57,14 @@ type settingsPatch struct {
 	StableLayout  *bool   `json:"stableLayout"`
 	FlowDir       *string `json:"flowDir"`
 	ExportDir     *string `json:"exportDir"`
+
+	AzureConfigDir *string `json:"azureConfigDir"`
+	SplashTracker  *string `json:"splashTracker"`
 }
 
 // apply merges the patch into s, reporting false for an empty or invalid one.
 func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StableLayout == nil && p.FlowDir == nil && p.ExportDir == nil {
+	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StableLayout == nil && p.FlowDir == nil && p.ExportDir == nil && p.AzureConfigDir == nil && p.SplashTracker == nil {
 		return false
 	}
 	if p.Direction != nil {
@@ -115,17 +124,35 @@ func (p settingsPatch) apply(s *settings) bool {
 	}
 	if p.ExportDir != nil {
 		d := strings.TrimSpace(*p.ExportDir)
-		if !validExportDir(d) || !folderMayExist(d) {
+		if !validFolder(d) || !folderMayExist(d) {
 			return false
 		}
 		s.ExportDir = d
 	}
+	if p.AzureConfigDir != nil {
+		d := strings.TrimSpace(*p.AzureConfigDir)
+		if !validAzureDir(d) || !folderMayExist(d) {
+			return false
+		}
+		s.AzureConfigDir = d
+	}
+	if p.SplashTracker != nil {
+		if !validTracker(*p.SplashTracker) {
+			return false
+		}
+		s.SplashTracker = *p.SplashTracker
+	}
 	return true
 }
 
-// validExportDir reports whether d is empty, absolute or under the home folder.
-func validExportDir(d string) bool {
+// validFolder reports whether d is empty, absolute or under the home folder.
+func validFolder(d string) bool {
 	return d == "" || d == "~" || strings.HasPrefix(filepath.ToSlash(d), "~/") || filepath.IsAbs(d)
+}
+
+// validAzureDir also refuses a network share, from which az would run code.
+func validAzureDir(d string) bool {
+	return validFolder(d) && !strings.HasPrefix(d, `\\`) && !strings.HasPrefix(d, "//")
 }
 
 // folderMayExist is false for a folder that is not there; macOS can deny the look, which passes.
@@ -144,6 +171,9 @@ var accountRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
 
 // validAccount reports whether a is empty (the active gh account) or a GitHub login.
 func validAccount(a string) bool { return a == "" || accountRe.MatchString(a) }
+
+// validTracker reports whether t is a tracker the splash can open maps from.
+func validTracker(t string) bool { return t == mirror.GitHub || t == mirror.AzureDevOps }
 
 const defaultDirection = "E"
 
@@ -191,7 +221,7 @@ func settingsFile() (string, error) {
 // loadSettings reads the file, falling back to defaults for a missing,
 // unreadable or invalid one.
 func loadSettings() settings {
-	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true, Style: defaultStyle, Theme: defaultTheme, FlowDir: defaultDirection}
+	s := settings{Direction: defaultDirection, UpdateCheck: true, AutoRefresh: true, Focus: defaultFocus, FocusCategory: true, Style: defaultStyle, Theme: defaultTheme, FlowDir: defaultDirection, SplashTracker: mirror.GitHub}
 	f, err := settingsFile()
 	if err != nil {
 		return s
@@ -224,8 +254,14 @@ func loadSettings() settings {
 		if validAccount(got.GHAccount) {
 			s.GHAccount = got.GHAccount
 		}
-		if validExportDir(got.ExportDir) {
+		if validFolder(got.ExportDir) {
 			s.ExportDir = got.ExportDir
+		}
+		if validAzureDir(got.AzureConfigDir) {
+			s.AzureConfigDir = got.AzureConfigDir
+		}
+		if validTracker(got.SplashTracker) {
+			s.SplashTracker = got.SplashTracker
 		}
 	}
 	return s

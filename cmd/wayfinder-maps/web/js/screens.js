@@ -11,7 +11,7 @@ import {startFade} from "./draw.js";
 import {createPulls, schedule} from "./pulls.js";
 import {tracker} from "./tracker.js";
 import {mergeNode} from "./merge.js";
-import {refreshGithub} from "./ghpicker.js";
+import {refreshPicker} from "./picker.js";
 import {savePrefs, localStore} from "./static.js";
 import {isLight} from "./theme.js";
 import {createResume, sessionStore} from "./resume.js";
@@ -193,11 +193,11 @@ export function startAutoRefresh() {
 }
 
 // showPullButton reveals the refresh control (button, source and gh account) only
-// for mirrored maps, and drops the gh account setting on one that gh never reads.
+// for mirrored maps, and drops the gh account or az folder setting on one that never reads it.
 function showPullButton(eff) {
   var ctl = document.getElementById("pullctl"), acct = document.getElementById("pullacct");
-  var ghRow = document.getElementById("ghaccountrow");
-  ctl.hidden = true; acct.hidden = true; ghRow.hidden = false; pulls.reset(); S.pullable = null;
+  var ghRow = document.getElementById("ghaccountrow"), azRow = document.getElementById("azuredirrow");
+  ctl.hidden = true; acct.hidden = true; ghRow.hidden = false; azRow.hidden = false; pulls.reset(); S.pullable = null;
   fetch("/api/source?effort=" + encodeURIComponent(eff)).then(function(r) { return r.json(); }).then(function(s) {
     if (S.currentEffort !== eff || !s.pullable) return;
     S.pullable = eff;
@@ -205,6 +205,7 @@ function showPullButton(eff) {
     var from = s.repo + "#" + s.map;
     ctl.hidden = false;
     ghRow.hidden = !tracker(s.backend).usesGh;
+    azRow.hidden = tracker(s.backend).usesGh;
     document.getElementById("pullbtn").textContent = "\u21bb Refresh from " + tracker(s.backend).name;
     document.getElementById("pullsrc").textContent = from;
     document.getElementById("pullbtn").title = "Refresh " + from + (s.account ? " as " + s.account : "");
@@ -321,7 +322,7 @@ export function showSplash() {
   setScreen("splash");
   document.getElementById("recents").innerHTML = "";
   fetch("/api/recents").then(function(r) { return r.json(); }).then(renderRecents);
-  refreshGithub();
+  refreshPicker();
 }
 
 export function openProject(path) {
