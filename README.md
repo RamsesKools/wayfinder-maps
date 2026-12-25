@@ -160,7 +160,7 @@ With GitHub issues, change the map on the GitHub website or with the [`gh` CLI](
 With [Azure DevOps](docs/guide/azure-devops.md), use the Boards website or `az`.
 
 The sync goes one way, from the tracker to your machine, so don't edit a pulled map by hand: the next pull overwrites it.
-Pull from the CLI or the viewer, which can also [refresh it for you](docs/features/pull.md#auto-refresh).
+Pull from the CLI or the viewer, which can also [refresh a GitHub map for you](docs/features/pull.md#auto-refresh).
 More in [where the map lives](docs/features/map-storage/index.md), and every command is in the [guide](docs/guide/usage.md).
 
 Other project management tools are on the backlog: [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17) and [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27).

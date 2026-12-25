@@ -20,6 +20,7 @@ New maps are of type `Epic`, new tickets of type `Issue`.
 ```
 
 Add a line per map you chart, and `.plan/` to `.gitignore`.
+In these URLs, write a space in the project name as `%20`.
 
 Take the two types from that snippet.
 Without them, check the process: on Basic use `Epic` and `Issue`, on any other ask the user.
@@ -35,11 +36,13 @@ Sign in with `az login --allow-no-subscriptions`: no PAT and no MCP.
 `az` and `pull` both inherit your environment, so `AZURE_CONFIG_DIR` and `AZURE_EXTENSION_DIR` work.
 If the login expired, ask the user to sign in again.
 
-Agent shells often forget functions between calls, so save this as a file outside the repo and source it (`. <file>`) in every shell that writes:
+Agent shells often forget functions and variables between calls, so save this as a file outside the repo and source it (`. <file>`) in every shell that runs these commands:
 
 ```sh
 ORG=https://dev.azure.com/<org>
 PROJECT='<project>'
+# Only if your az folders are not the default ones:
+# export AZURE_CONFIG_DIR=<dir> AZURE_EXTENSION_DIR=<dir>
 
 uri() { printf %s "$1" | jq -sRr @uri; }
 
@@ -145,7 +148,8 @@ The commands here do that for you with `jq`, so run text through them rather tha
 
 Other characters come back as entities (`&gt;`, `&amp;`, `&quot;`).
 Saving such text again changes nothing.
-`pull` turns them back in comments, but not in bodies (except fog anchors): there, avoid quote blocks and keep such characters out of code.
+`pull` turns them back in comments, but not in bodies (except fog anchors), where `<` also stays `&lt;`.
+So in bodies, avoid quote blocks and keep `<`, `>`, `&` and `"` out of code.
 
 ## Create the map
 
@@ -156,7 +160,7 @@ Include every section heading, even when it is empty.
 create Epic "<map title>" "" map.md
 ```
 
-Link tickets by name with their full URL, `[<title>](https://dev.azure.com/<org>/<project>/_workitems/edit/<id>)`.
+Link tickets by name with their full URL, `[<title>](https://dev.azure.com/<org>/_workitems/edit/<id>)`, which needs no project name.
 `pull` rewrites that form, so a `#12` or `AB#12` shorthand is invisible to `lint` and the viewer.
 Put one ticket link in each index line: `lint` counts every link as an entry.
 
@@ -176,7 +180,15 @@ create Issue "<title>" "wayfinder:task; wayfinder:afk" ticket.md <map>
 The body is `## Question`, or for an implement ticket `## What to build` with acceptance criteria.
 Never put `## Answer` or `## Ruled out` in the body: with text under it, `pull` reads the ticket as closed.
 
-To adopt an existing work item, add the link, then the tag:
+`create` is not idempotent: after an unclear failure, look for the item among the map's children before retrying.
+Unlink a duplicate, don't delete it:
+
+```sh
+az boards work-item relation remove --org "$ORG" --id <n> --relation-type parent --target-id <map> --yes -o none
+```
+
+To adopt an existing work item, add the link, then the tag.
+If it already has a parent, ask the user before moving it.
 
 ```sh
 az boards work-item relation add --org "$ORG" --id <map> --relation-type child --target-id <n> -o none
@@ -226,13 +238,14 @@ show <n> '{rev: rev, state: fields."System.State", who: fields."System.AssignedT
 ```
 
 Then claim it at that `rev`.
-It fails if anyone touched the ticket in between: look again before retrying.
+It fails if the ticket changed in between: look again before retrying.
 
 ```sh
 claim <n> <rev>
 ```
 
-Several sessions may share an account, so any assignee means taken, even your own.
+Several sessions can work one map, since Azure DevOps hands out the numbers.
+They may share an account, so any assignee means taken, even your own.
 
 **A claim is stale after 72 hours without an update to the work item.**
 Say so out loud when you find one.
@@ -281,14 +294,14 @@ Saving replaces the whole body, so fetch it right before each edit and save it a
 
 ```sh
 show <id> '{rev: rev, format: multilineFieldsFormat."System.Description", body: fields."System.Description"}' > item.json
-jq -r .body item.json > body.md
+jq -j '.body // ""' item.json > body.md
 # edit body.md
 save_body <id> "$(jq .rev item.json)" body.md
 ```
 
 A failed save means the item changed: fetch and edit again.
 
-If `format` is not `markdown`, the body is HTML: rewrite `body.md` as Markdown before saving, since `save_body` switches the item to Markdown for good.
+If there is a body and `format` is not `markdown`, it is HTML: rewrite `body.md` as Markdown before saving, since `save_body` switches the item to Markdown for good.
 
 With a hub, the hub alone edits the map and creates tickets; a worker writes only its own ticket.
 

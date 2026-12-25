@@ -81,7 +81,8 @@ In HTML, use real headings: a typed `##` stays text.
 
 Saving with `az` cleans up Markdown as if it were HTML: a raw `<` can drop the text after it, also inside code.
 The adapter writes `&lt;` instead.
-Azure DevOps stores `>`, `&` and `"` as entities too, and `pull` does not turn those back in descriptions, so inside code and quote blocks they show as entities.
+Azure DevOps stores `>`, `&` and `"` as entities too.
+`pull` does not turn these or `&lt;` back in descriptions, so inside code and quote blocks they show as entities.
 
 ### Write fog anchors escaped
 
