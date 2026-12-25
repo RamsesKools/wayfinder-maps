@@ -76,7 +76,7 @@ function mapIssueActions(parent, iss) {
   linkOut(gh, iss.url);
   gh.title = "View map on GitHub"; gh.setAttribute("aria-label", gh.title);
   gh.onclick = function(ev) { ev.preventDefault(); openExternal(iss.url); };
-  parent.appendChild(gh);
+  if (iss.url) parent.appendChild(gh);
   var cnt = el("button", "mcount");
   cnt.type = "button";
   cnt.innerHTML = BUBBLE + "<span>" + iss.commentCount + "</span>";

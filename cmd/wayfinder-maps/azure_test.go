@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
+	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
 // fakeAZ swaps in an az serving a map with one ticket, and counts its calls.
@@ -139,5 +140,29 @@ func TestPullKeepsOtherMapsWhenATitleHasNoSlug(t *testing.T) {
 		if _, err := os.Stat(dir); err != nil {
 			t.Error(err)
 		}
+	}
+}
+
+func TestGraphCarriesAnAzureDevOpsMapsComments(t *testing.T) {
+	isolateConfig(t)
+	t.Chdir(t.TempDir())
+	fakeAZ(t)
+	var out, errw bytes.Buffer
+	if code := pullCmd([]string{"-q", "https://dev.azure.com/acme/widgets", "10", "o"}, noGH(t), &out, &errw); code != 0 {
+		t.Fatal(errw.String())
+	}
+	note := wayfinder.Comment{Author: "Pat Jones", CreatedAt: "2026-01-03T10:00:00Z", HTMLURL: "https://dev.azure.com/acme/_workitems/edit/10", Body: "Map note."}
+	if err := wayfinder.WriteComments("o", wayfinder.MapCommentsFile, []wayfinder.Comment{note}); err != nil {
+		t.Fatal(err)
+	}
+	e, err := wayfinder.Load("o")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	g := buildGraph(e)
+
+	if g.Issue == nil || g.Issue.URL != "" || g.Issue.CommentCount != 1 || len(g.Issue.Comments) != 1 {
+		t.Errorf("issue = %+v", g.Issue)
 	}
 }

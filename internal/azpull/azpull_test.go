@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
@@ -29,6 +30,7 @@ type item struct {
 	assignee           string
 	children, blocks   []int // blocks: the predecessors of this item
 	related            []int
+	comments           []obj // oldest first
 }
 
 func (it item) json() obj {
@@ -36,6 +38,7 @@ func (it item) json() obj {
 		"System.Title": it.title, "System.State": it.state, "System.Tags": it.tags,
 		"System.WorkItemType": "Issue", "System.TeamProject": project,
 		"System.CreatedDate": "2026-01-01T10:00:00.5Z", "System.ChangedDate": "2026-01-02T10:00:00Z",
+		"System.CommentCount": len(it.comments),
 	}
 	if it.body != "" {
 		fields["System.Description"] = it.body
@@ -59,6 +62,14 @@ func (it item) json() obj {
 	return out
 }
 
+// comment is one comment as the Comments API returns it.
+func comment(format, text, rendered string) obj {
+	return obj{
+		"format": format, "text": text, "renderedText": rendered, "createdDate": "2026-01-03T10:00:00.5Z",
+		"createdBy": obj{"displayName": "Pat Jones", "uniqueName": "pat@example.test"},
+	}
+}
+
 // fakeAZ serves work items from memory.
 type fakeAZ struct {
 	items   map[int]item
@@ -66,6 +77,11 @@ type fakeAZ struct {
 	batches [][]int
 	calls   int
 	fail    error
+
+	mu       sync.Mutex
+	pageSize int   // comments per page; 0 is all of them
+	reads    []int // the item of each comment page read
+	broken   int   // the item whose comments fail to read
 }
 
 func newFake(items ...item) *fakeAZ {
@@ -83,7 +99,38 @@ func arg(args []string, name string) string {
 	return ""
 }
 
+// commentPage is one page of an item's comments; the token is the next index.
+func (f *fakeAZ) commentPage(args []string) ([]byte, error) {
+	params := map[string]string{}
+	for _, a := range args {
+		if k, v, ok := strings.Cut(a, "="); ok {
+			params[k] = v
+		}
+	}
+	id, _ := strconv.Atoi(params["workItemId"])
+	if params["project"] != project || params["order"] != "asc" || params["$expand"] != "renderedText" {
+		return nil, fmt.Errorf("bad comments query %v", params)
+	}
+	f.reads = append(f.reads, id)
+	if id == f.broken {
+		return nil, errors.New("comments are down")
+	}
+	all := f.items[id].comments
+	from, _ := strconv.Atoi(params["continuationToken"])
+	to := len(all)
+	if f.pageSize > 0 {
+		to = min(from+f.pageSize, to)
+	}
+	page := obj{"comments": all[from:to], "continuation_token": nil}
+	if to < len(all) {
+		page["continuationToken"] = strconv.Itoa(to)
+	}
+	return json.Marshal(page)
+}
+
 func (f *fakeAZ) run(env []string, args ...string) ([]byte, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.calls++
 	f.env = append(f.env, env)
 	if f.fail != nil {
@@ -93,6 +140,8 @@ func (f *fakeAZ) run(env []string, args ...string) ([]byte, error) {
 		return nil, errors.New("wrong org " + arg(args, "--org"))
 	}
 	switch arg(args, "--resource") {
+	case "comments":
+		return f.commentPage(args)
 	case "workItemsBatch":
 		b, err := os.ReadFile(arg(args, "--in-file"))
 		if err != nil {

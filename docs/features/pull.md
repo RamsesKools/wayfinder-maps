@@ -36,6 +36,7 @@ wayfinder-maps pull https://dev.azure.com/acme/widgets/_workitems/edit/10
 
 ![A map pulled from Azure DevOps in the viewer](../images/azure-devops-map.png)
 
+Comments come along.
 [Maps kept as Azure DevOps work items](../guide/azure-devops.md) has the setup, the mapping and what is not there yet.
 
 ## Fast on large maps

@@ -105,13 +105,13 @@ function prChip(url) {
   return a;
 }
 
-// fillMapPanel shows the map's prose, with the map issue's link and comments when it is a GitHub mirror.
+// fillMapPanel shows the map's prose, with the map issue's link and comments when it is a mirror.
 export function fillMapPanel() {
   var g = S.graph, p = document.getElementById("panel");
   var h = p.querySelector("h2"); h.innerHTML = ""; h.textContent = g.name;
   var meta = p.querySelector(".meta"); meta.innerHTML = "";
   if (g.issue) {
-    meta.appendChild(issueChip(g.issue.url, "View map on GitHub"));
+    if (g.issue.url) meta.appendChild(issueChip(g.issue.url, "View map on GitHub"));
     if (g.issue.commentCount) meta.appendChild(commentChip(g.issue));
   }
   var md = p.querySelector(".md");
