@@ -146,23 +146,24 @@ The [features overview](docs/features/index.md) has the rest.
 ## Where the map lives
 
 A map is plain Markdown in `.plan/`, one file per ticket, and the CLI and viewer read just those files.
-You can commit that folder, or keep the map in GitHub issues and treat `.plan/` as a local cache.
+You can commit that folder, or keep the map in GitHub issues or Azure DevOps and treat `.plan/` as a local cache.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/images/map-storage-light.svg">
-    <img src="docs/images/map-storage-dark.svg" width="480" alt="You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.">
+    <img src="docs/images/map-storage-dark.svg" width="480" alt="You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, GitHub issues, changed on the GitHub website or with the gh CLI, or Azure DevOps work items, changed on the Boards website or with the az CLI. Jira and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub and Azure DevOps maps into a local copy you do not edit.">
   </picture>
 </p>
 
 With Markdown, you or your agent edit the files directly.
 With GitHub issues, change the map on the GitHub website or with the [`gh` CLI](https://cli.github.com).
+With [Azure DevOps](docs/guide/azure-devops.md), use the Boards website or `az`.
 
-The sync goes one way, from GitHub to your machine, so don't edit a pulled map by hand: the next pull overwrites it.
-Pull from the CLI or the viewer, which can also [refresh it for you](docs/features/pull.md#auto-refresh).
+The sync goes one way, from the tracker to your machine, so don't edit a pulled map by hand: the next pull overwrites it.
+Pull from the CLI or the viewer, which can also [refresh a GitHub or Azure DevOps map for you](docs/features/pull.md#auto-refresh).
 More in [where the map lives](docs/features/map-storage/index.md), and every command is in the [guide](docs/guide/usage.md).
 
-Other project management tools are on the backlog: [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17), [Azure DevOps](https://github.com/RamsesKools/wayfinder-maps/issues/18) and [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27).
+Other project management tools are on the backlog: [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17) and [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27).
 Give the one you use a thumbs-up.
 
 ## Where it comes from

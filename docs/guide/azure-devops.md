@@ -3,6 +3,9 @@
 `wayfinder-maps pull` mirrors a map kept in Azure Boards into `.plan/`, so `status`, `lint` and the viewer read it like any other map.
 It only reads: nothing in Azure DevOps changes.
 
+Agents create and update the map by following the skill's [Azure DevOps adapter](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-AZURE-DEVOPS.md), with `az` and `jq`.
+To pick it, add [this snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-AZURE-DEVOPS.md#picking-this-backend) to your repo's `AGENTS.md` or `CLAUDE.md`.
+
 ```sh
 wayfinder-maps pull https://dev.azure.com/<org>/<project>/_workitems/edit/<id> [out-dir]
 wayfinder-maps pull https://dev.azure.com/<org>/<project> <id> [out-dir]
@@ -110,6 +113,11 @@ They run four at a time, and progress moves after each round.
 A Markdown description is kept as it is, an HTML one is converted to Markdown.
 Comments are too, and a Markdown comment also has the HTML entities Azure DevOps stores in it (`&lt;`) turned back into characters.
 In HTML, use real headings: a typed `##` stays text.
+
+Saving with `az` cleans up Markdown as if it were HTML: a raw `<` can drop the text after it, also inside code.
+The adapter writes `&lt;` instead.
+Azure DevOps stores `>`, `&` and `"` as entities too.
+`pull` does not turn these or `&lt;` back in descriptions, so inside code and quote blocks they show as entities.
 
 ### Write fog anchors escaped
 

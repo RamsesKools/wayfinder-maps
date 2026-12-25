@@ -1,28 +1,30 @@
 # Where the map lives
 
-A map lives in one place, its backend: Markdown files in your repo, or GitHub issues.
+A map lives in one place, its backend: Markdown files in your repo, GitHub issues, or Azure DevOps work items.
 You and your agent can both change it there, and the CLI and viewer show where it stands.
 
-![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.](../../images/map-storage-light.svg#only-light){ .diagram }
-![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, or GitHub issues, changed on the GitHub website or with the gh CLI. Jira, Azure DevOps and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub maps into a local copy you do not edit.](../../images/map-storage-dark.svg#only-dark){ .diagram }
+![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, GitHub issues, changed on the GitHub website or with the gh CLI, or Azure DevOps work items, changed on the Boards website or with the az CLI. Jira and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub and Azure DevOps maps into a local copy you do not edit.](../../images/map-storage-light.svg#only-light){ .diagram }
+![You and your agent talk it through, and both can change the map. It lives in one place: Markdown in .plan/, changed by writing the files directly, GitHub issues, changed on the GitHub website or with the gh CLI, or Azure DevOps work items, changed on the Boards website or with the az CLI. Jira and Linear are on the backlog. The CLI and viewer read Markdown maps directly, and pull GitHub and Azure DevOps maps into a local copy you do not edit.](../../images/map-storage-dark.svg#only-dark){ .diagram }
 
 ## Choose a backend
 
-| | Markdown | GitHub issues |
-| --- | --- | --- |
-| Lives in | `.plan/`, committed to your repo | A map issue with one sub-issue per ticket |
-| You need | Nothing extra | The [GitHub CLI](https://cli.github.com), logged in |
-| Change it with | Any editor, or your agent | The GitHub website, or `gh` |
-| Works offline | Yes | Reading the last pull does, changing the map does not |
-| Several sessions at once | [One at a time](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-MARKDOWN.md#one-session-at-a-time), or a hub with workers | Yes, GitHub hands out the ticket numbers |
-| Discussion | In the ticket file | Comments on each ticket |
+| | Markdown | GitHub issues | Azure DevOps |
+| --- | --- | --- | --- |
+| Lives in | `.plan/`, committed to your repo | A map issue with one sub-issue per ticket | A map work item with one child per ticket |
+| You need | Nothing extra | The [GitHub CLI](https://cli.github.com), logged in | The [Azure CLI](https://aka.ms/azure-cli) with its `azure-devops` extension, and `jq` |
+| Change it with | Any editor, or your agent | The GitHub website, or `gh` | The Boards website, or `az` |
+| Works offline | Yes | Reading the last pull does, changing the map does not | Reading the last pull does, changing the map does not |
+| Several sessions at once | [One at a time](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-MARKDOWN.md#one-session-at-a-time), or a hub with workers | Yes, GitHub hands out the ticket numbers | Yes, Azure DevOps hands out the work item numbers |
+| Discussion | In the ticket file | Comments on each ticket | Comments on each work item |
 
 Start with Markdown if you work alone or want the map versioned next to the code.
-Pick GitHub issues if several people or agents work on the map, or if you want to follow it from your phone.
+Pick GitHub issues or Azure DevOps if several people or agents work on the map: take the one your team already uses.
 
 The [bundled skill](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/SKILL.md) writes Markdown by default.
 For GitHub issues, add [this snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md#picking-this-backend) to your repo's `AGENTS.md` or `CLAUDE.md`.
 It points your agent to the skill's GitHub adapter, which covers charting and resolving the map with `gh`.
+
+For Azure DevOps, there is [a snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-AZURE-DEVOPS.md#picking-this-backend) and an adapter too, with [some gaps left](../../guide/azure-devops.md#not-there-yet).
 
 ## Work with a Markdown map
 
@@ -58,7 +60,6 @@ That goes one way, from GitHub to you, and nothing is written back.
 These are on the backlog and don't work yet:
 
 - [Jira](https://github.com/RamsesKools/wayfinder-maps/issues/17)
-- [Azure DevOps](https://github.com/RamsesKools/wayfinder-maps/issues/18): you can already [pull a map](../../guide/azure-devops.md), but your agent cannot change one yet
 - [Linear](https://github.com/RamsesKools/wayfinder-maps/issues/27)
 
 Give the one you use a thumbs-up, or [open an issue](https://github.com/RamsesKools/wayfinder-maps/issues/new) if yours is missing.
@@ -67,7 +68,7 @@ Give the one you use a thumbs-up, or [open an issue](https://github.com/RamsesKo
 
 - [Map format](../../guide/map-format.md): the Markdown files, and what `lint` checks.
 - [Maps kept as GitHub issues](../../guide/github-issues.md): the full `pull` reference, with accounts and errors.
-- [Maps kept as Azure DevOps work items](../../guide/azure-devops.md): pull one with `az`.
+- [Maps kept as Azure DevOps work items](../../guide/azure-devops.md): chart and pull one with `az`.
 - [Pull from GitHub](../pull.md): batches, the Refresh button and auto-refresh.
 - [Open a map from GitHub](../open-from-github.md): straight from the splash, with no pull first.
 - [Comments](../ticket-comments.md): read a ticket's comments in the viewer.
