@@ -1,4 +1,4 @@
-// Text helpers for the ticket panel's GitHub comments.
+// Text helpers for the ticket panel's comments.
 export function commentCountLabel(n) {
   if (!n) return "";
   return n + (n === 1 ? " comment" : " comments");

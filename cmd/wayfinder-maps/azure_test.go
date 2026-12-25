@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
+	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
 // fakeAZ swaps in an az serving a map with one ticket, and counts its calls.
@@ -112,15 +113,19 @@ func TestViewerRefreshesAnAzureDevOpsMirror(t *testing.T) {
 	}
 
 	const link = "https://dev.azure.com/acme/_workitems/edit/10"
-	for path, want := range map[string][]string{
-		"/api/graph?open=1&effort=" + effort: {`"backend":"azure-devops"`, `"issue":{"url":"` + link, `"issueUrl":"` + link},
-		"/api/source?effort=" + effort:       {`"backend":"azure-devops"`},
-		"/api/recents":                       {`"backend":"azure-devops"`},
+	// In order: opening the graph is what records the recents entry.
+	for _, c := range []struct {
+		path string
+		want []string
+	}{
+		{"/api/graph?open=1&effort=" + effort, []string{`"backend":"azure-devops"`, `"issue":{"url":"` + link, `"issueUrl":"` + link}},
+		{"/api/source?effort=" + effort, []string{`"backend":"azure-devops"`}},
+		{"/api/recents", []string{`"backend":"azure-devops"`}},
 	} {
-		got := call(h, "GET", path, false).Body.String()
-		for _, w := range want {
+		got := call(h, "GET", c.path, false).Body.String()
+		for _, w := range c.want {
 			if !strings.Contains(got, w) {
-				t.Errorf("%s lacks %s: %s", path, w, got)
+				t.Errorf("%s lacks %s: %s", c.path, w, got)
 			}
 		}
 	}
@@ -148,5 +153,29 @@ func TestPullKeepsOtherMapsWhenATitleHasNoSlug(t *testing.T) {
 		if _, err := os.Stat(dir); err != nil {
 			t.Error(err)
 		}
+	}
+}
+
+func TestGraphCarriesAnAzureDevOpsMapsComments(t *testing.T) {
+	isolateConfig(t)
+	t.Chdir(t.TempDir())
+	fakeAZ(t)
+	var out, errw bytes.Buffer
+	if code := pullCmd([]string{"-q", "https://dev.azure.com/acme/widgets", "10", "o"}, noGH(t), &out, &errw); code != 0 {
+		t.Fatal(errw.String())
+	}
+	note := wayfinder.Comment{Author: "Pat Jones", CreatedAt: "2026-01-03T10:00:00Z", HTMLURL: "https://dev.azure.com/acme/_workitems/edit/10", Body: "Map note."}
+	if err := wayfinder.WriteComments("o", wayfinder.MapCommentsFile, []wayfinder.Comment{note}); err != nil {
+		t.Fatal(err)
+	}
+	e, err := wayfinder.Load("o")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	g := buildGraph(e)
+
+	if g.Issue == nil || g.Issue.URL != "https://dev.azure.com/acme/_workitems/edit/10" || g.Issue.CommentCount != 1 || len(g.Issue.Comments) != 1 {
+		t.Errorf("issue = %+v", g.Issue)
 	}
 }

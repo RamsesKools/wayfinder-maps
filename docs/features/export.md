@@ -14,7 +14,7 @@ The [demo](../demo.md) on this site is exactly that: an export of the test fixtu
 wayfinder-maps export [--no-comments] <map-dir> <out-dir>
 ```
 
-`--no-comments` leaves out the text of GitHub comments on tickets, but keeps their counts.
+`--no-comments` leaves out the text of comments on tickets, but keeps their counts.
 
 `<map-dir>` is a map (a folder with `map.md` and `tickets/`), like the one `status` and `serve` take.
 For a map kept as GitHub issues, [`pull`](pull.md) it first and export the folder it wrote.

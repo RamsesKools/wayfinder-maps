@@ -328,7 +328,7 @@ type graphDoc struct {
 	Name        string    `json:"name"`
 	Destination string    `json:"destination"`
 	Body        string    `json:"body"`              // the map's prose, for the panel
-	Issue       *issueDoc `json:"issue,omitempty"`   // mirrors only
+	Issue       *issueDoc `json:"issue,omitempty"`   // mirrors only; the URL is empty if unknown
 	Backend     string    `json:"backend,omitempty"` // mirrors only
 	Counts      countsDoc `json:"counts"`
 	Nodes       []nodeDoc `json:"nodes"`
@@ -493,8 +493,8 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 	src, mirrored := mirror.ReadSource(e.Dir)
 	g.Backend = src.Backend
 	g.Body = ticketBody(filepath.Join(e.Dir, "map.md"))
-	if mirrored && browserURL(src, src.Map) != "" {
-		g.Issue = &issueDoc{URL: browserURL(src, src.Map), CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}
+	if url := browserURL(src, src.Map); mirrored && (url != "" || len(e.MapComments) > 0) {
+		g.Issue = &issueDoc{URL: url, CommentCount: len(e.MapComments), Comments: commentDocs(e.MapComments)}
 	}
 	for _, t := range e.Tickets {
 		var at int64

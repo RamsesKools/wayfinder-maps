@@ -179,3 +179,46 @@ test("escapes and entities stay as written inside code", () => {
 test("a line break in a table cell stays inert text", () => {
   assert.equal(mdToHtml("| a<br />b |"), "<p>| a<br>b |</p>");
 });
+
+test("quotes in a link URL cannot add attributes", () => {
+  assert.equal(
+    mdToHtml("[x](https://a' onmouseover='alert(1))"),
+    "<p><a href='https://a&#39; onmouseover=&#39;alert(1' target='_blank' rel='noopener'>x</a>)</p>"
+  );
+});
+
+test("a code span or escaped quote in a link URL stays inside the attribute", () => {
+  assert.equal(
+    mdToHtml("[x](https://a`' onmouseover=alert `)"),
+    "<p><a href='https://a`&#39; onmouseover=alert `' target='_blank' rel='noopener'>x</a></p>"
+  );
+  assert.equal(
+    mdToHtml("[x](https://a\\' \\\" b)"),
+    "<p><a href='https://a&#39; &quot; b' target='_blank' rel='noopener'>x</a></p>"
+  );
+});
+
+test("emphasis markers in a link URL stay part of the URL", () => {
+  assert.equal(
+    mdToHtml("**[x](https://a.test/*b*/**c**)**"),
+    "<p><strong><a href='https://a.test/*b*/**c**' target='_blank' rel='noopener'>x</a></strong></p>"
+  );
+});
+
+test("ordinary link URLs keep &, quotes and escaped parentheses", () => {
+  assert.equal(
+    mdToHtml("[x](https://a.test/it's?b=1&c=a_\\(d\\))"),
+    "<p><a href='https://a.test/it&#39;s?b=1&amp;c=a_(d)' target='_blank' rel='noopener'>x</a></p>"
+  );
+});
+
+test("a NUL in the source cannot forge a placeholder", () => {
+  assert.equal(mdToHtml("`c` \x000\x00"), "<p><code>c</code> \uFFFD0\uFFFD</p>");
+});
+
+test("the URL scheme of a link is case-insensitive", () => {
+  assert.equal(
+    mdToHtml("[x](HTTPS://a.test)"),
+    "<p><a href='HTTPS://a.test' target='_blank' rel='noopener'>x</a></p>"
+  );
+});

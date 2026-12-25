@@ -15,9 +15,9 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Maps kept as GitHub issues](../guide/github-issues.md): the full `pull` reference.
 - [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/` from [a pasted URL](pull.md#paste-a-url) or `owner/repo`, in batches.
   The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub or Azure DevOps, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
-- [Pull from Azure DevOps](pull.md#azure-devops): mirror a map kept as [Azure Boards work items](../guide/azure-devops.md).
+- [Pull from Azure DevOps](pull.md#azure-devops): mirror a map kept as [Azure Boards work items](../guide/azure-devops.md), with its [comments](../guide/azure-devops.md#comments).
 - [Open a map from GitHub](open-from-github.md): open one straight from the splash.
-- [GitHub comments](ticket-comments.md): read a ticket's or the map issue's comments in the panel, with links to GitHub.
+- [Comments](ticket-comments.md): read a ticket's or the map's comments in the panel, with links to GitHub or Azure DevOps.
 
 ## The viewer
 

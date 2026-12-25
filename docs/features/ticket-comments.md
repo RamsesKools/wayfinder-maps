@@ -1,6 +1,7 @@
-# GitHub comments in the ticket panel
+# Comments in the ticket panel
 
 A map [pulled from GitHub](pull.md) keeps each ticket's comments.
+An [Azure DevOps map](../guide/azure-devops.md#comments) does too, with the Azure DevOps icon and labels in place of the GitHub ones.
 Open a ticket and they sit under its body: author, date, and the comment rendered as markdown, oldest first, all expanded.
 
 ![A ticket panel with its GitHub chips and comment list](../images/ticket-comments-panel.png)
@@ -9,7 +10,7 @@ Open a ticket and they sit under its body: author, date, and the comment rendere
 
 - **View on GitHub** links to the ticket's issue, or **View on Azure DevOps** to its work item.
 - **N comments** appears when the ticket has comments and scrolls down to the list.
-- Each comment has a GitHub icon that opens that comment on GitHub.
+- Each comment has its tracker's icon: on GitHub it opens that comment, on Azure DevOps the comment's work item.
 - Each comment's header stays at the top of the list while you read it, and its chevron collapses the text, so long comments can be skipped.
 
 Both chips are only on mirrored maps, and the count is hidden at zero.

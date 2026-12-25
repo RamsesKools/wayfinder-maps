@@ -33,3 +33,11 @@ export function el(tag, cls, txt) {
   if (txt != null) e.textContent = txt;
   return e;
 }
+
+// Map data is written by others, so a javascript: URL must never become a link.
+export function isWebURL(url) { return /^https?:\/\//i.test(url || ""); }
+
+export function linkOut(a, url) {
+  if (!isWebURL(url)) return;
+  a.href = url; a.target = "_blank"; a.rel = "noopener";
+}

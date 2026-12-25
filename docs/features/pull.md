@@ -36,6 +36,7 @@ wayfinder-maps pull https://dev.azure.com/acme/widgets/_workitems/edit/10
 
 ![A map pulled from Azure DevOps in the viewer](../images/azure-devops-map.png)
 
+Comments come along.
 The viewer treats it like a GitHub map: its icons, links and Refresh button say Azure DevOps, and it [refreshes itself](#auto-refresh).
 
 ![An Azure DevOps map after a background refresh](../images/azure-devops-refreshed.png)

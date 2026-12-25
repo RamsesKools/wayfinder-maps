@@ -1,7 +1,7 @@
 // The slide-in ticket detail panel: header, status chips, rendered markdown
 // body, and cross-ticket links that jump the star-map to another node.
 import {S} from "./state.js";
-import {el, pad2, glyphSvg} from "./util.js";
+import {el, pad2, glyphSvg, isWebURL, linkOut} from "./util.js";
 import {GLYPH} from "./theme.js";
 import {mdToHtml} from "./markdown.js";
 import {tracker} from "./tracker.js";
@@ -33,7 +33,7 @@ function edgeRow(label, nums) {
 function issueChip(url, what) {
   var t = tracker(S.graph.backend), a = el("a", "c ghlink");
   a.innerHTML = t.mark + "<span>" + what + " on " + t.name + "</span>";
-  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.title = url;
+  linkOut(a, url); a.title = url;
   return a;
 }
 
@@ -54,7 +54,7 @@ function commentsList(comments) {
     var gh = el("a", "cgh");
     var t = tracker(S.graph.backend);
     gh.innerHTML = t.mark;
-    gh.href = c.url; gh.target = "_blank"; gh.rel = "noopener";
+    linkOut(gh, c.url);
     gh.title = "View comment on " + t.name;
     gh.setAttribute("aria-label", gh.title);
     head.appendChild(gh);
@@ -103,7 +103,7 @@ function scrollToComments() {
 function prChip(url) {
   var m = url.match(/\/pull\/(\d+)/);
   var a = el("a", "c pr", m ? "PR #" + m[1] : "PR");
-  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.title = url;
+  linkOut(a, url); a.title = url;
   return a;
 }
 
@@ -113,7 +113,7 @@ export function fillMapPanel() {
   var h = p.querySelector("h2"); h.innerHTML = ""; h.textContent = g.name;
   var meta = p.querySelector(".meta"); meta.innerHTML = "";
   if (g.issue) {
-    meta.appendChild(issueChip(g.issue.url, "View map"));
+    if (g.issue.url) meta.appendChild(issueChip(g.issue.url, "View map"));
     if (g.issue.commentCount) meta.appendChild(commentChip(g.issue));
   }
   var md = p.querySelector(".md");
@@ -190,13 +190,14 @@ pfold.onclick = function() { if (!panelShown()) return; setFolded(!folded); if (
 // The native window drops target=_blank navigations (window.open yields null),
 // so hand the URL to the server, which opens the default browser.
 export function openExternal(url) {
+  if (!isWebURL(url)) return;
   var w = window.open(url, "_blank");
   if (w) { w.opener = null; return; }
   fetch("/api/open", {method: "POST", headers: {"X-Wayfinder": "1"}, body: url}).catch(function() {});
 }
 document.getElementById("panel").addEventListener("click", function(ev) {
   var a = ev.target.closest ? ev.target.closest("a[target='_blank']") : null;
-  if (a && /^https?:\/\//.test(a.href)) { ev.preventDefault(); openExternal(a.href); }
+  if (a && isWebURL(a.href)) { ev.preventDefault(); openExternal(a.href); }
 });
 // Cross-ticket links in the rendered body jump the star-map to that node.
 document.querySelector("#panel .md").addEventListener("click", function(ev) {

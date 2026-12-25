@@ -53,6 +53,7 @@ A Predecessor that is not a child of the map stays in `blocked_by`, so `lint` re
 ## In the viewer
 
 The open map [refreshes itself](../features/pull.md#auto-refresh) within about a minute of a change, and links back to its work items.
+Its icons, labels and tooltips say Azure DevOps, comments and [static export](../features/export.md) included.
 
 ## The map body
 
@@ -60,9 +61,28 @@ The open map [refreshes itself](../features/pull.md#auto-refresh) within about a
 - As on GitHub, `pull` adds `## Decisions so far`, `## Implemented so far` and `## Out of scope` only when the body has no heading of that name.
   With the heading there, `lint` expects a link for each closed ticket under it.
 
+## Comments
+
+The comments of the map and its tickets are mirrored as [Markdown files with front matter](github-issues.md#comments), oldest first, and the [viewer shows them](../features/ticket-comments.md).
+
+![A ticket with a mirrored Azure DevOps comment](../images/azure-devops-comments.png)
+
+- The author is the display name, never the email.
+- A mention reads as `@Name`, or `@someone` when Azure DevOps gives no name.
+- Each comment links to its work item.
+- A closed ticket's answer points to its comments.
+
+The map's own comments open from the counter beside its title, here in a static export:
+
+![The map panel of an exported Azure DevOps map with its comment](../images/azure-devops-map-comments.png)
+
+Each item with comments takes its own `az` call.
+They run four at a time, and progress moves after each round.
+
 ## HTML and Markdown
 
 A Markdown description is kept as it is, an HTML one is converted to Markdown.
+Comments are too, and a Markdown comment also has the HTML entities Azure DevOps stores in it (`&lt;`) turned back into characters.
 In HTML, use real headings: a typed `##` stays text.
 
 ### Write fog anchors escaped
@@ -77,7 +97,7 @@ A failed pull leaves the previous mirror as it was.
 
 ## Not there yet
 
-- Comments and PR links are not mirrored, so a closed ticket's answer says it has no answer comment.
+- PR links are not mirrored.
 - The splash opens maps from GitHub only.
 
 [Map #161](https://github.com/RamsesKools/wayfinder-maps/issues/161) tracks these.
