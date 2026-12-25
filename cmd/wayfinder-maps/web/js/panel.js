@@ -1,7 +1,7 @@
 // The slide-in ticket detail panel: header, status chips, rendered markdown
 // body, and cross-ticket links that jump the star-map to another node.
 import {S} from "./state.js";
-import {el, pad2, glyphSvg, isWebURL, linkOut} from "./util.js";
+import {el, pad2, glyphSvg, isWebURL, linkOut, prLabel} from "./util.js";
 import {GLYPH} from "./theme.js";
 import {mdToHtml} from "./markdown.js";
 import {commentCountLabel, commentDate, commentPreview, commentToggleLabel} from "./comments.js";
@@ -99,8 +99,7 @@ function scrollToComments() {
 }
 
 function prChip(url) {
-  var m = url.match(/\/pull\/(\d+)/);
-  var a = el("a", "c pr", m ? "PR #" + m[1] : "PR");
+  var a = el("a", "c pr", prLabel(url));
   linkOut(a, url); a.title = url;
   return a;
 }

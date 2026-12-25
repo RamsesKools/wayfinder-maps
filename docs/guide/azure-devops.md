@@ -50,6 +50,30 @@ Grandchildren are not tickets.
 A child you cannot read is left out with a warning.
 A Predecessor that is not a child of the map stays in `blocked_by`, so `lint` reports it and its ticket stays blocked.
 
+## PR links
+
+An `implement` ticket gets its `pr:` from the work item's links.
+
+![An implement ticket with its PR chip](../images/azure-devops-pr.png)
+
+| Link on the work item | Result |
+| --- | --- |
+| Azure Repos pull request (**Add link > Pull request**, or linked from the PR) | mirrored |
+| Hyperlink to an Azure Repos or `github.com` pull request | mirrored |
+| GitHub pull request linked by Azure Boards (`AB#123`) | warning only: it names the repository by an internal id, so add the PR's URL as a hyperlink too |
+| any other hyperlink | ignored |
+
+- With more than one PR, `pull` takes a completed Azure Repos one, else the first, and warns which it picked.
+- A PR linked both ways counts once.
+- Only a ticket with several PRs costs extra `az` calls, one per Azure Repos PR until it finds a completed one.
+- An Azure Repos link holds only ids, so unless you also add its hyperlink, the URL has ids where the project and repository names would be.
+
+To add a hyperlink from the command line:
+
+```sh
+az boards work-item relation add --org https://dev.azure.com/<org> --id <id> --relation-type Hyperlink --target-url <pr-url>
+```
+
 ## The map body
 
 - Links to tickets, in any of the address forms above, become links to the mirrored files.
@@ -88,7 +112,6 @@ A failed pull leaves the previous mirror as it was.
 
 ## Not there yet
 
-- PR links are not mirrored.
 - No auto-refresh: use the Refresh button, which still says GitHub, or `--refresh`.
 - The only links from the viewer to work items are on comments, and they still carry a GitHub icon.
 - The splash opens maps from GitHub only.

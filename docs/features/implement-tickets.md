@@ -33,4 +33,4 @@ Implementation: 1 resolved · 1 claimed · 2 open · 0 out of scope
 `lint` checks that resolved implement tickets sit under Implemented so far and that `pr` is a single http(s) URL, see [Checks](../guide/map-format.md#checks).
 The graph JSON the viewer reads carries the same split.
 
-[`pull`](pull.md) imports the `wayfinder:implement` label and the linked PRs from GitHub issues.
+[`pull`](pull.md) imports the `wayfinder:implement` label and the linked PRs from GitHub issues, and from [Azure DevOps work item links](../guide/azure-devops.md#pr-links).
