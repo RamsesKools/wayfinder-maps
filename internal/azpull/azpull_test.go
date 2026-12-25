@@ -31,6 +31,7 @@ type item struct {
 	children, blocks   []int // blocks: the predecessors of this item
 	related            []int
 	comments           []obj // oldest first
+	links              []obj // relations other than work item links
 }
 
 func (it item) json() obj {
@@ -55,6 +56,7 @@ func (it item) json() obj {
 	add("System.LinkTypes.Hierarchy-Forward", it.children)
 	add("System.LinkTypes.Dependency-Reverse", it.blocks)
 	add("System.LinkTypes.Related", it.related)
+	relations = append(relations, it.links...)
 	out := obj{"id": it.id, "rev": it.rev, "fields": fields, "relations": relations}
 	if it.format != "" {
 		out["multilineFieldsFormat"] = obj{"System.Description": it.format}
@@ -82,6 +84,11 @@ type fakeAZ struct {
 	pageSize int   // comments per page; 0 is all of them
 	reads    []int // the item of each comment page read
 	broken   int   // the item whose comments fail to read
+
+	prs   map[int]string // status by pull request id
+	shown []int          // the pull requests read
+	// showFails is what reading a PR of another organization gives.
+	showFails error
 }
 
 func newFake(items ...item) *fakeAZ {
@@ -136,8 +143,20 @@ func (f *fakeAZ) run(env []string, args ...string) ([]byte, error) {
 	if f.fail != nil {
 		return nil, f.fail
 	}
+	if args[0] == "repos" && arg(args, "--org") != "https://dev.azure.com/acme" && f.showFails != nil {
+		return nil, f.showFails
+	}
 	if arg(args, "--org") != "https://dev.azure.com/acme" {
 		return nil, errors.New("wrong org " + arg(args, "--org"))
+	}
+	if len(args) > 2 && args[0] == "repos" && args[1] == "pr" && args[2] == "show" {
+		id, _ := strconv.Atoi(arg(args, "--id"))
+		f.shown = append(f.shown, id)
+		status, ok := f.prs[id]
+		if !ok {
+			return nil, errors.New("no such pull request")
+		}
+		return json.Marshal(obj{"pullRequestId": id, "status": status})
 	}
 	switch arg(args, "--resource") {
 	case "comments":

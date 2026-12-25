@@ -198,7 +198,8 @@ body.hudfolded #hud .tshort{display:inline}
 .c.who{color:var(--c-text-body);border-color:var(--c-line-strong)}
 .c.who svg{color:var(--c-hitl)}
 .c.who.afk svg{color:var(--c-afk)}
-a.c.pr{color:var(--c-impl);border-color:var(--c-impl-line);text-decoration:none}
+a.c.pr{display:inline-flex;align-items:center;gap:5px;color:var(--c-impl);border-color:var(--c-impl-line);text-decoration:none}
+a.c.pr svg{width:12px;height:12px;fill:currentColor}
 a.c.pr[href]{cursor:pointer}
 a.c.pr[href]:hover{background:var(--c-impl-wash);border-color:var(--c-impl-accent)}
 .glyph{width:10px;height:10px;margin-right:5px;vertical-align:-1px}

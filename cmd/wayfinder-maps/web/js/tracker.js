@@ -13,6 +13,15 @@ const AZURE_DEVOPS = {
 // tracker takes the backend a graph, source or recents entry names; a mirror without one is GitHub's.
 export function tracker(backend) { return backend === "azure-devops" ? AZURE_DEVOPS : GITHUB; }
 
+// prTracker is the tracker a PR's own URL lives on, whichever one the map is from; null for any other host.
+export function prTracker(url) {
+  var host;
+  try { host = new URL(url).hostname; } catch (e) { return null; }
+  if (host === "github.com" || host.endsWith(".ghe.com")) return GITHUB;
+  if (host === "dev.azure.com" || host.endsWith(".visualstudio.com")) return AZURE_DEVOPS;
+  return null;
+}
+
 // mapNumber reads the map's number from its GitHub issue or Azure DevOps work item link; "" if none.
 export function mapNumber(url) {
   var m = /\/(?:issues|_workitems\/edit)\/(\d+)$/.exec(url || "");

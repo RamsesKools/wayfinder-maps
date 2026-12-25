@@ -413,6 +413,9 @@ func (b *backend) ticket(it workItem) (mirror.Ticket, error) {
 		Closed:     category == "Completed" || category == "Removed",
 		NotPlanned: category == "Removed" || category == "Completed" && outOfScope,
 	}
+	if typ == "implement" {
+		t.PR = b.linkedPR(it)
+	}
 	if who := it.Fields.AssignedTo; who != nil {
 		t.Assignee = name(who.DisplayName)
 	}

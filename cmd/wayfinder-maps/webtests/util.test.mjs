@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isWebURL, linkOut } from "../web/js/util.js";
+import { isWebURL, linkOut, prLabel } from "../web/js/util.js";
 
 test("only http and https URLs count as web URLs", () => {
   for (const url of ["https://a.test/x", "http://a.test", "HTTPS://a.test"]) assert.equal(isWebURL(url), true, url);
@@ -19,4 +19,10 @@ test("linkOut leaves the element inert for any other URL", () => {
   const a = {};
   linkOut(a, "javascript:alert(1)");
   assert.deepEqual(a, {});
+});
+
+test("a PR link is labelled by its number, on GitHub and Azure Repos", () => {
+  assert.equal(prLabel("https://github.com/o/r/pull/12"), "PR #12");
+  assert.equal(prLabel("https://dev.azure.com/o/p/_git/r/pullrequest/7"), "PR #7");
+  assert.equal(prLabel("https://example.test/change/9"), "PR");
 });
