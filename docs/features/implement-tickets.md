@@ -16,6 +16,7 @@ New questions that turn up while building go on the same map as grilling, resear
 ## In the viewer
 
 Implement tickets are hexagonal stations in an outer belt, and the ticket panel links the PR when there is one.
+The viewer only turns `http(s)` URLs into links, so any other `pr:` value shows as an inert chip.
 They share the status colors of decisions: color shows status, shape shows type.
 
 ![The star-map with teal implement stations in an outer belt and the HUD counting decisions and implementation apart](../images/demo.png)
