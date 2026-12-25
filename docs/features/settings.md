@@ -105,44 +105,53 @@ Light turns the night sky into a printed star chart, on the same stone-white as 
 
 The default `gh` account for [`pull`](pull.md) and [Open from GitHub](open-from-github.md).
 Leave it empty to use the active `gh` account.
+An open Azure DevOps map hides this setting, since `gh` never reads it.
 
 ![The gh account field filled in](../images/settings-account.png)
 
 It is saved when you leave the field or press Enter, and a name that is not a GitHub login turns the field red and is not saved.
 `--account`, the account stored in a pulled map and the `WAYFINDER_GH_ACCOUNT` environment variable all beat it, see [Configuration](../configuration.md).
 
-## Auto-refresh from GitHub
+## Auto-refresh
 
-Keeps an open [GitHub-backed map](pull.md) current: close a ticket or add a sub-issue on GitHub, and the stars move without a click.
-It is on by default.
+Keeps an open [mirrored map](pull.md) current: close a ticket or add a child on GitHub or Azure DevOps, and the stars move without a click.
+It is on by default, and one switch covers both.
 
-![The Auto-refresh from GitHub switch on, with the Refresh from GitHub button under it](../images/autorefresh-setting.png)
+![The Auto-refresh switch on, with the Refresh from GitHub button under it](../images/autorefresh-setting.png)
 
-On a GitHub-backed map the switch also decides where the [Refresh from GitHub](pull.md#refresh-from-the-viewer) button lives, and moves it without a reload.
+On a mirrored map the switch also decides where the [Refresh button](pull.md#refresh-from-the-viewer) lives, and moves it without a reload.
 
 | Auto-refresh | Refresh button |
 | --- | --- |
-| On | In this popover, under the switch, with the `repo#map` and `gh` account |
-| Off | In the top bar, with the `gh` account |
+| On | In this popover, under the switch, with the `repo#map` (and `gh` account on GitHub) |
+| Off | In the top bar (with the `gh` account on GitHub) |
 
-Once a minute the viewer asks GitHub one cheap question, "did this map change?", and pulls only when it did.
+Once a minute the viewer asks the tracker, "did this map change?", and pulls only when it did.
 
 ```
-every 60s -> probe (1 request) -> unchanged: nothing happens
-                               -> changed:   pull -> the map glides to the new graph
+every 60s -> check -> unchanged: nothing happens
+                   -> changed:   pull -> the map glides to the new graph
 ```
 
-- It runs only for a map mirrored from GitHub, while that map is open and the tab is visible.
+- It runs only for a mirrored map, while that map is open and the tab is visible.
   Opening a map checks right away, and so does coming back to a tab after a minute or more.
-- The probe looks at the update times of the map issue and its sub-issues, plus each ticket's recent comments, blockers and linked PRs.
-- It costs 3 of GitHub's 5,000 hourly [GraphQL points](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api) for up to 100 tickets, so one open map uses under 4%.
-  Every open tab checks on its own.
-- A pull replaces the local copy, hand edits included, just like the [Refresh from GitHub](pull.md#refresh-from-the-viewer) button.
+- A pull replaces the local copy, hand edits included, just like the Refresh button.
   Switch this off to keep them.
+- Every open tab checks on its own.
 
 [Auto-refresh](pull.md#auto-refresh) shows what you see while it works.
 
-![The hover note for Auto-refresh from GitHub](../images/autorefresh-help.png)
+![The hover note for Auto-refresh](../images/autorefresh-help.png)
+
+### What a check reads
+
+| | GitHub | Azure DevOps |
+| --- | --- | --- |
+| Looks at | update times of the map issue and sub-issues, plus recent comments, blockers and linked PRs | revision and links of the map item and its children |
+| Cost | one request, 3 of 5,000 hourly [GraphQL points](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api) per 100 tickets | one `az` call for the map, plus one per 200 tickets |
+
+On Azure DevOps, adding, editing and deleting a comment each raise the item's revision, so all three are noticed.
+Adding or removing a link raises neither the revision nor the changed date, which is why the links are compared too.
 
 ## Update check
 

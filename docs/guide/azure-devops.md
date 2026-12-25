@@ -66,6 +66,7 @@ An `implement` ticket gets its `pr:` from the work item's links.
 - With more than one PR, `pull` takes a completed Azure Repos one, else the first that is not an abandoned one, and warns which it picked.
   "First" is the order Azure DevOps lists the links in, not their age.
 - A PR linked both ways counts once.
+- A new or removed link [refreshes the open map](../features/pull.md#auto-refresh); a PR that only changes status does not, so use the Refresh button.
 - Only a ticket with several PRs costs extra `az` calls, one per Azure Repos PR until it finds a completed one.
 - An Azure Repos link holds only ids, so unless you also add its hyperlink, the URL has ids where the project and repository names would be.
 
@@ -74,6 +75,11 @@ To add a hyperlink from the command line:
 ```sh
 az boards work-item relation add --org https://dev.azure.com/<org> --id <id> --relation-type Hyperlink --target-url <pr-url>
 ```
+
+## In the viewer
+
+The open map [refreshes itself](../features/pull.md#auto-refresh) within about a minute of a change, and links back to its work items.
+Its icons, labels and tooltips say Azure DevOps, comments and [static export](../features/export.md) included.
 
 ## The map body
 
@@ -91,6 +97,10 @@ The comments of the map and its tickets are mirrored as [Markdown files with fro
 - A mention reads as `@Name`, or `@someone` when Azure DevOps gives no name.
 - Each comment links to its work item.
 - A closed ticket's answer points to its comments.
+
+The map's own comments open from the counter beside its title, here in a static export:
+
+![The map panel of an exported Azure DevOps map with its comment](../images/azure-devops-map-comments.png)
 
 Each item with comments takes its own `az` call.
 They run four at a time, and progress moves after each round.
@@ -113,8 +123,6 @@ A failed pull leaves the previous mirror as it was.
 
 ## Not there yet
 
-- No auto-refresh: use the Refresh button, which still says GitHub, or `--refresh`.
-- The only links from the viewer to work items are on comments, and they still carry a GitHub icon.
 - The splash opens maps from GitHub only.
 
 [Map #161](https://github.com/RamsesKools/wayfinder-maps/issues/161) tracks these.

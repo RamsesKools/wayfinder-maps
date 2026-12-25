@@ -70,4 +70,4 @@ Give the one you use a thumbs-up, or [open an issue](https://github.com/RamsesKo
 - [Maps kept as Azure DevOps work items](../../guide/azure-devops.md): pull one with `az`.
 - [Pull from GitHub](../pull.md): batches, the Refresh button and auto-refresh.
 - [Open a map from GitHub](../open-from-github.md): straight from the splash, with no pull first.
-- [GitHub comments](../ticket-comments.md): read a ticket's comments in the viewer.
+- [Comments](../ticket-comments.md): read a ticket's comments in the viewer.

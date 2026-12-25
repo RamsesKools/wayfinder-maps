@@ -3,6 +3,7 @@
 package azpull
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -33,6 +34,7 @@ const (
 	configVar  = "AZURE_CONFIG_DIR"
 	extVar     = "AZURE_EXTENSION_DIR"
 	apiVersion = "7.1"
+	childLink  = "System.LinkTypes.Hierarchy-Forward"
 )
 
 // backend is one map's mirror.Backend.
@@ -131,11 +133,48 @@ func (b *backend) trust(list []string, entry string) {
 
 func (b *backend) Source() mirror.Source { return b.src }
 
-// Stamp is empty: there is no cheap change check yet, so nothing re-pulls by itself.
-func (b *backend) Stamp() (string, error) { return "", nil }
+// Stamp hashes each item's revision and links: a new or removed link moves
+// neither the revision nor the changed date.
+func (b *backend) Stamp() (string, error) {
+	m, err := b.readMap()
+	if err != nil {
+		return "", err
+	}
+	h := sha256.New()
+	stamp(h, b.src.Map, m)
+	for want := range slices.Chunk(m.linked(childLink), batchSize) {
+		items, err := b.read(want)
+		if err != nil {
+			return "", err
+		}
+		for i, id := range want {
+			var it *workItem
+			if i < len(items) {
+				it = items[i]
+			}
+			stamp(h, id, it)
+		}
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
+// stamp writes what moves when one item does; a nil item cannot be read.
+func stamp(w io.Writer, id int, it *workItem) {
+	if it == nil {
+		fmt.Fprintln(w, id, "unreadable")
+		return
+	}
+	links := make([]string, len(it.Relations))
+	for i, r := range it.Relations {
+		links[i] = r.Rel + " " + r.URL
+	}
+	slices.Sort(links)
+	fmt.Fprintln(w, id, it.Rev, links)
+}
 
 type workItem struct {
 	ID     int `json:"id"`
+	Rev    int `json:"rev"`
 	Fields struct {
 		Title       string `json:"System.Title"`
 		Description string `json:"System.Description"`
@@ -241,8 +280,7 @@ func (b *backend) category(it workItem) (string, error) {
 	return states[[2]string{it.Fields.Type, it.Fields.State}], nil
 }
 
-// Fetch reads the map and its first batch of tickets.
-func (b *backend) Fetch() (*mirror.Map, error) {
+func (b *backend) readMap() (*workItem, error) {
 	items, err := b.read([]int{b.src.Map})
 	if err != nil {
 		return nil, err
@@ -250,20 +288,28 @@ func (b *backend) Fetch() (*mirror.Map, error) {
 	if len(items) == 0 || items[0] == nil {
 		return nil, mirror.UserError("work item #%d does not exist in %s, or you cannot read it", b.src.Map, b.org)
 	}
-	m := *items[0]
+	return items[0], nil
+}
+
+// Fetch reads the map and its first batch of tickets.
+func (b *backend) Fetch() (*mirror.Map, error) {
+	m, err := b.readMap()
+	if err != nil {
+		return nil, err
+	}
 	// Work item ids are organization-wide, so the URL may have named another project.
 	if validProject(m.Fields.Project) {
 		b.src.Repo = b.org + "/" + m.Fields.Project
 	}
-	children := m.linked("System.LinkTypes.Hierarchy-Forward")
+	children := m.linked(childLink)
 	if len(children) == 0 {
 		return nil, mirror.UserError("work item #%d has no child work items", b.src.Map)
 	}
-	body, err := markdown(m)
+	body, err := markdown(*m)
 	if err != nil {
 		return nil, err
 	}
-	comments, err := b.comments(m)
+	comments, err := b.comments(*m)
 	if err != nil {
 		return nil, err
 	}
@@ -334,6 +380,15 @@ func (b *backend) chunk(ids []int, from int, page []*workItem, done int) *mirror
 		out.Next = func() (*mirror.Batch, error) { return b.batch(ids, next, done+1) }
 	}
 	return out
+}
+
+// ItemURL is the browser link of a work item of the organization/project repo; "" if unknown.
+func ItemURL(repo string, id int) string {
+	org, _, _ := strings.Cut(repo, "/")
+	if !orgRE.MatchString(org) || id <= 0 {
+		return ""
+	}
+	return ticketURL(org, id)
 }
 
 // ticketURL is the organization-wide browser link, which needs no project name.

@@ -341,6 +341,7 @@ a.c.pr[href]:hover{background:var(--c-impl-wash);border-color:var(--c-impl-accen
 @media (prefers-reduced-motion:reduce){#setpop,#exportpop,#setbtn svg,.tip{transition:none}}
 /* The open clip reaches past the panel so a row's tip can hang below it. */
 .setrow{position:relative;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;color:var(--c-text);font-size:13px;line-height:18px}
+.setrow[hidden]{display:none}
 .setrow:hover{background:var(--c-wash-2)}
 .setname{flex:none;min-width:88px;white-space:nowrap;cursor:pointer}
 .help{flex:none;display:flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border-radius:50%;cursor:help;

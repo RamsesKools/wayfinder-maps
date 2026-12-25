@@ -136,8 +136,7 @@ func (p *Puller) pull(o Options, ifChanged bool) (bool, error) {
 
 	// Taken before the fetch, so a change landing during the pull shows next time.
 	stamp, err := b.Stamp()
-	// An empty stamp says nothing changed, whatever .source.json claims.
-	if ifChanged && (err != nil || stamp == "" || stamp == src.Stamp) {
+	if ifChanged && (err != nil || stamp == src.Stamp) {
 		return false, err
 	}
 	if err != nil {

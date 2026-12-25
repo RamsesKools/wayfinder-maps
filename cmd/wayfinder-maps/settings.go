@@ -18,7 +18,7 @@ type settings struct {
 	GHAccount string `json:"ghAccount"`
 	// ZoomButtons zooms with the +/- buttons instead of the wheel.
 	ZoomButtons bool `json:"zoomButtons"`
-	// AutoRefresh re-pulls an open GitHub-backed map when it changes on GitHub.
+	// AutoRefresh re-pulls an open mirrored map when it changes in its tracker.
 	AutoRefresh bool `json:"autoRefresh"`
 	// Focus lights the dependency chain of the selected ticket: off, full, direct, up or down.
 	Focus string `json:"focus"`

@@ -14,7 +14,7 @@ The [demo](../demo.md) on this site is exactly that: an export of the test fixtu
 wayfinder-maps export [--no-comments] <map-dir> <out-dir>
 ```
 
-`--no-comments` leaves out the text of GitHub comments on tickets, but keeps their counts.
+`--no-comments` leaves out the text of comments on tickets, but keeps their counts.
 
 `<map-dir>` is a map (a folder with `map.md` and `tickets/`), like the one `status` and `serve` take.
 For a map kept as GitHub issues, [`pull`](pull.md) it first and export the folder it wrote.
@@ -34,7 +34,7 @@ site/
    It writes that to `graph.json`.
 2. It copies the viewer files baked into the binary and adds a `<meta name="wayfinder-static">` flag to `index.html`.
 3. When the page opens and sees the flag, the viewer loads `graph.json` instead of asking a server, and never polls for changes.
-   It hides what needs a server: Open Folder, recent maps, Open from GitHub, Refresh from GitHub, auto-refresh and the back to Maps button.
+   It hides what needs a server: Open Folder, recent maps, Open from GitHub, the Refresh button, auto-refresh and the back to Maps button.
    The [compass](compass.md) direction, the [flowchart](flowchart.md) style and theme, Freeze nodes and Zoom with buttons are kept in the browser's `localStorage`, and the gh account and update check rows of the [settings menu](settings.md) are hidden.
 
 The `serve` and `app` viewer is unchanged.

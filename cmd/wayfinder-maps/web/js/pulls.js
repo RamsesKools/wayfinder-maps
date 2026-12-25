@@ -1,8 +1,8 @@
-// Pulls of an open GitHub-backed map, by button or in the background: when a
+// Pulls of an open mirrored map, by button or in the background: when a
 // background check is due and what each pull may put in the status line. No DOM.
 import {readEvents, progressText} from "./sse.js";
 
-// A check is one request costing 3 of GitHub's 5,000 GraphQL points an hour, so
+// On GitHub a check is one request costing 3 of 5,000 GraphQL points an hour, so
 // once a minute spends under 4% of them per open map.
 export const PROBE_MS = 60000;
 
