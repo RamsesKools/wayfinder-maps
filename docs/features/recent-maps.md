@@ -27,13 +27,13 @@ While a map is loading, the page shows the empty top and bottom bars, and the ma
 
 ## On the home screen
 
-On a wide window (at least 900px wide, and no taller than it is wide), Recent gets its own column to the right of `Open Folder` and [Open from GitHub](open-from-github.md), with room for more entries.
+On a wide window (at least 900px wide, and no taller than it is wide), Recent gets its own column to the right of `Open Folder` and the map picker ([GitHub](open-from-github.md) or [Azure DevOps](open-from-azure-devops.md)), with room for more entries.
 
-![The home screen on a wide window: the logo centered above two columns, Open Folder and Open from GitHub on the left and the Recent list on the right](../images/recent-maps-splash.png){ width="720" }
+![The home screen on a wide window: the logo centered above two columns, Open Folder and the map picker on the left and the Recent list on the right](../images/recent-maps-splash.png){ width="720" }
 
 Otherwise it all stacks in a single column, with Recent at the bottom.
 
-![The home screen on a tall window: one column with Open Folder, Open from GitHub and then the Recent list](../images/recent-maps-splash-tall.png){ width="360" }
+![The home screen on a tall window: one column with Open Folder, the map picker and then the Recent list](../images/recent-maps-splash-tall.png){ width="360" }
 
 ## Long lists and cleanup
 
@@ -43,7 +43,7 @@ The list scrolls when it is long, and a long title is cut off with `...` instead
 
 ![The same list with the GitHub map hovered, its title shrunk to fit clean up and the forget button](../images/recent-maps-long-titles-hover.png){ width="420" }
 
-A map cached [from GitHub](open-from-github.md) also has a `clean up` button, which deletes the cached copy and the entry.
+A map cached from [GitHub](open-from-github.md) or [Azure DevOps](open-from-azure-devops.md) also has a `clean up` button, which deletes the cached copy and the entry.
 The `?` next to the heading explains both buttons.
 
 ![The help bubble next to the Recent heading](../images/recent-maps-help.png){ width="420" }

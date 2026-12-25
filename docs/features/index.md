@@ -18,6 +18,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Azure DevOps adapter](../guide/azure-devops.md): the skill charts and resolves a map on Azure Boards with `az`.
 - [Pull from Azure DevOps](pull.md#azure-devops): mirror a map kept as [Azure Boards work items](../guide/azure-devops.md), with its [comments](../guide/azure-devops.md#comments) and [PR links](../guide/azure-devops.md#pr-links).
 - [Open a map from GitHub](open-from-github.md): open one straight from the splash.
+- [Open a map from Azure DevOps](open-from-azure-devops.md): the same, for Azure Boards maps.
 - [Comments](ticket-comments.md): read a ticket's or the map's comments in the panel, with links to GitHub or Azure DevOps.
 
 ## The viewer

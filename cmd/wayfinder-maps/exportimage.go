@@ -36,7 +36,7 @@ func expandHome(dir string) string {
 func exportFolder(dir string) (path string, ok bool) {
 	home, _ := os.UserHomeDir()
 	chosen := dir != ""
-	if !validExportDir(dir) {
+	if !validFolder(dir) {
 		return "", false
 	}
 	if !chosen {

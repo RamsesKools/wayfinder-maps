@@ -20,7 +20,9 @@ A file that is not valid JSON, or holds an invalid value, falls back to the defa
   "theme": "dark",
   "stableLayout": false,
   "flowDir": "E",
-  "exportDir": ""
+  "exportDir": "",
+  "azureConfigDir": "",
+  "splashTracker": "github"
 }
 ```
 
@@ -36,6 +38,8 @@ A file that is not valid JSON, or holds an invalid value, falls back to the defa
 | `zoomButtons` | `false` | Zooms with +/- buttons instead of the wheel, see [Zoom with buttons](features/settings.md#zoom-with-buttons). |
 | `autoRefresh` | `true` | Re-pulls an open mirrored map when it changes on GitHub or Azure DevOps, see [Auto-refresh](features/settings.md#auto-refresh). |
 | `updateCheck` | `true` | Looks for a newer release and prints the [outdated notice](features/update-notice.md). `false` turns off both. |
+| `azureConfigDir` | `""` | Where `az` keeps its login, when not the default folder, see [Azure config folder](features/settings.md#azure-config-folder). `AZURE_CONFIG_DIR` wins. |
+| `splashTracker` | `"github"` | The tracker last chosen on the splash: `"github"` or `"azure-devops"`. |
 | `ghAccount` | `""` | The `gh` account `pull` and Open from GitHub use by default. Empty means the active `gh` account. A GitHub login, see [Choosing the gh account](guide/github-issues.md#choosing-the-gh-account). |
 
 ## Environment variables
@@ -57,7 +61,7 @@ For the `gh` account that is `--account`, then the account stored in the map's `
 
 | File | Where | What it holds |
 | --- | --- | --- |
-| `recents.json`, `github-repos.json` | config dir, `wayfinder-maps` folder | [Recent maps](features/recent-maps.md) and the repos offered when [opening from GitHub](features/open-from-github.md). |
+| `recents.json`, `github-repos.json`, `azure-projects.json` | config dir, `wayfinder-maps` folder | [Recent maps](features/recent-maps.md) and the repos or projects offered when opening from [GitHub](features/open-from-github.md) or [Azure DevOps](features/open-from-azure-devops.md). |
 | `latest-release.json` | cache dir, `wayfinder-maps` folder | The cached latest release for the [outdated notice](features/update-notice.md). Safe to delete. |
 | `.install.json` | next to the binary | What `install.sh` installed, read by [`self-update`](features/self-update.md). |
 | `.source.json` | in a pulled map | Where a [pulled map](features/pull.md) came from, including its `gh` account, and the stamp [auto-refresh](features/pull.md#auto-refresh) compares against. |

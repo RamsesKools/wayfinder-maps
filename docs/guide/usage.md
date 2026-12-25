@@ -88,7 +88,7 @@ Exit `0` clean, `1` errors found, `2` no map at that path.
 The map as a star-map, in a browser (`serve`) or a native window (`app`).
 
 - `[path]` is optional: an effort opens straight into its map, a project (a folder with a `.plan/`) into its map list.
-- No path shows a splash with an Open Folder button, [recent maps](../features/recent-maps.md) and [Open from GitHub](../features/open-from-github.md).
+- No path shows a splash with an Open Folder button, [recent maps](../features/recent-maps.md) and a picker to open a map from [GitHub](../features/open-from-github.md) or [Azure DevOps](../features/open-from-azure-devops.md).
 - `serve` listens on `:7777` (override with `PORT`) and re-reads the map on each request, so the viewer follows along live.
 - `app` wraps the same server in a native window.
 

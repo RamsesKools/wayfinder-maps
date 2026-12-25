@@ -27,12 +27,16 @@ type Config struct {
 	TrustFile string
 }
 
+// The environment variables that move az's login and extensions.
+const (
+	ConfigDirVar    = "AZURE_CONFIG_DIR"
+	ExtensionDirVar = "AZURE_EXTENSION_DIR"
+)
+
 const (
 	batchSize = 200
 	// parallel is how many comment threads are read at once, and between two progress steps.
 	parallel   = 4
-	configVar  = "AZURE_CONFIG_DIR"
-	extVar     = "AZURE_EXTENSION_DIR"
 	apiVersion = "7.1"
 	childLink  = "System.LinkTypes.Hierarchy-Forward"
 )
@@ -62,10 +66,10 @@ func (c Config) Connect(src mirror.Source, account string) (mirror.Backend, erro
 	src.Backend, src.Auth = mirror.AzureDevOps, "az"
 	b := &backend{Config: c, org: org, categories: map[string]map[[2]string]string{}}
 	var err error
-	if src.AzureConfigDir, err = b.folder(configVar, src.AzureConfigDir); err != nil {
+	if src.AzureConfigDir, err = b.folder(ConfigDirVar, src.AzureConfigDir); err != nil {
 		return nil, err
 	}
-	if src.AzureExtensionDir, err = b.folder(extVar, src.AzureExtensionDir); err != nil {
+	if src.AzureExtensionDir, err = b.folder(ExtensionDirVar, src.AzureExtensionDir); err != nil {
 		return nil, err
 	}
 	b.src = src
@@ -213,7 +217,7 @@ func (it workItem) linked(rel string) []int {
 
 // call runs one REST route through `az devops invoke` and decodes the response into v.
 func (b *backend) call(v any, resource, version string, args ...string) error {
-	out, err := b.AZ(b.env, append([]string{"devops", "invoke", "--org", "https://dev.azure.com/" + b.org,
+	out, err := b.AZ(b.env, append([]string{"devops", "invoke", "--org", orgURL(b.org),
 		"--area", "wit", "--resource", resource, "--api-version", version, "--output", "json", "--only-show-errors"}, args...)...)
 	if err != nil {
 		return b.explain(err)
@@ -223,6 +227,8 @@ func (b *backend) call(v any, resource, version string, args ...string) error {
 	}
 	return nil
 }
+
+func orgURL(org string) string { return "https://dev.azure.com/" + org }
 
 // invoke is call for a route that answers with a list.
 func (b *backend) invoke(v any, resource string, args ...string) error {
@@ -237,17 +243,13 @@ func (b *backend) read(ids []int) ([]*workItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := os.CreateTemp("", "wayfinder-az-*.json")
+	file, remove, err := inFile(body)
 	if err != nil {
 		return nil, err
 	}
-	defer os.Remove(f.Name())
-	_, werr := f.Write(body)
-	if err := errors.Join(werr, f.Close()); err != nil {
-		return nil, err
-	}
+	defer remove()
 	var items []*workItem
-	err = b.invoke(&items, "workItemsBatch", "--http-method", "POST", "--in-file", f.Name())
+	err = b.invoke(&items, "workItemsBatch", "--http-method", "POST", "--in-file", file)
 	return items, err
 }
 

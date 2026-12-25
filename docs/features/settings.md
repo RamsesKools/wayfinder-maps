@@ -112,6 +112,15 @@ An open Azure DevOps map hides this setting, since `gh` never reads it.
 It is saved when you leave the field or press Enter, and a name that is not a GitHub login turns the field red and is not saved.
 `--account`, the account stored in a pulled map and the `WAYFINDER_GH_ACCOUNT` environment variable all beat it, see [Configuration](../configuration.md).
 
+## Azure config folder
+
+Where `az` keeps its login, when not in its default folder, as a full path or one starting with `~/`.
+It is empty by default, and `AZURE_CONFIG_DIR` overrides it.
+[Open from Azure DevOps](open-from-azure-devops.md) and [`pull`](pull.md#azure-devops) use it, and a GitHub map hides it.
+If that folder holds no extensions, those of `~/.azure` are used.
+
+![The Azure config folder row in the settings popover](../images/azure-config-setting.png)
+
 ## Auto-refresh
 
 Keeps an open [mirrored map](pull.md) current: close a ticket or add a child on GitHub or Azure DevOps, and the stars move without a click.
@@ -238,7 +247,9 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "theme": "dark",
   "stableLayout": false,
   "flowDir": "E",
-  "exportDir": ""
+  "exportDir": "",
+  "azureConfigDir": "",
+  "splashTracker": "github"
 }
 ```
 

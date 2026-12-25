@@ -486,59 +486,68 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
   opacity:0;transition:opacity .14s,color .12s;color:#8b93a3;font-size:11px}
 .recent:hover .rclean{opacity:1}
 .recent .rclean:hover{color:#ff8a8a}
-/* Open from GitHub: account line, repo combo box, map dropdown, open button. */
-#gh{margin-top:6px;text-align:left}
-#gh .recent-h{margin-top:26px}
-#ghstatus{font-size:12px;color:#8b93a3;margin-bottom:8px}
-#ghstatus b{color:#b7bdc9;font-weight:600}
-#ghstatus.hint{color:#d9a45b;line-height:1.5}
-#ghstatus a{color:#8ab4ff;cursor:pointer;text-decoration:underline}
+/* The map picker: tracker switch, account line, repo combo box, map dropdown, open button. */
+#pick{margin-top:26px;text-align:left}
+#picktabs{display:flex;gap:3px;margin-bottom:10px;padding:3px;background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px}
+#picktabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;border-radius:7px;color:#8b93a3;font:inherit;font-size:12px;padding:6px 10px;cursor:pointer}
+#picktabs svg{width:13px;height:13px;fill:currentColor}
+#picktabs button:hover:not(:disabled){color:#e6e9ef}
+#picktabs button[aria-pressed=true]{background:#2a3140;color:#e6e9ef}
+#picktabs button:disabled{cursor:default}
+#pickfolder{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;color:#8b93a3}
+#pickfolder[hidden]{display:none}
+#pickfolder .setinput{flex:1;min-width:0}
+#pickstatus{font-size:12px;color:#8b93a3;margin-bottom:8px}
+#pickstatus b{color:#b7bdc9;font-weight:600}
+#pickstatus.hint{color:#d9a45b;line-height:1.5}
+#pickstatus a{color:#8ab4ff;cursor:pointer;text-decoration:underline}
 #ghacctbox{position:relative;display:inline-block}
 #ghacct{background:rgba(23,26,33,.9);color:#e6e9ef;border:1px solid #262b36;border-radius:6px;padding:2px 24px 2px 8px;font-size:12px;font-family:inherit;cursor:pointer;position:relative}
 #ghacctlist{min-width:100%;right:auto;white-space:nowrap}
-#ghrepobox{position:relative}
-#ghrepo{padding-right:36px}
-#ghrepobtn{position:absolute;right:0;top:0;bottom:0;width:36px;background:none;border:none;cursor:pointer;padding:0}
-#ghrepobtn:disabled{cursor:default}
-#ghrepo,#ghmapbtn{width:100%;box-sizing:border-box;background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px;
+#pickrepobox{position:relative}
+#pickrepo{padding-right:36px}
+#pickrepobtn{position:absolute;right:0;top:0;bottom:0;width:36px;background:none;border:none;cursor:pointer;padding:0}
+#pickrepobtn:disabled{cursor:default}
+#pickrepo,#pickmapbtn{width:100%;box-sizing:border-box;background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px;
   padding:10px 14px;color:#e6e9ef;font-size:13px;text-align:left;font-family:inherit}
-#ghrepo:focus,#ghmapbtn:focus{outline:none;border-color:#4f8cff}
-#ghmap{position:relative;margin-top:8px}
-#ghmapbtn{cursor:pointer;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px;position:relative}
-#ghmapbtn::after,#ghrepobtn::after,#ghacct::after{content:"";position:absolute;right:15px;top:50%;width:6px;height:6px;margin-top:-5px;
+#pickrepo:focus,#pickmapbtn:focus{outline:none;border-color:#4f8cff}
+#pickmap{position:relative;margin-top:8px}
+#pickmapbtn{cursor:pointer;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px;position:relative}
+#pickmapbtn::after,#pickrepobtn::after,#ghacct::after{content:"";position:absolute;right:15px;top:50%;width:6px;height:6px;margin-top:-5px;
   border:solid #8b93a3;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .12s}
 #ghacct::after{right:9px;width:5px;height:5px;margin-top:-4px;border-width:0 1.5px 1.5px 0}
-#ghrepobtn::after{right:15px}
-#ghmapbtn[aria-expanded=true]::after,#ghrepobtn[aria-expanded=true]::after,#ghacct[aria-expanded=true]::after{transform:rotate(225deg);margin-top:-2px}
-#ghmapbtn:hover:not(:disabled)::after,#ghrepobtn:hover:not(:disabled)::after,#ghacct:hover::after{border-color:#e6e9ef}
-#ghmapbtn.closed{color:#8b93a3}
-.ghlist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:3;max-height:min(220px,30vh);overflow-y:auto;
+#pickrepobtn::after{right:15px}
+#pickmapbtn[aria-expanded=true]::after,#pickrepobtn[aria-expanded=true]::after,#ghacct[aria-expanded=true]::after{transform:rotate(225deg);margin-top:-2px}
+#pickmapbtn:hover:not(:disabled)::after,#pickrepobtn:hover:not(:disabled)::after,#ghacct:hover::after{border-color:#e6e9ef}
+#pickmapbtn.closed{color:#8b93a3}
+.picklist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:3;max-height:min(220px,30vh);overflow-y:auto;
   background:rgba(16,19,27,.98);border:1px solid #3a4356;border-radius:10px;padding:4px}
-.ghlist[hidden]{display:none}
-.ghm,.ghopt{position:relative;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;background:none;border:none;border-radius:7px;
+.picklist[hidden]{display:none}
+.pickm,.pickopt{position:relative;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;background:none;border:none;border-radius:7px;
   padding:8px 10px 11px;color:#e6e9ef;font-size:13px;text-align:left;cursor:pointer;font-family:inherit}
-.ghm:hover,.ghopt:hover,.ghopt.on{background:rgba(255,255,255,.06)}
-.ghopt{padding:7px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.ghopt.cur{color:#9db4ff}
-.ghopt.none{color:#8b93a3;cursor:default}
-.ghopt.none:hover{background:none}
-.ghm.closed{opacity:.45}
-.ghmn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ghmp{font-size:11px;color:#8b93a3;white-space:nowrap}
-.ghmb{position:absolute;left:10px;right:10px;bottom:4px;height:3px;background:#20242e;border-radius:999px;overflow:hidden}
-.ghmb>i{display:block;height:100%;background:linear-gradient(90deg,#6d86ad,#b9c9e0)}
-.ghrow{display:flex;align-items:center;gap:12px;margin-top:10px}
-#ghopen{background:#2b62d6;border:none;color:#fff;font-size:13px;padding:9px 18px;border-radius:10px;cursor:pointer;white-space:nowrap}
-#ghopen:hover:not(:disabled){background:#356fe6}
-#ghopen:disabled,#ghmapbtn:disabled,#ghrepo:disabled,#ghrepobtn:disabled{opacity:.4;cursor:default}
-#gh.off #ghrepobox,#gh.off #ghmap,#gh.off #ghopen{opacity:.35}
-#ghstat{display:flex;align-items:center;gap:7px;font-size:12px;color:#8a92a3;min-width:0}
-#ghstat[hidden]{display:none}
-#ghstat .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ghstat .spin{display:none;flex:none;width:11px;height:11px;border:2px solid #3a4356;border-top-color:#9db4ff;border-radius:50%;animation:pullspin .8s linear infinite}
-#ghstat.run .spin{display:block}
-#ghstat.err{color:#ff8a8a}
-/* Wide splash: Open Folder and GitHub on the left, Recent on the right. margin:auto keeps a card taller than the window scrollable to its top. */
+.pickm:hover,.pickopt:hover,.pickopt.on{background:rgba(255,255,255,.06)}
+.pickopt{padding:7px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.pickopt.cur{color:#9db4ff}
+.pickopt.none{color:#8b93a3;cursor:default}
+.pickopt.none:hover{background:none}
+.pickm.closed{opacity:.45}
+.pickmn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickmp{font-size:11px;color:#8b93a3;white-space:nowrap}
+.pickmb{position:absolute;left:10px;right:10px;bottom:4px;height:3px;background:#20242e;border-radius:999px;overflow:hidden}
+.pickmb>i{display:block;height:100%;background:linear-gradient(90deg,#6d86ad,#b9c9e0)}
+.pickrow{display:flex;align-items:center;gap:12px;margin-top:10px}
+#pickopen{background:#2b62d6;border:none;color:#fff;font-size:13px;padding:9px 18px;border-radius:10px;cursor:pointer;white-space:nowrap}
+#pickopen:hover:not(:disabled){background:#356fe6}
+#pickopen:disabled,#pickmapbtn:disabled,#pickrepo:disabled,#pickrepobtn:disabled{opacity:.4;cursor:default}
+#pick.off #pickrepobox,#pick.off #pickmap,#pick.off #pickopen{opacity:.35}
+#pickstat{display:flex;align-items:center;gap:7px;font-size:12px;color:#8a92a3;min-width:0}
+#pickstat[hidden]{display:none}
+#pickstat .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pickstat .spin{display:none;flex:none;width:11px;height:11px;border:2px solid #3a4356;border-top-color:#9db4ff;border-radius:50%;animation:pullspin .8s linear infinite}
+#pickstat.run .spin{display:block}
+#pickstat.err{color:#ff8a8a}
+#pickstat.err .txt{white-space:normal}
+/* Wide splash: Open Folder and the picker on the left, Recent on the right. margin:auto keeps a card taller than the window scrollable to its top. */
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   .splashcard{width:min(900px,90vw);margin:auto}
   .splashcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}

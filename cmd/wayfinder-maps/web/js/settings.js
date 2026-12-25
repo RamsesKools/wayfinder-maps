@@ -26,6 +26,20 @@ function placeRefresh() {
   else document.getElementById("topbar").insertBefore(ctl, document.getElementById("pullstat"));
 }
 
+// mountFolder wires an input of the Azure config folder setting and returns what
+// fills it in; saved runs once a new folder is stored.
+export function mountFolder(input, saved) {
+  input.oninput = function() { input.classList.remove("bad"); };
+  input.onchange = function() {
+    var v = input.value.trim();
+    save({azureConfigDir: v}).then(function(r) {
+      if (!r || !r.ok) { input.classList.add("bad"); return; }
+      S.azureConfigDir = input.value = v; saved();
+    });
+  };
+  return function() { if (document.activeElement !== input && !input.classList.contains("bad")) input.value = S.azureConfigDir; };
+}
+
 export function mountSettings(setStable, resetLayout) {
   placeRefresh();
   var help = menu(document.getElementById("help"), document.getElementById("helpbtn"), document.getElementById("helppop"));
@@ -59,7 +73,9 @@ export function mountSettings(setStable, resetLayout) {
       if (r && r.ok) { S.ghAccount = v; acct.value = v; } else { acct.classList.add("bad"); }
     });
   };
+  var syncFolder = mountFolder(document.getElementById("azuredir"), function() {});
   return function() {
+    syncFolder();
     zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
     freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); acct.value = S.ghAccount; showUpdate();
   };

@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
 func TestParseRepo(t *testing.T) {
@@ -66,7 +68,7 @@ func TestListMapsKeepsIssuesWhoseChildCarriesAWayfinderLabel(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []MapInfo{
+	want := []mirror.MapInfo{
 		{Number: 2, Title: "Live map", Closed: false, Completed: 3, Total: 4, Percent: 75},
 		{Number: 7, Title: "Old closed map", Closed: true, Completed: 2, Total: 2, Percent: 100},
 	}

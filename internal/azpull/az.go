@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 )
 
@@ -17,7 +18,7 @@ var ErrNotInstalled = exec.ErrNotFound
 
 // AZ is the Runner that executes the real az.
 func AZ(env []string, args ...string) ([]byte, error) {
-	cmd := exec.Command("az", args...)
+	cmd := exec.Command(executable(), args...)
 	// Without this, az installs a missing extension by itself.
 	cmd.Env = append(append(os.Environ(), "AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no"), env...)
 	var stderr bytes.Buffer
@@ -27,6 +28,19 @@ func AZ(env []string, args ...string) ([]byte, error) {
 		return nil, Classify(err, stderr.String())
 	}
 	return out, nil
+}
+
+// executable is "az", or where Homebrew put it for an app started outside a
+// shell, whose PATH lacks that folder.
+func executable() string {
+	if _, err := exec.LookPath("az"); err != nil && runtime.GOOS == "darwin" {
+		for _, path := range []string{"/opt/homebrew/bin/az", "/usr/local/bin/az"} {
+			if _, err := os.Stat(path); err == nil {
+				return path
+			}
+		}
+	}
+	return "az"
 }
 
 type kind int

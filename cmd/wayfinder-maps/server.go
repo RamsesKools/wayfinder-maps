@@ -186,11 +186,11 @@ func newServer(initial string) http.Handler {
 		var p settingsPatch
 		s := loadSettings()
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p); err != nil || !p.apply(&s) {
-			if p.ExportDir != nil {
+			if p.ExportDir != nil || p.AzureConfigDir != nil {
 				http.Error(w, "No such folder. Use a full path or one starting with ~/", http.StatusBadRequest)
 				return
 			}
-			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout or style is required", http.StatusBadRequest)
+			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout, style or splashTracker is required", http.StatusBadRequest)
 			return
 		}
 		if err := saveSettings(s); err != nil {
@@ -244,7 +244,8 @@ func newServer(initial string) http.Handler {
 		writeJSON(w, buildGraph(e))
 	})
 
-	registerGitHub(mux, func(w http.ResponseWriter, v any) { writeJSON(w, v) })
+	registerGitHub(mux, writeJSON)
+	registerAzure(mux, writeJSON)
 
 	// Whether the effort is a mirror, so the client can offer a pull.
 	mux.HandleFunc("/api/source", func(w http.ResponseWriter, r *http.Request) {
