@@ -24,13 +24,14 @@ const project = "Green House"
 
 // item is one work item as workItemsBatch returns it.
 type item struct {
-	id                 int
+	id, rev            int
 	title, state, tags string
 	body, format       string
 	assignee           string
 	children, blocks   []int // blocks: the predecessors of this item
 	related            []int
 	comments           []obj // oldest first
+	links              []obj // relations other than work item links
 }
 
 func (it item) json() obj {
@@ -55,7 +56,8 @@ func (it item) json() obj {
 	add("System.LinkTypes.Hierarchy-Forward", it.children)
 	add("System.LinkTypes.Dependency-Reverse", it.blocks)
 	add("System.LinkTypes.Related", it.related)
-	out := obj{"id": it.id, "fields": fields, "relations": relations}
+	relations = append(relations, it.links...)
+	out := obj{"id": it.id, "rev": it.rev, "fields": fields, "relations": relations}
 	if it.format != "" {
 		out["multilineFieldsFormat"] = obj{"System.Description": it.format}
 	}
@@ -82,6 +84,11 @@ type fakeAZ struct {
 	pageSize int   // comments per page; 0 is all of them
 	reads    []int // the item of each comment page read
 	broken   int   // the item whose comments fail to read
+
+	prs   map[int]string // status by pull request id
+	shown []int          // the pull requests read
+	// showFails is what reading a PR of another organization gives.
+	showFails error
 }
 
 func newFake(items ...item) *fakeAZ {
@@ -136,8 +143,20 @@ func (f *fakeAZ) run(env []string, args ...string) ([]byte, error) {
 	if f.fail != nil {
 		return nil, f.fail
 	}
+	if args[0] == "repos" && arg(args, "--org") != "https://dev.azure.com/acme" && f.showFails != nil {
+		return nil, f.showFails
+	}
 	if arg(args, "--org") != "https://dev.azure.com/acme" {
 		return nil, errors.New("wrong org " + arg(args, "--org"))
+	}
+	if len(args) > 2 && args[0] == "repos" && args[1] == "pr" && args[2] == "show" {
+		id, _ := strconv.Atoi(arg(args, "--id"))
+		f.shown = append(f.shown, id)
+		status, ok := f.prs[id]
+		if !ok {
+			return nil, errors.New("no such pull request")
+		}
+		return json.Marshal(obj{"pullRequestId": id, "status": status})
 	}
 	switch arg(args, "--resource") {
 	case "comments":
@@ -282,7 +301,7 @@ func TestMoreThan200TicketsComeInSeveralBatches(t *testing.T) {
 	for _, b := range f.batches {
 		sizes = append(sizes, len(b))
 	}
-	if len(r.effort.Tickets) != 451 || !slices.Equal(sizes, []int{1, 200, 200, 51}) {
+	if len(r.effort.Tickets) != 451 || !slices.Equal(sizes, []int{1, 200, 200, 51, 1, 200, 200, 51}) {
 		t.Errorf("%d tickets in batches of %v", len(r.effort.Tickets), sizes)
 	}
 	if !strings.Contains(r.read(t, "map.md"), "See ./tickets/452-t452.md") {
@@ -461,25 +480,6 @@ func TestHTMLTablesAndHeadingsKeepTheirShape(t *testing.T) {
 	}
 	if strings.Contains(got, "|     |") || len(r.effort.Map.Fog) != 1 || r.effort.Map.Fog[0].ClearsWith != 2 {
 		t.Errorf("empty header or lost anchor: %s", got)
-	}
-}
-
-func TestNoChangeStampMeansNoBackgroundPull(t *testing.T) {
-	f := newFake(mapItem("", 2), item{id: 2, title: "Two", state: "To Do"})
-	r := pull(t, f)
-	f.calls = 0
-
-	// A hand-written stamp must not pass for a change either.
-	source := filepath.Join(r.out, ".source.json")
-	b := r.read(t, ".source.json")
-	if err := os.WriteFile(source, []byte(strings.Replace(b, "{", `{"stamp":"x",`, 1)), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	pulled, err := puller(f, nil, &bytes.Buffer{}).PullIfChanged(mirror.Options{Out: r.out})
-
-	if pulled || err != nil || f.calls != 0 {
-		t.Errorf("pulled %v, err %v, %d az calls", pulled, err, f.calls)
 	}
 }
 

@@ -44,6 +44,12 @@ test("the refresh control can move to the popover, and the pull status stays in 
   assert.ok(slot > html.indexOf('id="autorefresh"') && slot < html.indexOf('id="updatecheck"'), "#pullslot is not under the auto-refresh row");
 });
 
+test("the refresh and auto-refresh labels name no tracker", () => {
+  assert.doesNotMatch(html.match(/<button id="pullbtn"[^>]*>[^<]*<\/button>/)[0], /GitHub|Azure/);
+  const at = html.indexOf('for="autorefresh"');
+  assert.doesNotMatch(html.slice(at, html.indexOf('id="autorefresh"', at)), /GitHub|Azure/);
+});
+
 test("the check-now button sits in the update check row, with room for its answer below", () => {
   const row = html.slice(html.indexOf('for="updatecheck"'), html.indexOf('id="updinfo"'));
   assert.match(row, /<button id="updnow"[^>]*type="button"[^>]*>Check now<\/button><label class="swl"><input id="updatecheck"/);

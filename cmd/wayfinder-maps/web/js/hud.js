@@ -4,7 +4,8 @@ import {S} from "./state.js";
 import {el, glyphSvg, linkOut} from "./util.js";
 import {GLYPH, STATION, palette} from "./theme.js";
 import {catKey, countCategory, isFinished} from "./category.js";
-import {GH_MARK, openMapPanel, openExternal} from "./panel.js";
+import {tracker} from "./tracker.js";
+import {openMapPanel, openExternal} from "./panel.js";
 import {commentCountLabel} from "./comments.js";
 
 const BUBBLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H6.2L3.5 13.2V11H3.5A1.5 1.5 0 0 1 2 9.5z"/></svg>';
@@ -69,12 +70,13 @@ export function buildHud() {
   markCategory();
 }
 
-// mapIssueActions adds the map issue's GitHub link and comment counter beside the title.
+// mapIssueActions adds the map's tracker link and comment counter beside the title.
 function mapIssueActions(parent, iss) {
   var gh = el("a", "mgh");
-  gh.innerHTML = GH_MARK;
+  var t = tracker(S.graph.backend);
+  gh.innerHTML = t.mark;
   linkOut(gh, iss.url);
-  gh.title = "View map on GitHub"; gh.setAttribute("aria-label", gh.title);
+  gh.title = "View map on " + t.name; gh.setAttribute("aria-label", gh.title);
   gh.onclick = function(ev) { ev.preventDefault(); openExternal(iss.url); };
   if (iss.url) parent.appendChild(gh);
   var cnt = el("button", "mcount");

@@ -41,3 +41,8 @@ export function linkOut(a, url) {
   if (!isWebURL(url)) return;
   a.href = url; a.target = "_blank"; a.rel = "noopener";
 }
+
+export function prLabel(url) {
+  var m = url.match(/\/(?:pull|pullrequest)\/(\d+)/);
+  return m ? "PR #" + m[1] : "PR";
+}

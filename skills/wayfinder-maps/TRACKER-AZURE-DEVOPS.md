@@ -31,7 +31,7 @@ az devops project show --org "$ORG" --project "$PROJECT" --query capabilities.pr
 
 ## Setup
 
-You need `az` with the `azure-devops` extension, `jq` and `wayfinder-maps` 0.54 or later.
+You need `az` with the `azure-devops` extension, `jq` and `wayfinder-maps` 0.56 or later.
 Sign in with `az login --allow-no-subscriptions`: no PAT and no MCP.
 `az` and `pull` both inherit your environment, so `AZURE_CONFIG_DIR` and `AZURE_EXTENSION_DIR` work.
 If the login expired, ask the user to sign in again.
@@ -270,7 +270,7 @@ Commit and push assets outside `.plan/` (it is gitignored, and `pull` wipes the 
 
 ### Implement tickets
 
-Link the PR to the ticket as soon as it is open.
+Link the PR to the ticket as soon as it is open, and `pull` mirrors it as the ticket's `pr:`.
 A GitHub PR is a hyperlink:
 
 ```sh
@@ -283,7 +283,9 @@ An Azure Repos PR:
 az repos pr work-item add --org "$ORG" --id <pr> --work-items <n> -o none
 ```
 
-- `pull` does not mirror PR links yet, so put the PR URL in the answer too.
+That link holds only ids, so also add the PR's URL as a hyperlink to get a readable `pr:`.
+[PR links](https://github.com/RamsesKools/wayfinder-maps/blob/main/docs/guide/azure-devops.md#pr-links) has what else `pull` reads, and which PR wins when there are several.
+
 - Leave the ticket open until the PR merges. Then comment what shipped, close it, and add its line to Implemented so far.
 - The worker ticks the criteria by [editing the ticket body](#editing-a-body), and comments only what the PR doesn't say.
 - Work that ships without a PR is resolved like any other ticket.
@@ -339,4 +341,5 @@ Check the rest by hand:
 3. The gist on the map says what the answer says.
 4. Every fog title names a question no ticket holds.
 5. No body you wrote lost text: compare `map.md` and the ticket files with what you sent.
-6. No progress count is written in the map or the repo.
+6. Every implement ticket with a PR has that PR in `pr:`, and `pull` warned about no PR link.
+7. No progress count is written in the map or the repo.
