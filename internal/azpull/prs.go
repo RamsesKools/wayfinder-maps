@@ -58,7 +58,7 @@ func hyperlinkPR(ref string) (pullRequest, bool) {
 	host := strings.ToLower(u.Hostname())
 	segs := strings.Split(strings.Trim(u.Path, "/"), "/")
 	if host == "github.com" || host == "www.github.com" {
-		if len(segs) < 4 || segs[2] != "pull" || !githubRE.MatchString(segs[0]) || !githubRE.MatchString(segs[1]) {
+		if len(segs) < 4 || !strings.EqualFold(segs[2], "pull") || !githubRE.MatchString(segs[0]) || !githubRE.MatchString(segs[1]) {
 			return pullRequest{}, false
 		}
 		id, err := strconv.Atoi(segs[3])
@@ -78,8 +78,8 @@ func hyperlinkPR(ref string) (pullRequest, bool) {
 		segs = segs[1:]
 	}
 	// [project/]_git/repo/pullrequest/id
-	git := slices.Index(segs, "_git")
-	if !orgRE.MatchString(org) || git < 0 || git > 1 || len(segs) != git+4 || segs[git+2] != "pullrequest" {
+	git := slices.IndexFunc(segs, func(s string) bool { return strings.EqualFold(s, "_git") })
+	if !orgRE.MatchString(org) || git < 0 || git > 1 || len(segs) != git+4 || !strings.EqualFold(segs[git+2], "pullrequest") {
 		return pullRequest{}, false
 	}
 	id, err := strconv.Atoi(segs[git+3])
@@ -87,13 +87,13 @@ func hyperlinkPR(ref string) (pullRequest, bool) {
 		return pullRequest{}, false
 	}
 	path := org
-	for _, s := range segs[:git+3] {
+	for _, s := range append(segs[:git:git], "_git", segs[git+1]) {
 		path += "/" + url.PathEscape(s)
 	}
-	return pullRequest{org: org, id: id, url: fmt.Sprintf("https://dev.azure.com/%s/%d", path, id)}, true
+	return pullRequest{org: org, id: id, url: fmt.Sprintf("https://dev.azure.com/%s/pullrequest/%d", path, id)}, true
 }
 
-// linkedPR picks the ticket's PR: a completed Azure Repos one, else the first.
+// linkedPR picks the ticket's PR: a completed Azure Repos one, else the first not abandoned.
 // It is "" when the work item links none.
 func (b *backend) linkedPR(it workItem) string {
 	var prs []pullRequest
@@ -135,20 +135,30 @@ func (b *backend) linkedPR(it workItem) string {
 	if len(prs) == 1 {
 		return prs[0].url
 	}
-	pick := prs[0]
-	for _, p := range prs {
-		if p.org != "" && b.completed(it.ID, p) {
-			pick = p
-			break
-		}
-	}
+	pick := b.pick(it.ID, prs)
 	fmt.Fprintf(b.Stderr, "wayfinder-maps pull: #%d links more than one PR; using %s\n", it.ID, pick.url)
 	return pick.url
 }
 
-// completed asks for an Azure Repos PR's status. One that cannot be read warns
-// and counts as not completed: a dead link must not fail the pull.
-func (b *backend) completed(ticket int, p pullRequest) bool {
+func (b *backend) pick(ticket int, prs []pullRequest) pullRequest {
+	abandoned := make([]bool, len(prs))
+	for i, p := range prs {
+		if p.org == "" {
+			continue
+		}
+		switch b.status(ticket, p) {
+		case "completed":
+			return p
+		case "abandoned":
+			abandoned[i] = true
+		}
+	}
+	return prs[max(slices.Index(abandoned, false), 0)]
+}
+
+// status is "" for an Azure Repos PR that cannot be read, which only warns: a
+// dead link must not fail the pull.
+func (b *backend) status(ticket int, p pullRequest) string {
 	var pr struct {
 		Status string `json:"status"`
 	}
@@ -157,9 +167,13 @@ func (b *backend) completed(ticket int, p pullRequest) bool {
 	if err == nil {
 		err = json.Unmarshal(out, &pr)
 	}
-	if err != nil {
+	switch {
+	case err == nil:
+	case strings.EqualFold(p.org, b.org):
 		fmt.Fprintf(b.Stderr, "wayfinder-maps pull: #%d: cannot read pull request %d: %v\n", ticket, p.id, b.explain(err))
-		return false
+	default:
+		// explain speaks of the map's organization.
+		fmt.Fprintf(b.Stderr, "wayfinder-maps pull: #%d: cannot read %s\n", ticket, p.url)
 	}
-	return pr.Status == "completed"
+	return pr.Status
 }

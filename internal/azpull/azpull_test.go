@@ -87,6 +87,8 @@ type fakeAZ struct {
 
 	prs   map[int]string // status by pull request id
 	shown []int          // the pull requests read
+	// showFails is what reading a PR of another organization gives.
+	showFails error
 }
 
 func newFake(items ...item) *fakeAZ {
@@ -140,6 +142,9 @@ func (f *fakeAZ) run(env []string, args ...string) ([]byte, error) {
 	f.env = append(f.env, env)
 	if f.fail != nil {
 		return nil, f.fail
+	}
+	if args[0] == "repos" && arg(args, "--org") != "https://dev.azure.com/acme" && f.showFails != nil {
+		return nil, f.showFails
 	}
 	if arg(args, "--org") != "https://dev.azure.com/acme" {
 		return nil, errors.New("wrong org " + arg(args, "--org"))

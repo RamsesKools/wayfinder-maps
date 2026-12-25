@@ -1,9 +1,12 @@
 package azpull_test
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
 )
 
 const (
@@ -55,6 +58,8 @@ func TestAPRHyperlinkIsMirrored(t *testing.T) {
 		"https://dev.azure.com/acme/Green%20House/_git/pump/pullrequest/4":      "https://dev.azure.com/acme/Green%20House/_git/pump/pullrequest/4",
 		"https://acme.visualstudio.com/Green%20House/_git/pump/pullrequest/4?a": "https://dev.azure.com/acme/Green%20House/_git/pump/pullrequest/4",
 		"https://dev.azure.com/acme/_git/pump/pullrequest/4":                    "https://dev.azure.com/acme/_git/pump/pullrequest/4",
+		"https://dev.azure.com/acme/P/_Git/pump/pullRequest/4":                  "https://dev.azure.com/acme/P/_git/pump/pullrequest/4",
+		"https://github.com/acme/pump/Pull/4":                                   "https://github.com/acme/pump/pull/4",
 		"https://github.com/acme/pump/issues/4":                                 "",
 		"https://github.com/acme/pump":                                          "",
 		"https://example.test/acme/pump/pull/4":                                 "",
@@ -142,5 +147,40 @@ func TestTheSuggestedHyperlinkSilencesTheWarning(t *testing.T) {
 
 	if pr != link || stderr != "" {
 		t.Errorf("pr %q, stderr %q", pr, stderr)
+	}
+}
+
+func TestAnAbandonedPRGivesWayToAnotherOne(t *testing.T) {
+	f := newFake(mapItem("", 2), implementing(reposLink(7), reposLink(8)))
+	f.prs = map[int]string{7: "abandoned", 8: "active"}
+
+	pr, _ := pulledPR(t, f)
+
+	if pr != reposURL(8) || len(f.shown) != 2 {
+		t.Errorf("pr %q, shown %v", pr, f.shown)
+	}
+}
+
+func TestWithOnlyAbandonedPRsTheFirstIsUsed(t *testing.T) {
+	f := newFake(mapItem("", 2), implementing(reposLink(7), reposLink(8)))
+	f.prs = map[int]string{7: "abandoned", 8: "abandoned"}
+
+	pr, _ := pulledPR(t, f)
+
+	if pr != reposURL(7) {
+		t.Errorf("pr %q", pr)
+	}
+}
+
+func TestAnUnreadablePROfAnotherOrganizationIsNamedByItsURL(t *testing.T) {
+	other := "https://dev.azure.com/globex/P/_git/r/pullrequest/9"
+	f := newFake(mapItem("", 2), implementing(reposLink(7), hyperlink(other)))
+	f.prs = map[int]string{7: "active"}
+	f.showFails = azpull.Classify(errors.New("exit status 1"), "ERROR: TF400813: not authorized")
+
+	_, stderr := pulledPR(t, f)
+
+	if !strings.Contains(stderr, "cannot read "+other) || strings.Contains(stderr, "organization acme") {
+		t.Errorf("stderr %q", stderr)
 	}
 }

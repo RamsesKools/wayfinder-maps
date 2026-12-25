@@ -63,7 +63,8 @@ An `implement` ticket gets its `pr:` from the work item's links.
 | GitHub pull request linked by Azure Boards (`AB#123`) | warning only: it names the repository by an internal id, so add the PR's URL as a hyperlink too |
 | any other hyperlink | ignored |
 
-- With more than one PR, `pull` takes a completed Azure Repos one, else the first, and warns which it picked.
+- With more than one PR, `pull` takes a completed Azure Repos one, else the first that is not an abandoned one, and warns which it picked.
+  "First" is the order Azure DevOps lists the links in, not their age.
 - A PR linked both ways counts once.
 - Only a ticket with several PRs costs extra `az` calls, one per Azure Repos PR until it finds a completed one.
 - An Azure Repos link holds only ids, so unless you also add its hyperlink, the URL has ids where the project and repository names would be.
