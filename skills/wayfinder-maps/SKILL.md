@@ -28,6 +28,7 @@ The map is an **index**, not a store. It lists the decisions made (and, once imp
 
 - [`TRACKER-MARKDOWN.md`](TRACKER-MARKDOWN.md): files under `.plan/`. The default when the repo names none.
 - [`TRACKER-GITHUB.md`](TRACKER-GITHUB.md): GitHub issues.
+- [`TRACKER-AZURE-DEVOPS.md`](TRACKER-AZURE-DEVOPS.md): Azure DevOps work items.
 
 Two rules keep the index honest, because a map that has drifted misleads every session that trusts it, and it does so silently:
 
