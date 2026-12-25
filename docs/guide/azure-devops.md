@@ -82,6 +82,7 @@ az boards work-item relation add --org https://dev.azure.com/<org> --id <id> --r
 
 ## In the viewer
 
+The splash [opens a map from Azure DevOps](../features/open-from-azure-devops.md), with no `pull` first.
 The open map [refreshes itself](../features/pull.md#auto-refresh) within about a minute of a change, and links back to its work items.
 Its icons, labels and tooltips say Azure DevOps, comments and [static export](../features/export.md) included.
 
@@ -129,9 +130,3 @@ Save it as `&lt;clears-with: 23&gt;` instead: it is kept, and `pull` turns it ba
 
 `pull` says what to do next: install `az` or its extension, log in again, use an account the organization accepts, or check the names.
 A failed pull leaves the previous mirror as it was.
-
-## Not there yet
-
-- The splash opens maps from GitHub only.
-
-[Map #161](https://github.com/RamsesKools/wayfinder-maps/issues/161) tracks these.

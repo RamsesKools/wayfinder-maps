@@ -24,7 +24,7 @@ The [bundled skill](https://github.com/RamsesKools/wayfinder-maps/blob/main/skil
 For GitHub issues, add [this snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md#picking-this-backend) to your repo's `AGENTS.md` or `CLAUDE.md`.
 It points your agent to the skill's GitHub adapter, which covers charting and resolving the map with `gh`.
 
-For Azure DevOps, there is [a snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-AZURE-DEVOPS.md#picking-this-backend) and an adapter too, with [some gaps left](../../guide/azure-devops.md#not-there-yet).
+For Azure DevOps, there is [a snippet](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-AZURE-DEVOPS.md#picking-this-backend) and an adapter too.
 
 ## Work with a Markdown map
 

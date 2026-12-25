@@ -41,7 +41,7 @@ The viewer treats it like a GitHub map: its icons, links and Refresh button say 
 
 ![An Azure DevOps map after a background refresh](../images/azure-devops-refreshed.png)
 
-[Maps kept as Azure DevOps work items](../guide/azure-devops.md) has the setup, the mapping and what is not there yet.
+[Maps kept as Azure DevOps work items](../guide/azure-devops.md) has the setup and the mapping.
 
 ## Fast on large maps
 
