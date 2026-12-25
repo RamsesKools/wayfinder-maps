@@ -571,7 +571,7 @@ func TestSplashSettings(t *testing.T) {
 	isolateConfig(t)
 	h := newServer("")
 	post := func(body string) int {
-		req := httptest.NewRequest(http.MethodPost, "/api/settings", strings.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "http://localhost/api/settings", strings.NewReader(body))
 		req.Header.Set("X-Wayfinder", "1")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -590,7 +590,7 @@ func TestSplashSettings(t *testing.T) {
 	if c := post(`{"splashTracker":"azure-devops"}`); c != http.StatusNoContent {
 		t.Errorf("post tracker = %d", c)
 	}
-	for _, bad := range []string{`{"azureConfigDir":"relative"}`, `{"azureConfigDir":"` + dir + `/missing"}`, `{"splashTracker":"gitlab"}`} {
+	for _, bad := range []string{`{"azureConfigDir":"relative"}`, `{"azureConfigDir":"//host/share"}`, `{"azureConfigDir":"` + dir + `/missing"}`, `{"splashTracker":"gitlab"}`} {
 		if c := post(bad); c != http.StatusBadRequest {
 			t.Errorf("post %s = %d, want 400", bad, c)
 		}

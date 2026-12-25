@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -124,5 +126,26 @@ func TestAzureGetenvFallsBackToTheSetting(t *testing.T) {
 	t.Setenv(azpull.ConfigDirVar, "/from/the/shell")
 	if env, want := azureEnv(), []string{azpull.ConfigDirVar + "=/from/the/shell"}; !slices.Equal(env, want) {
 		t.Errorf("env with the variable = %v, want %v", env, want)
+	}
+}
+
+func TestAzureRefusesAForeignHost(t *testing.T) {
+	isolateGitHub(t, noGH(t))
+	calls := fakeAZ(t)
+	h := newServer("")
+	for _, c := range []struct{ method, path, body string }{
+		{"GET", "/api/azure/status", ""},
+		{"POST", "/api/settings", `{"azureConfigDir":"` + filepath.ToSlash(t.TempDir()) + `"}`},
+	} {
+		req := httptest.NewRequest(c.method, "http://evil.example"+c.path, strings.NewReader(c.body))
+		req.Header.Set("X-Wayfinder", "1")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("%s %s = %d, want 403", c.method, c.path, rec.Code)
+		}
+	}
+	if *calls != 0 {
+		t.Errorf("az ran %d times", *calls)
 	}
 }

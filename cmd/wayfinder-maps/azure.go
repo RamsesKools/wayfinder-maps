@@ -7,16 +7,25 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
-// azureGetenv is os.Getenv, with the "Azure config folder" setting standing in
-// for an unset AZURE_CONFIG_DIR.
+// azureGetenv is os.Getenv, with azureSetting standing in for what is unset.
 func azureGetenv(name string) string {
-	if v := os.Getenv(name); v != "" || os.Getenv(azpull.ConfigDirVar) != "" {
+	if v := os.Getenv(name); v != "" {
 		return v
+	}
+	return azureSetting(name)
+}
+
+// azureSetting is what the "Azure config folder" setting gives a variable;
+// AZURE_CONFIG_DIR switches the setting off.
+func azureSetting(name string) string {
+	if os.Getenv(azpull.ConfigDirVar) != "" {
+		return ""
 	}
 	dir := loadSettings().AzureConfigDir
 	if dir == "" {
@@ -87,17 +96,17 @@ func azureProjectList(current string) []string {
 		addOrg(r)
 	}
 	env := azureEnv()
-	for _, org := range orgs {
+	found := make([][]string, len(orgs))
+	var wg sync.WaitGroup
+	for i, org := range orgs {
 		// An unreachable organization still leaves the remembered ones.
-		found, err := azpull.ListProjects(azRunner, env, org)
-		if err != nil {
-			continue
-		}
-		for _, r := range found {
-			if !seen[strings.ToLower(r)] {
-				seen[strings.ToLower(r)] = true
-				repos = append(repos, r)
-			}
+		wg.Go(func() { found[i], _ = azpull.ListProjects(azRunner, env, org) })
+	}
+	wg.Wait()
+	for _, r := range slices.Concat(found...) {
+		if !seen[strings.ToLower(r)] {
+			seen[strings.ToLower(r)] = true
+			repos = append(repos, r)
 		}
 	}
 	if repos == nil {

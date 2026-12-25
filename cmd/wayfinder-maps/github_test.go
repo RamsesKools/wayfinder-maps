@@ -28,7 +28,7 @@ func isolateGitHub(t *testing.T, gh ghpull.Runner) (cache string) {
 }
 
 func call(h http.Handler, method, target string, header bool) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(method, target, nil)
+	req := httptest.NewRequest(method, "http://localhost"+target, nil)
 	if header {
 		req.Header.Set("X-Wayfinder", "1")
 	}

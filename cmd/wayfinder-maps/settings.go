@@ -131,7 +131,7 @@ func (p settingsPatch) apply(s *settings) bool {
 	}
 	if p.AzureConfigDir != nil {
 		d := strings.TrimSpace(*p.AzureConfigDir)
-		if !validFolder(d) || !folderMayExist(d) {
+		if !validAzureDir(d) || !folderMayExist(d) {
 			return false
 		}
 		s.AzureConfigDir = d
@@ -148,6 +148,11 @@ func (p settingsPatch) apply(s *settings) bool {
 // validFolder reports whether d is empty, absolute or under the home folder.
 func validFolder(d string) bool {
 	return d == "" || d == "~" || strings.HasPrefix(filepath.ToSlash(d), "~/") || filepath.IsAbs(d)
+}
+
+// validAzureDir also refuses a network share, from which az would run code.
+func validAzureDir(d string) bool {
+	return validFolder(d) && !strings.HasPrefix(d, `\\`) && !strings.HasPrefix(d, "//")
 }
 
 // folderMayExist is false for a folder that is not there; macOS can deny the look, which passes.
@@ -252,7 +257,7 @@ func loadSettings() settings {
 		if validFolder(got.ExportDir) {
 			s.ExportDir = got.ExportDir
 		}
-		if validFolder(got.AzureConfigDir) {
+		if validAzureDir(got.AzureConfigDir) {
 			s.AzureConfigDir = got.AzureConfigDir
 		}
 		if validTracker(got.SplashTracker) {

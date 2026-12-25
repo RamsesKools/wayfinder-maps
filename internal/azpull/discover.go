@@ -34,12 +34,23 @@ type Status struct {
 	Extension bool   `json:"extension"`
 	LoggedIn  bool   `json:"loggedIn"`
 	Account   string `json:"account"`
+	// The folders az was pointed at; "" is its default.
+	ConfigDir    string `json:"configDir"`
+	ExtensionDir string `json:"extensionDir"`
 }
 
 // GetStatus looks for az, its azure-devops extension and a login. A PAT in the
 // environment counts as one.
 func GetStatus(az Runner, env []string, getenv func(string) string) Status {
 	var st Status
+	for _, kv := range env {
+		switch name, dir, _ := strings.Cut(kv, "="); name {
+		case ConfigDirVar:
+			st.ConfigDir = dir
+		case ExtensionDirVar:
+			st.ExtensionDir = dir
+		}
+	}
 	var extension, account []byte
 	var extErr, accountErr error
 	var wg sync.WaitGroup
@@ -52,7 +63,7 @@ func GetStatus(az Runner, env []string, getenv func(string) string) Status {
 	wg.Wait()
 	var ae *azError
 	if errors.As(extErr, &ae) && ae.kind == kindMissing {
-		return st
+		return Status{}
 	}
 	st.Installed = true
 	st.Extension = extErr == nil && strings.TrimSpace(string(extension)) != ""
@@ -139,10 +150,15 @@ func (b *backend) mapParents(project string) ([]int, error) {
 }
 
 // readAll reads the items in batches, leaving out those that cannot be read.
-func (b *backend) readAll(ids []int) (map[int]*workItem, error) {
+// Without fields it reads all of them, and the relations.
+func (b *backend) readAll(ids []int, fields ...string) (map[int]*workItem, error) {
 	items := map[int]*workItem{}
 	for want := range slices.Chunk(ids, batchSize) {
-		got, err := b.read(want)
+		query := map[string]any{"ids": want, "$expand": "relations"}
+		if len(fields) > 0 {
+			query = map[string]any{"ids": want, "fields": fields}
+		}
+		got, err := b.request(query)
 		if err != nil {
 			return nil, err
 		}
@@ -155,7 +171,12 @@ func (b *backend) readAll(ids []int) (map[int]*workItem, error) {
 	return items, nil
 }
 
+// closed counts an item whose project name is unusable as open, so that one
+// such child does not fail the whole listing.
 func (b *backend) closed(it workItem) (bool, error) {
+	if !validProject(it.Fields.Project) {
+		return false, nil
+	}
 	category, err := b.category(it)
 	return category == "Completed" || category == "Removed", err
 }
@@ -181,7 +202,7 @@ func ListMaps(az Runner, env []string, repo string) ([]mirror.MapInfo, error) {
 		all = append(all, m.linked(childLink)...)
 	}
 	slices.Sort(all)
-	children, err := b.readAll(slices.Compact(all))
+	children, err := b.readAll(slices.Compact(all), "System.State", "System.WorkItemType", "System.TeamProject")
 	if err != nil {
 		return nil, err
 	}

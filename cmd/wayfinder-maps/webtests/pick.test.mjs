@@ -40,6 +40,7 @@ test("preselect takes the map a URL names, else the only one", () => {
   const maps = [{number: 1}, {number: 18}];
   assert.equal(preselect(maps, 18), maps[1]);
   assert.equal(preselect(maps, 7), null);
+  assert.equal(preselect(maps.slice(0, 1), 7), null);
   assert.equal(preselect(maps, 0), null);
   assert.equal(preselect(maps.slice(0, 1), 0), maps[0]);
 });
@@ -83,4 +84,9 @@ test("stepIndex walks the rows and wraps around", () => {
   assert.equal(stepIndex(2, 3, 1), 0);
   assert.equal(stepIndex(0, 3, -1), 2);
   assert.equal(stepIndex(-1, 0, 1), -1);
+});
+
+test("gateFor prefixes az commands with the folders in use", () => {
+  const g = az({installed: true, extension: true, loggedIn: false, configDir: "/c", extensionDir: "/e"});
+  assert.match(g.hint, /`AZURE_CONFIG_DIR="\/c" AZURE_EXTENSION_DIR="\/e" az login/);
 });

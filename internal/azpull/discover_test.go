@@ -133,3 +133,30 @@ func TestListMapsSaysWhatToDoWithoutALogin(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestASettingFolderIsUsedButNotRecorded(t *testing.T) {
+	folder := "/first"
+	var env []string
+	cfg := azpull.Config{
+		AZ:     func(got []string, _ ...string) ([]byte, error) { env = got; return []byte(`{"value":[null]}`), nil },
+		Getenv: func(string) string { return "" },
+		Setting: func(name string) string {
+			if name == azpull.ConfigDirVar {
+				return folder
+			}
+			return ""
+		},
+	}
+	src := mirror.Source{Repo: "acme/widgets", Map: 1}
+	for _, want := range []string{"/first", "/second"} {
+		folder = want
+		b, err := cfg.Connect(src, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.Stamp()
+		if src = b.Source(); src.AzureConfigDir != "" || !slices.Equal(env, []string{azpull.ConfigDirVar + "=" + want}) {
+			t.Errorf("recorded %q, env %v, want %s", src.AzureConfigDir, env, want)
+		}
+	}
+}

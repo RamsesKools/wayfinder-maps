@@ -115,7 +115,8 @@ It is saved when you leave the field or press Enter, and a name that is not a Gi
 ## Azure config folder
 
 Where `az` keeps its login, when not in its default folder, as a full path or one starting with `~/`.
-It is empty by default, and `AZURE_CONFIG_DIR` overrides it.
+It is empty by default.
+A map pulled with `AZURE_CONFIG_DIR` set keeps that folder, then the variable counts, then this setting.
 [Open from Azure DevOps](open-from-azure-devops.md) and [`pull`](pull.md#azure-devops) use it, and a GitHub map hides it.
 If that folder holds no extensions, those of `~/.azure` are used.
 

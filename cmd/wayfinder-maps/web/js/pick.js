@@ -15,9 +15,15 @@ export function gateFor(tracker, st) {
     return blocked("The " + cli + " CLI is not installed. Install it from", az ? AZ_INSTALL_URL : GH_INSTALL_URL,
       az ? ", then run `" + AZ_EXTENSION + "` and `" + AZ_LOGIN + "`." : ", then run `gh auth login`.");
   }
-  if (az && !st.extension) return blocked("az has no azure-devops extension. Run `" + AZ_EXTENSION + "` in a terminal.");
-  if (!st.loggedIn) return blocked(cli + " is not logged in. Run `" + (az ? AZ_LOGIN : "gh auth login") + "` in a terminal.");
+  if (az && !st.extension) return blocked("az has no azure-devops extension. Run `" + inFolders(st) + AZ_EXTENSION + "` in a terminal.");
+  if (!st.loggedIn) return blocked(cli + " is not logged in. Run `" + (az ? inFolders(st) + AZ_LOGIN : "gh auth login") + "` in a terminal.");
   return {ok: true, hint: ""};
+}
+
+// inFolders prefixes a command with the az folders the viewer uses.
+function inFolders(st) {
+  return [["AZURE_CONFIG_DIR", st.configDir], ["AZURE_EXTENSION_DIR", st.extensionDir]]
+    .map(function(v) { return v[1] ? v[0] + "=\"" + v[1] + "\" " : ""; }).join("");
 }
 
 function blocked(hint, link, then) { return {ok: false, hint: hint, link: link, then: then}; }
@@ -27,9 +33,10 @@ export function mapLabel(m) {
   return m.title + " (" + m.percent + "%" + (m.closed ? ", closed" : "") + ")";
 }
 
-// preselect is the map named by a pasted map URL, or the only one found.
+// preselect is the map named by a pasted map URL, else the only one found.
 export function preselect(maps, selected) {
-  return maps.find(function(m) { return m.number === selected; }) || (maps.length === 1 ? maps[0] : null);
+  if (selected) return maps.find(function(m) { return m.number === selected; }) || null;
+  return maps.length === 1 ? maps[0] : null;
 }
 
 // orgListed reports whether any of the projects is in the organization of repo.

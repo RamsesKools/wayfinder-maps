@@ -7,7 +7,7 @@ import {gateFor, mapLabel, preselect, orgListed, filterRepos, stepIndex} from ".
 import {menu} from "./menu.js";
 import {readEvents, progressText} from "./sse.js";
 import {tracker} from "./tracker.js";
-import {save, mountFolder} from "./settings.js";
+import {save, mountFolder, onFolderChange} from "./settings.js";
 
 var H = {headers: {"X-Wayfinder": "1"}};
 
@@ -27,12 +27,12 @@ var TRACKERS = {
 
 // Each tracker keeps what was typed and found, so switching back and forth loses nothing.
 function newSide(key) {
-  return {key: key, input: "", status: undefined, gate: {ok: false}, account: "", maps: [], repos: [], pick: null, repo: "", typed: null, scan: 0, stat: ["", ""]};
+  return {key: key, input: "", status: undefined, gate: {ok: false}, account: "", maps: [], repos: [], pick: null, repo: "", typed: null, scan: 0, check: 0, listing: 0, stat: ["", ""]};
 }
 var sides = {github: newSide("github"), "azure-devops": newSide("azure-devops")};
 var side = sides.github, busy = false, hi = -1;
 var openMap = function() {};
-var repoMenu, mapMenu, syncFolder;
+var repoMenu, mapMenu, fillFolder;
 var $ = function(id) { return document.getElementById(id); };
 
 function getJSON(url) {
@@ -73,7 +73,6 @@ function sync() {
   b.classList.toggle("closed", !!(side.pick && side.pick.closed));
   // The folder can be what stands between az and its login.
   $("pickfolder").hidden = side.key !== "azure-devops" || !(S.azureConfigDir || (side.status !== undefined && !ok));
-  syncFolder();
 }
 
 function renderStatus() {
@@ -112,7 +111,7 @@ function accountMenu(of) {
       if (a === of.account) return;
       of.account = a; btn.textContent = "@" + a;
       list.querySelectorAll(".pickopt").forEach(function(r) { r.classList.toggle("cur", r === row); });
-      clearMaps(of); loadRepos(of); if (of.input.trim()) scan(true);
+      of.repos = []; clearMaps(of); loadRepos(of); if (of.input.trim()) scan(true);
     };
     list.appendChild(row);
   });
@@ -129,7 +128,9 @@ function clearMaps(of) {
 function loadRepos(of) {
   if (!of.gate.ok) return;
   var query = of.key === "github" ? "account=" + encodeURIComponent(of.account) : "repo=" + encodeURIComponent(of.repo);
+  var n = ++of.listing;
   getJSON(TRACKERS[of.key].api + "/repos?" + query).then(function(repos) {
+    if (n !== of.listing) return;
     of.repos = repos; if (of === side && repoMenu.isOpen()) renderRepos($("pickrepo").value);
   }).catch(function() {});
 }
@@ -173,7 +174,7 @@ function scan(force) {
     setStat(of, res.maps.length ? "" : "err", res.maps.length ? "" : "No wayfinder maps found in " + res.repo);
     if (of.key === "azure-devops" && !orgListed(of.repos, res.repo)) loadRepos(of);
     if (of === side) { renderList(); sync(); }
-  }).catch(function(e) { if (n === of.scan) { of.typed = null; setStat(of, "err", e.message); } });
+  }).catch(function(e) { if (n === of.scan) setStat(of, "err", e.message); });
 }
 
 function renderList() {
@@ -224,7 +225,9 @@ function show() {
   repoMenu.close(); mapMenu.close();
   $("pickrepo").value = of.input;
   renderStatus(); renderList(); renderStat(); sync();
+  var n = ++of.check;
   getJSON(TRACKERS[of.key].api + "/status").catch(function() { return null; }).then(function(s) {
+    if (n !== of.check) return;
     of.status = s; of.gate = gateFor(of.key, s);
     if (of.key === "github" && s && s.loggedIn && !s.accounts.includes(of.account)) of.account = s.account;
     loadRepos(of);
@@ -236,6 +239,7 @@ function show() {
 
 export function refreshPicker() {
   side = sides[S.splashTracker] || sides.github;
+  fillFolder();
   if (!busy) setStat(side, "", "");
   show();
 }
@@ -252,10 +256,12 @@ export function mountPicker(onOpen) {
   var repo = $("pickrepo"), timer = null;
   repoMenu = menu($("pickrepobox"), $("pickrepobtn"), $("pickrepolist"));
   mapMenu = menu($("pickmap"), $("pickmapbtn"), $("pickmaplist"));
-  syncFolder = mountFolder($("splashazuredir"), function() {
+  fillFolder = mountFolder($("splashazuredir"));
+  // Whatever was found belongs to the old login.
+  onFolderChange(function() {
     var az = sides["azure-devops"];
-    clearMaps(az); az.repos = []; az.status = undefined; az.gate = {ok: false};
-    if (side === az) show();
+    clearMaps(az); az.repos = []; az.status = undefined; az.gate = {ok: false}; az.check++; az.listing++;
+    if (side === az && S.screen === "splash") show();
   });
   $("picktabs").querySelectorAll("button").forEach(function(b) {
     b.insertAdjacentHTML("afterbegin", tracker(b.dataset.tracker).mark);

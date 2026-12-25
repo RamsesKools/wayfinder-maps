@@ -33,6 +33,7 @@ If you keep the login or the extensions outside the default folders, set `AZURE_
 The pull saves them in `.source.json`, so a refresh, also from the viewer, finds them again.
 `az` runs code from these folders and a `.source.json` can come with a cloned repo, so `pull` only uses a saved folder you have set yourself on this machine.
 To accept one, pull once with the variable set.
+The viewer can also take the folder from its [Azure config folder](../features/settings.md#azure-config-folder) setting, which is read on every pull and never saved in a map.
 The saved path usually holds your home folder name, so check it before committing `.plan/`.
 
 ## What maps to what
