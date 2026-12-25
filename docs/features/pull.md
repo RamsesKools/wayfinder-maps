@@ -5,7 +5,7 @@ Here it is a subcommand of the binary, with more on top:
 
 - an issue or repo [URL pasted from the browser](#paste-a-url) works;
 - the `wayfinder:implement` and `wayfinder:afk` labels and the linked PRs are imported;
-- the open map [refreshes itself](#auto-refresh) when it changes on GitHub;
+- the open map [refreshes itself](#auto-refresh) when it changes on GitHub or Azure DevOps;
 - `--account <gh-user>` pulls as another logged-in `gh` account, stored for later refreshes;
 - a progress bar on a terminal, plain `pulled N/M items` lines in CI;
 - tickets fetched [50 at a time](#fast-on-large-maps), so large maps pull in seconds.
@@ -37,6 +37,10 @@ wayfinder-maps pull https://dev.azure.com/acme/widgets/_workitems/edit/10
 ![A map pulled from Azure DevOps in the viewer](../images/azure-devops-map.png)
 
 Comments come along.
+The viewer treats it like a GitHub map: its icons, links and Refresh button say Azure DevOps, and it [refreshes itself](#auto-refresh).
+
+![An Azure DevOps map after a background refresh](../images/azure-devops-refreshed.png)
+
 [Maps kept as Azure DevOps work items](../guide/azure-devops.md) has the setup, the mapping and what is not there yet.
 
 ## Fast on large maps
@@ -55,10 +59,10 @@ batched         tickets 1-50 -> tickets 51-100 -> tickets 101-120
 
 ## Refresh from the viewer
 
-A Refresh from GitHub button re-pulls the map and streams progress from the server (server-sent events).
-Where it sits depends on the [Auto-refresh from GitHub](settings.md#auto-refresh-from-github) setting, and flipping the switch moves it right away.
+A Refresh from GitHub (or Refresh from Azure DevOps) button re-pulls the map and streams progress from the server (server-sent events).
+Where it sits depends on the [Auto-refresh](settings.md#auto-refresh) setting, and flipping the switch moves it right away.
 
-With auto-refresh on (the default) you rarely need it, so it waits in the gear popover under the switch, with the `repo#map` and the `gh` account it refreshes with.
+With auto-refresh on (the default) you rarely need it, so it waits in the gear popover under the switch, with the `repo#map` and, on GitHub, the `gh` account it refreshes with.
 
 ![The Refresh from GitHub button in the settings popover, above acme/widgets#10 and @alice](../images/autorefresh-setting.png)
 
@@ -75,11 +79,16 @@ The button is greyed out while that refresh runs.
 
 ![Refresh failed: account not logged in](../images/pull-error.png)
 
-Maps that aren't mirrored from GitHub, and static [exports](export.md), have no Refresh button at all.
+On an Azure DevOps map the button and the popover name Azure DevOps, and the [gh account](settings.md#gh-account) setting is gone.
+
+![The settings popover on an Azure DevOps map, with Refresh from Azure DevOps](../images/azure-devops-settings.png)
+
+Maps that aren't mirrored from a tracker, and static [exports](export.md), have no Refresh button at all.
 
 ## Auto-refresh
 
-While a GitHub-backed map is open, the viewer also refreshes it by itself, see the [Auto-refresh from GitHub](settings.md#auto-refresh-from-github) setting.
+While a mirrored map is open, the viewer also refreshes it by itself, see the [Auto-refresh](settings.md#auto-refresh) setting.
+The pictures below are of a GitHub map, and Azure DevOps works the same.
 
 ![The map before: ticket 2 is still open](../images/autorefresh-before.png)
 
@@ -99,7 +108,7 @@ The map then glides to the new graph, without moving your camera.
   ![A failed background check, reported in the status line](../images/autorefresh-error.png)
 
 - It never runs beside a Refresh you clicked: the server does one pull at a time.
-- Each pull, the CLI's too, saves a `stamp` of what GitHub looked like just before it in `.source.json`, which the next check compares against.
+- Each pull, the CLI's too, saves a `stamp` of what the tracker looked like just before it in `.source.json`, which the next check compares against.
   So a change that lands during a pull is picked up by the next check, and a map pulled by an older version is pulled once to get its stamp.
 
 To open a GitHub map without a `pull` first, see [Open a map from GitHub](open-from-github.md).

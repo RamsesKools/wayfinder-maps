@@ -50,6 +50,11 @@ Grandchildren are not tickets.
 A child you cannot read is left out with a warning.
 A Predecessor that is not a child of the map stays in `blocked_by`, so `lint` reports it and its ticket stays blocked.
 
+## In the viewer
+
+The open map [refreshes itself](../features/pull.md#auto-refresh) within about a minute of a change, and links back to its work items.
+Its icons, labels and tooltips say Azure DevOps, comments and [static export](../features/export.md) included.
+
 ## The map body
 
 - Links to tickets, in any of the address forms above, become links to the mirrored files.
@@ -66,6 +71,10 @@ The comments of the map and its tickets are mirrored as [Markdown files with fro
 - A mention reads as `@Name`, or `@someone` when Azure DevOps gives no name.
 - Each comment links to its work item.
 - A closed ticket's answer points to its comments.
+
+The map's own comments open from the counter beside its title, here in a static export:
+
+![The map panel of an exported Azure DevOps map with its comment](../images/azure-devops-map-comments.png)
 
 Each item with comments takes its own `az` call.
 They run four at a time, and progress moves after each round.
@@ -89,8 +98,6 @@ A failed pull leaves the previous mirror as it was.
 ## Not there yet
 
 - PR links are not mirrored.
-- No auto-refresh: use the Refresh button, which still says GitHub, or `--refresh`.
-- The only links from the viewer to work items are on comments, and they still carry a GitHub icon.
 - The splash opens maps from GitHub only.
 
 [Map #161](https://github.com/RamsesKools/wayfinder-maps/issues/161) tracks these.

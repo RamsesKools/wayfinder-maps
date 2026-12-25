@@ -30,9 +30,9 @@ A map with no implement tickets reads exactly as it does upstream.
 | [`pull` in the binary](pull.md) | GitHub-issue maps mirrored into `.plan/` from `owner/repo` or [a pasted URL](pull.md#paste-a-url), with account choice and progress. It uses GraphQL to [fetch 50 tickets per query](pull.md#fast-on-large-maps) where upstream's script goes one ticket at a time, which speeds up pulls a lot |
 | [Azure DevOps maps](pull.md#azure-devops) | `pull` also mirrors a map kept as Azure Boards work items, with [its comments](../guide/azure-devops.md#comments), using your `az` login |
 | [Refresh button](pull.md#refresh-from-the-viewer) | The same pull from the viewer, in the gear popover with auto-refresh on and in the top bar with it off |
-| [Auto-refresh](pull.md#auto-refresh) | An open GitHub-backed map updates itself within a minute of a change on GitHub, pulling only when something changed |
+| [Auto-refresh](pull.md#auto-refresh) | An open GitHub or Azure DevOps map updates itself within a minute of a change, pulling only when something changed |
 | [Open from GitHub](open-from-github.md) | Find a map in a repo and open it from the splash, with account choice, no `pull` first |
-| [GitHub comments in the ticket panel](ticket-comments.md) | A GitHub-backed ticket shows its comments under the body, with links to the issue and each comment; the map issue's body and comments open from the bottom bar; `export --no-comments` leaves the text out |
+| [Comments in the ticket panel](ticket-comments.md) | A mirrored ticket shows its comments under the body, with links to GitHub or Azure DevOps; the map's body and comments open from the bottom bar; `export --no-comments` leaves the text out |
 | [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash, in a second column on wide screens; a [reload or new tab](recent-maps.md#reloads-and-new-tabs) keeps the open map |
 | [GitHub adapter in the skill](map-storage/index.md#choose-a-backend) | Agents chart, claim and resolve a map kept as GitHub issues, using `gh` |
 | [`install-skill`](install-skill.md) | Skills embedded in the binary, installed per harness |

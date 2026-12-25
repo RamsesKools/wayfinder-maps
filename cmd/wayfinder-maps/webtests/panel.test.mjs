@@ -36,6 +36,7 @@ const comment = (url) => ({ author: "a", createdAt: "2026-01-01T00:00:00Z", url,
 function fill(url) {
   reset();
   S.nodes = [];
+  S.graph = { name: "m", body: "" };
   fillPanel({ num: 1, title: "t", status: "open", body: "", pr: url, issueUrl: url, comments: [comment(url)] });
   const ticket = hrefs();
   reset();

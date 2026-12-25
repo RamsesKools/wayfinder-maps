@@ -5,7 +5,7 @@ import {render} from "./draw.js";
 import {initStars} from "./drawstarmap.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
-import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullFromGithub, setDirection, setStyle, setTheme, setStable, resetLayout, resume} from "./screens.js";
+import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullMap, setDirection, setStyle, setTheme, setStable, resetLayout, resume} from "./screens.js";
 import {mountGithub} from "./ghpicker.js";
 import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
@@ -35,8 +35,8 @@ document.getElementById("backbtn").onclick = function() {
   leaveMap(function() { if (S.lastProject) openProject(S.lastProject); else showSplash(); });
 };
 
-document.getElementById("pullbtn").onclick = pullFromGithub;
-mountGithub(function(path, refresh) { S.lastProject = null; loadMap(path); if (refresh) pullFromGithub(); });
+document.getElementById("pullbtn").onclick = pullMap;
+mountGithub(function(path, refresh) { S.lastProject = null; loadMap(path); if (refresh) pullMap(); });
 
 // The compass rides above the HUD bar, whose height changes with its content and width.
 var hudEl = document.getElementById("hud"), panelEl = document.getElementById("panel");

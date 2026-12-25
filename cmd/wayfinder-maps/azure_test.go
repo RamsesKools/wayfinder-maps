@@ -90,7 +90,7 @@ func TestPullCmdRejectsBadAzureDevOpsInput(t *testing.T) {
 
 func TestViewerRefreshesAnAzureDevOpsMirror(t *testing.T) {
 	isolateGitHub(t, noGH(t))
-	calls := fakeAZ(t)
+	fakeAZ(t)
 	t.Chdir(t.TempDir())
 	var out, errw bytes.Buffer
 	if code := pullCmd([]string{"-q", "https://dev.azure.com/acme/widgets", "10", "o"}, noGH(t), &out, &errw); code != 0 {
@@ -98,23 +98,36 @@ func TestViewerRefreshesAnAzureDevOpsMirror(t *testing.T) {
 	}
 	dir, _ := filepath.Abs("o")
 	h, effort := newServer(""), url.QueryEscape(dir)
-	*calls = 0
+	refresh := func() string { return call(h, "POST", "/api/autorefresh?effort="+effort, true).Body.String() }
 
-	auto := call(h, "POST", "/api/autorefresh?effort="+effort, true).Body.String()
-	if *calls != 0 || !strings.Contains(auto, `data: {"pulled":false}`) {
-		t.Errorf("%d az calls, stream = %q", *calls, auto)
+	if got := refresh(); !strings.Contains(got, `data: {"pulled":false}`) {
+		t.Errorf("unchanged: stream = %q", got)
 	}
-	button := call(h, "POST", "/api/pull?effort="+effort, true).Body.String()
-	if *calls == 0 || !strings.Contains(button, "event: done") {
-		t.Errorf("%d az calls, stream = %q", *calls, button)
+	inner := azRunner
+	azRunner = func(env []string, args ...string) ([]byte, error) {
+		b, err := inner(env, args...)
+		return bytes.Replace(b, []byte(`"id":10,`), []byte(`"id":10,"rev":2,`), 1), err
 	}
-	// The viewer's issue links say GitHub, so a mirror without them gets none.
-	graph := call(h, "GET", "/api/graph?effort="+effort, false).Body.String()
-	if strings.Contains(graph, `"issue`) {
-		t.Errorf("graph = %s", graph)
+	if got := refresh(); !strings.Contains(got, `data: {"pulled":true}`) {
+		t.Errorf("changed: stream = %q", got)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "tickets")); err != nil {
-		t.Error(err)
+
+	const link = "https://dev.azure.com/acme/_workitems/edit/10"
+	// In order: opening the graph is what records the recents entry.
+	for _, c := range []struct {
+		path string
+		want []string
+	}{
+		{"/api/graph?open=1&effort=" + effort, []string{`"backend":"azure-devops"`, `"issue":{"url":"` + link, `"issueUrl":"` + link}},
+		{"/api/source?effort=" + effort, []string{`"backend":"azure-devops"`}},
+		{"/api/recents", []string{`"backend":"azure-devops"`}},
+	} {
+		got := call(h, "GET", c.path, false).Body.String()
+		for _, w := range c.want {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s lacks %s: %s", c.path, w, got)
+			}
+		}
 	}
 }
 
@@ -162,7 +175,7 @@ func TestGraphCarriesAnAzureDevOpsMapsComments(t *testing.T) {
 
 	g := buildGraph(e)
 
-	if g.Issue == nil || g.Issue.URL != "" || g.Issue.CommentCount != 1 || len(g.Issue.Comments) != 1 {
+	if g.Issue == nil || g.Issue.URL != "https://dev.azure.com/acme/_workitems/edit/10" || g.Issue.CommentCount != 1 || len(g.Issue.Comments) != 1 {
 		t.Errorf("issue = %+v", g.Issue)
 	}
 }
