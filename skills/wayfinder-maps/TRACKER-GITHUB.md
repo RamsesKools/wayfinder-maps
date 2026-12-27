@@ -39,7 +39,7 @@ for t in research prototype grilling task implement afk; do gh label create "way
 |---|---|
 | Ticket number | Issue number |
 | Type | `wayfinder:<type>` label, exactly one |
-| AFK task | `wayfinder:afk` label as well |
+| AFK | `wayfinder:afk` label as well; without it the ticket is HITL |
 | Blocking | Native "blocked by" |
 | Claim | Assignee on an open issue |
 | `resolved` | Closed as completed |
@@ -72,6 +72,7 @@ A fog patch is one bullet, with the anchor only if you know which open ticket cl
 
 ```sh
 gh issue create --parent <map> --label wayfinder:<type> --title "<title>" --body-file ticket.md
+# AFK tickets also get: --label wayfinder:afk
 ```
 
 The body is `## Question`, or for an implement ticket `## What to build` with acceptance criteria.

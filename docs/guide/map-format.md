@@ -20,7 +20,7 @@ claimed_at: 2026-07-10T09:00:00Z # RFC 3339, alongside claimed_by
 undermined_by: [08] # optional, resolved on a premise 08 later broke
 assets: [../assets/x.html.approved] # optional
 pr: https://github.com/o/r/pull/12 # optional, implement only
-afk: true # optional, task only: an agent can drive it alone
+afk: true # optional: an agent can take it alone, not on grilling
 ---
 
 # <Ticket title>
@@ -38,7 +38,7 @@ An `implement` ticket swaps **Question** for **What to build** plus `- [ ]` acce
 Its **Answer** records what shipped and links the PR or commit when there is one.
 The map indexes it under **Implemented so far**, the counterpart of Decisions-so-far, see [Implement tickets](../features/implement-tickets.md).
 
-Research and implement tickets are AFK (an agent can take them), grilling and prototype are HITL, and a task is HITL unless it sets `afk: true`.
+A ticket is AFK (an agent can take it) only with `afk: true`; every other ticket is HITL, and grilling always is.
 
 ## Status is derived
 
@@ -102,7 +102,7 @@ Warnings:
 - loose (pre-frontmatter) headers, and a `status:` field that merely duplicates the body;
 - a claim with no owner or older than 72h, or a claim left on a closed ticket;
 - a ticket blocked by something out of scope, which can never unblock;
-- `pr` on a non-implement ticket, or `afk` on a non-task ticket;
+- `pr` on a non-implement ticket, `afk: true` on grilling, or an `afk` that is not `true` or `false`;
 - an implement ticket in Decisions-so-far, or any other ticket in Implemented-so-far.
 
 Checks that need judgment (does a gist say what its answer says, does a fog title duplicate a live ticket _in substance_) stay with the skill; no parser can make them.

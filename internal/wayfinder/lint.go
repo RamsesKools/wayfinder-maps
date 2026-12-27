@@ -73,8 +73,11 @@ func Lint(e *Effort, opt Options) []Diagnostic {
 				add(Warn, t.Path, 0, "pr on a %s ticket: only implement tickets carry a PR", t.Type)
 			}
 		}
-		if t.AFKSet && t.Type != TypeTask {
-			add(Warn, t.Path, 0, "afk on a %s ticket: it is derived from the type, only a task sets it", t.Type)
+		if t.AFKRaw != "" && !strings.EqualFold(t.AFKRaw, "true") && !strings.EqualFold(t.AFKRaw, "false") {
+			add(Warn, t.Path, 0, "afk %q is not true|false: the ticket is HITL", t.AFKRaw)
+		}
+		if t.AFKFlag && t.Type == TypeGrilling {
+			add(Warn, t.Path, 0, "afk on a grilling ticket: grilling is always HITL")
 		}
 
 		// A stored status is a second copy of a fact the body already carries.

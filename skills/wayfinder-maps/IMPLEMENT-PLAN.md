@@ -37,12 +37,14 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must ship first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
+- **AFK or HITL**: propose AFK wherever an agent can finish it alone
 
 Ask the user:
 
 - Does the granularity feel right? (too coarse / too fine)
 - Are the blocking edges correct: does each ticket only depend on tickets that genuinely gate it?
 - Should any tickets be merged or split further?
+- Do you agree with each AFK mark?
 
 Iterate until the user approves the breakdown.
 
@@ -50,7 +52,7 @@ Iterate until the user approves the breakdown.
 
 Create the approved tickets as implement tickets, per the adapter, **create-then-wire**: tickets need ids before they can reference each other, so create them all, then wire the edges in a second pass.
 
-Each ticket is `type: implement`, with a body of **What to build** and acceptance criteria (the adapter shows the shape), in place of a Question:
+Each ticket is `type: implement`, marked AFK where the user agreed, with a body of **What to build** and acceptance criteria (the adapter shows the shape), in place of a Question:
 
 - **What to build**: the end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
 - **Acceptance criteria**: a `- [ ]` checklist the worker ticks as it goes.

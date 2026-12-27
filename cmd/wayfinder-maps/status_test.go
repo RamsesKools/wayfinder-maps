@@ -46,7 +46,7 @@ func TestStatusWithoutImplementTickets(t *testing.T) {
 	got := runStatus(t, statusEffort(
 		tk{num: 1, title: "Settled", typ: wayfinder.TypeGrilling, answer: true},
 		tk{num: 2, title: "Pick a name", typ: wayfinder.TypeGrilling},
-		tk{num: 3, title: "Survey options", typ: wayfinder.TypeResearch, blocked: []int{1}},
+		tk{num: 3, title: "Survey options", typ: wayfinder.TypeResearch, afk: true, blocked: []int{1}},
 		tk{num: 4, title: "Waits", typ: wayfinder.TypeGrilling, blocked: []int{2}},
 		tk{num: 5, title: "In flight", typ: wayfinder.TypePrototype, claimed: "ana"},
 	))
@@ -81,7 +81,7 @@ func TestStatusWithImplementTickets(t *testing.T) {
 		tk{num: 2, title: "Shipped with PR", typ: wayfinder.TypeImplement, answer: true, pr: "https://github.com/o/r/pull/2"},
 		tk{num: 3, title: "Shipped without PR", typ: wayfinder.TypeImplement, answer: true},
 		tk{num: 4, title: "Being built", typ: wayfinder.TypeImplement, claimed: "worker-1"},
-		tk{num: 5, title: "Ready to build", typ: wayfinder.TypeImplement, blocked: []int{1}},
+		tk{num: 5, title: "Ready to build", typ: wayfinder.TypeImplement, afk: true, blocked: []int{1}},
 		tk{num: 6, title: "Not yet", typ: wayfinder.TypeImplement, blocked: []int{4}},
 	))
 	want := `Sample map
@@ -136,8 +136,8 @@ func TestStatusMarksAFKAndHITL(t *testing.T) {
 		tk{num: 2, title: "Proto", typ: wayfinder.TypePrototype},
 		tk{num: 3, title: "Manual task", typ: wayfinder.TypeTask},
 		tk{num: 4, title: "Agent task", typ: wayfinder.TypeTask, afk: true},
-		tk{num: 5, title: "Research", typ: wayfinder.TypeResearch},
-		tk{num: 6, title: "Build", typ: wayfinder.TypeImplement},
+		tk{num: 5, title: "Research", typ: wayfinder.TypeResearch, afk: true},
+		tk{num: 6, title: "Build", typ: wayfinder.TypeImplement, afk: true},
 	))
 	if !strings.Contains(got, "(3 AFK, 3 HITL)") {
 		t.Errorf("missing frontier summary:\n%s", got)

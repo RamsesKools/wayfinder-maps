@@ -1,5 +1,6 @@
 ---
 type: research
+afk: true
 blocked_by: [02]
 ---
 

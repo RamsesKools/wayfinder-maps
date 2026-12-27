@@ -128,10 +128,10 @@ export function fillPanel(n) {
   var meta = p.querySelector(".meta"); meta.innerHTML = "";
   meta.appendChild(el("span", "c " + (n.status === "out_of_scope" ? "oos" : n.status), n.status.replace(/_/g, " ")));
   if (n.type) meta.appendChild(el("span", "c type" + (n.kind === "implement" ? " impl" : ""), n.type));
-  if (n.status === "frontier") {
+  if (n.status === "frontier" || n.afk) {
     var who = el("span", n.afk ? "c who afk" : "c who");
     who.appendChild(glyphSvg(n.afk ? GLYPH.afk : GLYPH.hitl, "currentColor"));
-    who.appendChild(document.createTextNode(n.afk ? "agent can take" : "needs you"));
+    who.appendChild(document.createTextNode(n.status !== "frontier" ? "AFK" : n.afk ? "agent can take" : "needs you"));
     meta.appendChild(who);
   }
   if (n.pr) meta.appendChild(prChip(n.pr));

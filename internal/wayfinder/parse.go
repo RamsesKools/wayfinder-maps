@@ -48,8 +48,8 @@ type Ticket struct {
 	Assets       []string
 	PR           string
 	Created      time.Time // a `created:` key, which pull writes from the issue; zero when absent
-	AFKSet       bool      // an `afk` key is present, whatever its value
-	AFKFlag      bool      // `afk: true`; only a task reads it
+	AFKRaw       string    // the `afk` value as written
+	AFKFlag      bool      // `afk: true`
 
 	// HasAnswer and HasRuledOut mean a closing section with prose under it. A
 	// bare heading is not an answer, so the *Heading fields track it separately:
@@ -70,15 +70,9 @@ func (t *Ticket) EmptyClosing() bool {
 	return (t.AnswerHeading && !t.HasAnswer) || (t.RuledOutHeading && !t.HasRuledOut)
 }
 
-// AFK reports whether an agent can take the ticket alone, derived from its type.
+// AFK reports whether an agent can take the ticket alone. Grilling never is: it needs the human's answers.
 func (t *Ticket) AFK() bool {
-	switch t.Type {
-	case TypeResearch, TypeImplement:
-		return true
-	case TypeTask:
-		return t.AFKFlag
-	}
-	return false
+	return t.AFKFlag && t.Type != TypeGrilling
 }
 
 // Derive sets Status from the ticket's own contents. Closure is read first, so
@@ -369,8 +363,8 @@ func ParseTicket(path, filename, src string) (*Ticket, error) {
 	t.Assets = splitList(kv["assets"])
 	t.PR = kv["pr"]
 	t.Created, _ = time.Parse(time.RFC3339, kv["created"])
-	_, t.AFKSet = kv["afk"]
-	t.AFKFlag = strings.EqualFold(kv["afk"], "true")
+	t.AFKRaw = kv["afk"]
+	t.AFKFlag = strings.EqualFold(t.AFKRaw, "true")
 
 	t.AnswerHeading = hasHeading(scan, "Answer")
 	t.RuledOutHeading = hasHeading(scan, "Ruled out")

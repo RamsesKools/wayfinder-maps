@@ -65,7 +65,7 @@ function stationRing(n, x, y, R, en) {
   hexPath(x, y, R); ctx.strokeStyle = hexA(STATION, (live ? 0.7 : 0.4) * en); ctx.lineWidth = 1.2; ctx.stroke();
 }
 
-// drawWho badges a frontier ticket with who can take it.
+// drawWho badges a ticket with who can take it.
 export function drawWho(gx, gy, afk, en) {
   var P = palette(S.light), color = afk ? P.afk : P.hitl;
   ctx.fillStyle = "rgba(" + P.badge + "," + (0.8 * en) + ")"; ctx.beginPath(); ctx.arc(gx, gy, 7.6, 0, 6.2831853); ctx.fill();
@@ -187,7 +187,7 @@ function drawNode(n) {
     ctx.beginPath(); ctx.arc(x, y, c.r + 9, 0, 6.2831853); ctx.stroke();
     ctx.setLineDash([]); ctx.lineDashOffset = 0;
   }
-  if (isF && S.cam.s >= 0.25) drawWho(x + c.r + 9 + 2 * out, y - c.r - 9 - 2 * out, n.afk, en);
+  if ((isF || n.afk) && S.cam.s >= 0.25) drawWho(x + c.r + 9 + 2 * out, y - c.r - 9 - 2 * out, n.afk, en);
   if (S.selected === n) { ctx.strokeStyle = P.selected; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, c.r + 11, 0, 6.2831853); ctx.stroke(); }
 }
 

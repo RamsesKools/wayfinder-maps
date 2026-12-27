@@ -45,36 +45,24 @@ func TestParseAFKField(t *testing.T) {
 		}
 		return tk
 	}
-	if tk := parse("type: task\nafk: true"); !tk.AFKSet || !tk.AFKFlag {
-		t.Errorf("afk: true parsed as set=%v flag=%v", tk.AFKSet, tk.AFKFlag)
+	if tk := parse("type: task\nafk: true"); tk.AFKRaw != "true" || !tk.AFKFlag {
+		t.Errorf("afk: true parsed as raw=%q flag=%v", tk.AFKRaw, tk.AFKFlag)
 	}
-	if tk := parse("type: task\nafk: false"); !tk.AFKSet || tk.AFKFlag {
-		t.Errorf("afk: false parsed as set=%v flag=%v", tk.AFKSet, tk.AFKFlag)
+	if tk := parse("type: task\nafk: false"); tk.AFKRaw != "false" || tk.AFKFlag {
+		t.Errorf("afk: false parsed as raw=%q flag=%v", tk.AFKRaw, tk.AFKFlag)
 	}
-	if tk := parse("type: task"); tk.AFKSet || tk.AFKFlag || tk.PR != "" {
-		t.Errorf("absent fields parsed as set=%v flag=%v pr=%q", tk.AFKSet, tk.AFKFlag, tk.PR)
+	if tk := parse("type: task"); tk.AFKRaw != "" || tk.AFKFlag || tk.PR != "" {
+		t.Errorf("absent fields parsed as raw=%q flag=%v pr=%q", tk.AFKRaw, tk.AFKFlag, tk.PR)
 	}
 }
 
 func TestTicketAFK(t *testing.T) {
-	tests := []struct {
-		typ  Type
-		flag bool
-		want bool
-	}{
-		{TypeResearch, false, true},
-		{TypeImplement, false, true},
-		{TypeGrilling, false, false},
-		{TypePrototype, false, false},
-		{TypeTask, false, false},
-		{TypeTask, true, true},
-		{TypeGrilling, true, false},
-		{TypeResearch, true, true},
-	}
-	for _, tc := range tests {
-		tk := &Ticket{Type: tc.typ, AFKFlag: tc.flag}
-		if got := tk.AFK(); got != tc.want {
-			t.Errorf("%s afk=%v: AFK() = %v, want %v", tc.typ, tc.flag, got, tc.want)
+	for _, typ := range []Type{TypeResearch, TypePrototype, TypeGrilling, TypeTask, TypeImplement} {
+		for _, flag := range []bool{false, true} {
+			tk := &Ticket{Type: typ, AFKFlag: flag}
+			if got, want := tk.AFK(), flag && typ != TypeGrilling; got != want {
+				t.Errorf("%s afk=%v: AFK() = %v, want %v", typ, flag, got, want)
+			}
 		}
 	}
 }
@@ -173,13 +161,18 @@ func TestLintPR(t *testing.T) {
 }
 
 func TestLintAFK(t *testing.T) {
-	t1 := tk(1, StatusOpen)
-	t1.AFKSet, t1.AFKFlag = true, true
-	wantDiag(t, lintIt(okMap, t1), "derived from the type", Warn)
-
-	t2 := tk(1, StatusOpen)
-	t2.Type, t2.AFKSet, t2.AFKFlag = TypeTask, true, true
-	wantNoDiag(t, lintIt(okMap, t2), "derived from the type")
+	lintAFK := func(typ Type, raw string) []Diagnostic {
+		x := tk(1, StatusOpen)
+		x.Type, x.AFKRaw, x.AFKFlag = typ, raw, raw == "true"
+		return lintIt(okMap, x)
+	}
+	wantDiag(t, lintAFK(TypeGrilling, "true"), "grilling is always HITL", Warn)
+	wantNoDiag(t, lintAFK(TypeGrilling, "false"), "afk")
+	wantDiag(t, lintAFK(TypeTask, "yes"), "not true|false", Warn)
+	for _, typ := range []Type{TypeResearch, TypePrototype, TypeTask} {
+		wantNoDiag(t, lintAFK(typ, "true"), "afk")
+		wantNoDiag(t, lintAFK(typ, "false"), "afk")
+	}
 }
 
 func TestLintResolvedImplementPROptional(t *testing.T) {

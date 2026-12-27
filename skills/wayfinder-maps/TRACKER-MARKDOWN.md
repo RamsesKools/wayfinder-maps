@@ -49,7 +49,7 @@ claimed_at: <RFC 3339 timestamp>     # set alongside claimed_by
 undermined_by: [NN]                  # optional — see the skill
 assets: [<repo-relative path>]       # optional
 pr: <url>                            # optional, implement only: its PR when it has one, state not stored
-afk: true                            # optional, task only: an agent can drive it alone
+afk: true                            # optional: an agent can take it alone, not on grilling
 ---
 
 # <Ticket title>
@@ -61,7 +61,7 @@ afk: true                            # optional, task only: an agent can drive i
 
 A closing section — `## Answer`, or `## Ruled out` — is appended on closure, not written up front. Assets are saved in the repo, linked from `assets:`, and not pasted in.
 
-Whether an agent can take a ticket alone is derived from its type: research and implement are AFK, grilling and prototype are HITL, and a task is HITL unless it sets `afk: true`. `afk` means nothing on any other type.
+A ticket is AFK only with `afk: true`, whatever its type; without it (or with `afk: false`) it is HITL. Grilling is always HITL.
 
 ### Implement tickets
 
@@ -145,6 +145,6 @@ Checks 1, 2, 4, 6 and 8 are a grep. Checks 3 and 5 need judgment, and no tool ca
 5. **Fog.** Every patch title names a question no live ticket holds, and every `<clears-with: NN>` names a ticket not yet resolved — a patch anchored to a resolved ticket should have graduated into a ticket, or been struck.
 6. **Numbers.** Each ticket number is used once, and no ticket file was deleted.
 7. **Counts.** Progress is written down nowhere; it is derived. Grep the repo for a stated count before you commit one.
-8. **Fields.** `pr` is optional and appears only on implement tickets, as a single URL. `afk` appears only on tasks.
+8. **Fields.** `pr` is optional and appears only on implement tickets, as a single URL. `afk` is `true` or `false` and never `true` on grilling.
 
 Where the repo has a tool that performs these, run it — but the skill needs no tool and assumes none. A tool's job here is `fsck`, not verification: it re-establishes the base case after the things a delta check cannot see, which are edits made outside this protocol and any merge that happened despite the rule above. It runs after the fact, and its absence costs you recovery, not correctness. A tool reading only `.plan/` also cannot see check 7's grep, nor make the judgments in checks 3 and 5.

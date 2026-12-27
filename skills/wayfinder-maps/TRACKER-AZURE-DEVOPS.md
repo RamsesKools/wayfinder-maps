@@ -121,7 +121,7 @@ Work item output holds email addresses, so always pass `--query` or `-o none`.
 |---|---|
 | Ticket number | Work item ID |
 | Type | `wayfinder:<type>` tag, exactly one |
-| AFK task | `wayfinder:afk` tag as well |
+| AFK | `wayfinder:afk` tag as well; without it the ticket is HITL |
 | Blocking | Predecessor link |
 | Claim | Assigned To on an open ticket |
 | `resolved` | A state in the `Completed` category |

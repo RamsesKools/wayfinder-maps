@@ -1,5 +1,6 @@
 ---
 type: implement
+afk: true
 blocked_by: [06]
 pr: https://github.com/example/relnotes/pull/12
 ---

@@ -112,7 +112,7 @@ function drawTicket(n, alpha) {
   }
   if (S.selected === n) outline(n, n.undermined ? 8 : 5, P.selected, 1.5);
   drawTitle(n, c, x, y);
-  if (isF && S.cam.s >= 0.25) drawWho(x + TICKET.w / 2 - TIP - 4, y - TICKET.h / 2, n.afk, en);
+  if ((isF || n.afk) && S.cam.s >= 0.25) drawWho(x + TICKET.w / 2 - TIP - 4, y - TICKET.h / 2, n.afk, en);
 }
 
 function drawTitle(n, c, x, y) {
