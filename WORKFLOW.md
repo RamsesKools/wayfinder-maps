@@ -40,11 +40,27 @@ gh pr checks <pr> --repo RamsesKools/wayfinder-maps --watch
 Attach screenshots or a GIF to the PR body (`gh` `--attach`).
 Only public or synthetic maps.
 
-## 5. Report
+## 5. Compact and review
+
+In an Orca chat, compact before the review: run these as your last action, in order, then end your turn.
+
+```sh
+orca="${ORCA_CLI_COMMAND:-orca}"
+"$orca" agent send "orca_session_id:$ORCA_AGENT_SESSION_ID" "/compact"
+"$orca" agent send "orca_session_id:$ORCA_AGENT_SESSION_ID" "Compaction is done. Do the review in WORKFLOW.md step 5 for PR #<pr>, then report. Hub: <hub-id or none>."
+```
+
+Without `$ORCA_AGENT_SESSION_ID`, skip the compaction.
+
+Then start an Opus subagent to review the PR with fresh eyes and report back.
+Fix its findings yourself and get CI green again.
+
+## 6. Report
 
 Tell the user, or the hub that started you, that a new version is ready: PR link, version, what changed and what was not checked.
+Say whether it needs their visual inspection, and if so give the preview URL from step 7.
 
-## 6. Visual changes: leave a preview running
+## 7. Visual changes: leave a preview running
 
 The user tries it on their own maps, so it needs their regular `gh` login.
 A plain temp `HOME` hides that login, because macOS finds the Keychain through `HOME`.
