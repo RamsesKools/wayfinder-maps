@@ -76,7 +76,9 @@ type updateInfo struct {
 	CanUpdate bool `json:"canUpdate,omitempty"`
 	// Restart is the version installed on disk that this process is not running yet.
 	Restart string `json:"restart,omitempty"`
-	Error   string `json:"error,omitempty"`
+	// Auto means this server restarts into Restart by itself.
+	Auto  bool   `json:"auto,omitempty"`
+	Error string `json:"error,omitempty"`
 }
 
 // addInstallState fills CanUpdate and Restart. Only install.sh installs can update themselves.
@@ -94,7 +96,7 @@ func addInstallState(info *updateInfo, m installmethod.Method) {
 	}
 	onDisk := "v" + info.Current
 	if rcpt.Version != "" && rcpt.Version != onDisk {
-		onDisk, info.Restart = rcpt.Version, rcpt.Version
+		onDisk, info.Restart, info.Auto = rcpt.Version, rcpt.Version, restartsItself
 	}
 	if info.Latest == "" {
 		return
@@ -144,7 +146,7 @@ func checkUpdateNow(ctx context.Context) updateInfo {
 var installMu sync.Mutex
 
 // installUpdate installs the latest release over this install, and only when that is an
-// upgrade. This process stays on the old version until it is restarted.
+// upgrade. This process stays on the old version until it restarts.
 func installUpdate(ctx context.Context) updateInfo {
 	installMu.Lock()
 	defer installMu.Unlock()
@@ -160,7 +162,11 @@ func installUpdate(ctx context.Context) updateInfo {
 		info.Error = err.Error()
 		return info
 	}
-	fmt.Fprintf(os.Stderr, "wayfinder-maps: installed %s from the viewer; restart to use it\n", info.Latest)
-	info.CanUpdate, info.Hint, info.Restart = false, "", info.Latest
+	next := "restart to use it"
+	if restartsItself {
+		next = "restarting shortly"
+	}
+	fmt.Fprintf(os.Stderr, "wayfinder-maps: installed %s from the viewer; %s\n", info.Latest, next)
+	info.CanUpdate, info.Hint, info.Restart, info.Auto = false, "", info.Latest, restartsItself
 	return info
 }

@@ -12,7 +12,7 @@ export function describeUpdate(u, asked) {
   // A check by hand on the latest release needs no version number twice.
   var d = {version: known && !(asked && !u.outdated) ? cur + " (latest " + u.latest + ")" : cur, old: old, note: "", failed: false, hint: "",
     install: offered ? "Update to " + u.latest : "",
-    restart: u.restart ? u.restart + " is installed. Restart wayfinder-maps to use it." : ""};
+    restart: u.restart ? u.restart + " is installed. " + (u.auto ? "Restarting\u2026" : "Restart wayfinder-maps to use it.") : ""};
   // The command is the way out when there is no button, or the button failed.
   if (old && u.hint && (!offered || u.error)) d.hint = "Update: " + u.hint;
   if (!asked) return d;

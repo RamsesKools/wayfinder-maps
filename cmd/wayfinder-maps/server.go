@@ -48,7 +48,9 @@ func serve(dir string) int {
 		fmt.Fprintf(os.Stderr, "wayfinder-maps: %v\n", err)
 		return 2
 	}
-	if err := http.Serve(ln, newServer(dir)); err != nil {
+	w := currentWatcher()
+	restartsItself = w != nil
+	if err := serveUntilUpdated(ln, newServer(dir), w); err != nil {
 		fmt.Fprintf(os.Stderr, "wayfinder-maps: %v\n", err)
 		return 2
 	}
