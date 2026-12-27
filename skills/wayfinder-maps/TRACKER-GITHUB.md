@@ -19,6 +19,7 @@ Maps are GitHub issues on `<owner>/<repo>`: follow `TRACKER-GITHUB.md` in the wa
 ```
 
 Add a line per map you chart, and `.plan/` to `.gitignore`.
+If `doctor --fix` wrote the section, keep your lines below its `<!-- wayfinder-maps:end -->` marker.
 
 ## Setup
 

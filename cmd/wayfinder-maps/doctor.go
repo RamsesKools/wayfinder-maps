@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
@@ -34,10 +35,20 @@ type report struct {
 }
 
 func (r *report) line(level, msg string, more []string) {
-	fmt.Fprintf(r.w, "%-5s %s\n", level, msg)
+	fmt.Fprintf(r.w, "%-5s %s\n", level, printable(msg))
 	for _, m := range more {
-		fmt.Fprintf(r.w, "        %s\n", strings.ReplaceAll(m, "\n", "\n        "))
+		fmt.Fprintf(r.w, "        %s\n", strings.ReplaceAll(printable(m), "\n", "\n        "))
 	}
+}
+
+// printable drops control characters: messages quote files that came with a repo.
+func printable(s string) string {
+	return strings.Map(func(c rune) rune {
+		if unicode.IsControl(c) && c != '\n' && c != '\t' {
+			return -1
+		}
+		return c
+	}, s)
 }
 
 func (r *report) ok(msg string)                   { r.line("ok", msg, nil) }
@@ -79,6 +90,21 @@ type checkup struct {
 	src      *mirror.Source
 	dir      string
 	mirrored bool
+	// bad says why a .source.json cannot be used.
+	bad string
+}
+
+// validRepo reports whether repo is exactly a name of that tracker.
+func validRepo(backend, repo string) bool {
+	switch backend {
+	case mirror.GitHub:
+		r, err := ghpull.ParseRepo(repo)
+		return err == nil && r == repo
+	case mirror.AzureDevOps:
+		r, _, err := azpull.ParseProject(repo)
+		return err == nil && r == repo && !strings.Contains(repo, "`")
+	}
+	return false
 }
 
 func (c checkup) backend() string {
@@ -101,7 +127,7 @@ func parseCheckup(arg, cwd string) (checkup, error) {
 		}
 		c.src = &src
 		return c, err
-	case strings.Contains(arg, "://") || strings.HasPrefix(arg, "github.com/"):
+	case strings.Contains(arg, "://") || strings.HasPrefix(arg, "github.com/") || strings.HasPrefix(arg, "www.github.com/"):
 		repo, num, err := ghpull.ParseMapRef(arg)
 		if err == nil && num == 0 {
 			err = fmt.Errorf("%q is a repo, not a map issue", arg)
@@ -115,7 +141,15 @@ func parseCheckup(arg, cwd string) (checkup, error) {
 	}
 	if isFile(filepath.Join(c.dir, ".source.json")) {
 		c.mirrored = true
-		if saved, ok := mirror.ReadSource(c.dir); ok {
+		saved, ok := mirror.ReadSource(c.dir)
+		switch {
+		case !ok:
+			c.bad = "unreadable .source.json. Pull the map again"
+		case adapters[saved.Backend] == "" || saved.Backend == markdownMaps:
+			c.bad = fmt.Sprintf("this map was pulled from %q, which this version cannot read. Run: wayfinder-maps update", saved.Backend)
+		case !validRepo(saved.Backend, saved.Repo):
+			c.bad = fmt.Sprintf("bad repo %q in .source.json. Pull the map again", saved.Repo)
+		default:
 			c.src = &saved
 		}
 	}
@@ -185,8 +219,8 @@ func (d *doctorDeps) checkDir(r *report, c checkup) {
 		r.ok("map dir " + tilde(c.dir, d.Home))
 	}
 	switch {
-	case c.mirrored && c.src == nil:
-		r.problem(true, "unreadable .source.json", "Pull the map again")
+	case c.bad != "":
+		r.problem(true, c.bad)
 	case c.mirrored:
 		r.line("note", "mirrored dir: also checking the tracker, because agents write there", nil)
 	}
@@ -275,6 +309,11 @@ func (d *doctorDeps) checkAZ(r *report, c checkup) (mirror.Backend, bool) {
 	} else {
 		env = azureEnv()
 	}
+	folders := ""
+	for _, kv := range env {
+		name, dir, _ := strings.Cut(kv, "=")
+		folders += fmt.Sprintf("%s=%q ", name, dir)
+	}
 	st := azpull.GetStatus(azRunner, env, os.Getenv)
 	ready := st.Installed && st.Extension && st.LoggedIn
 	if !st.Installed {
@@ -284,12 +323,12 @@ func (d *doctorDeps) checkAZ(r *report, c checkup) (mirror.Backend, bool) {
 		if st.Extension {
 			r.ok("az extension azure-devops")
 		} else {
-			r.problem(needed, "the az extension azure-devops is missing", "Run: az extension add --name azure-devops")
+			r.problem(needed, "the az extension azure-devops is missing", "Run: "+folders+"az extension add --name azure-devops")
 		}
 		if st.LoggedIn {
 			r.ok(strings.TrimSpace("az signed in " + st.Account))
 		} else {
-			r.problem(needed, "az is signed out", "Run: az login --allow-no-subscriptions")
+			r.problem(needed, "az is signed out", "Run: "+folders+"az login --allow-no-subscriptions")
 		}
 	}
 	if _, err := d.LookPath("jq"); err != nil {

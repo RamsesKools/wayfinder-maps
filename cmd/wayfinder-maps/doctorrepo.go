@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -9,7 +10,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
@@ -90,6 +90,9 @@ func (d *doctorDeps) repoHints(r *report, c checkup) {
 	if backend == "" && c.dir == "" {
 		backend = repo.declared()
 	}
+	if strings.Contains(repo.text, blockStart) && !blockRE.MatchString(repo.text) {
+		r.hint(repo.file+" has a wayfinder start marker without an end", "Add "+blockEnd+" after the block.")
+	}
 	if !repo.hasSection() {
 		adapter := adapters[backend]
 		if adapter == "" {
@@ -102,9 +105,21 @@ func (d *doctorDeps) repoHints(r *report, c checkup) {
 	if backend == "" {
 		return
 	}
-	if _, err := git(repo.root, "check-ignore", "-q", ".plan/x"); err != nil {
+	if !ignored(repo.root) {
 		r.hint(".plan/ is not in .gitignore", "Add a `.plan/` line to .gitignore: it caches the tracker, and each pull wipes it.")
 	}
+}
+
+// ignored is false only when git says so: it cannot look beyond a symlinked .plan.
+func ignored(root string) bool {
+	for _, path := range []string{".plan/x", ".plan"} {
+		_, err := git(root, "check-ignore", "-q", path)
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() == 1 {
+			return err == nil
+		}
+	}
+	return true
 }
 
 var ticketLabels = []string{"research", "prototype", "grilling", "task", "implement", "afk"}
@@ -134,7 +149,15 @@ func labelHint(r *report, repo string, b mirror.Backend) {
 	}
 }
 
-var azureRemoteRE = regexp.MustCompile(`(?:dev\.azure\.com/([^/]+)/([^/]+)/_git/|ssh\.dev\.azure\.com:v3/([^/]+)/([^/]+)/|([A-Za-z0-9-]+)\.visualstudio\.com/(?:DefaultCollection/)?([^/]+)/_git/)`)
+var (
+	// Each form captures the organization, then the project.
+	azureRemoteREs = []*regexp.Regexp{
+		regexp.MustCompile(`dev\.azure\.com/([^/]+)/(?:([^/]+)/)?_git/([^/]+)`),
+		regexp.MustCompile(`(?:ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com):v3/([^/]+)/([^/]+)/([^/]+)`),
+		regexp.MustCompile(`([A-Za-z0-9-]+)\.visualstudio\.com/(?:DefaultCollection/)?(?:([^/]+)/)?_git/([^/]+)`),
+	}
+	remoteUserRE = regexp.MustCompile(`^(https?|ssh)://([^/@]*@)?`)
+)
 
 // guessBackend reads the backend and its repo from the origin remote.
 func guessBackend(root string) (backend, repo string) {
@@ -142,16 +165,25 @@ func guessBackend(root string) (backend, repo string) {
 	if err != nil {
 		return markdownMaps, ""
 	}
-	if m := azureRemoteRE.FindStringSubmatch(remote); m != nil {
-		org, project := m[1]+m[3]+m[5], m[2]+m[4]+m[6]
+	for _, re := range azureRemoteREs {
+		m := re.FindStringSubmatch(remote)
+		if m == nil {
+			continue
+		}
+		project := m[2]
+		// A project's default repo leaves the project out of its URL.
+		if project == "" {
+			project = m[3]
+		}
 		if p, err := url.PathUnescape(project); err == nil {
 			project = p
 		}
-		if repo, _, err := azpull.ParseProject(org + "/" + project); err == nil {
+		if repo := m[1] + "/" + project; validRepo(mirror.AzureDevOps, repo) {
 			return mirror.AzureDevOps, repo
 		}
+		return markdownMaps, ""
 	}
-	if repo, err := ghpull.ParseRepo(strings.TrimPrefix(remote, "ssh://git@")); err == nil {
+	if repo, err := ghpull.ParseRepo(remoteUserRE.ReplaceAllString(remote, "")); err == nil {
 		return mirror.GitHub, repo
 	}
 	return markdownMaps, ""
@@ -159,7 +191,7 @@ func guessBackend(root string) (backend, repo string) {
 
 func block(backend, repo string) string {
 	on := ""
-	if repo != "" {
+	if validRepo(backend, repo) {
 		on = " on `" + repo + "`"
 	}
 	follow := ": follow `" + adapters[backend] + "` in the wayfinder-maps skill.\n"
@@ -172,5 +204,5 @@ func block(backend, repo string) string {
 	default:
 		body = "Maps are Markdown under `.plan/`" + follow + "`.plan/` is committed to git."
 	}
-	return blockStart + "\n<!-- Managed by `wayfinder-maps doctor --fix`: edits inside are overwritten. -->\n## Wayfinder maps\n\n" + body + "\n" + blockEnd
+	return blockStart + "\n<!-- Managed by `wayfinder-maps doctor --fix`: keep your own lines below the end marker. -->\n## Wayfinder maps\n\n" + body + "\n" + blockEnd
 }

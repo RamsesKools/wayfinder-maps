@@ -20,6 +20,7 @@ New maps are of type `Epic`, new tickets of type `Issue`.
 ```
 
 Add a line per map you chart, and `.plan/` to `.gitignore`.
+If `doctor --fix` wrote the section, keep your lines below its `<!-- wayfinder-maps:end -->` marker.
 In these URLs, write a space in the project name as `%20`.
 
 Take the two types from that snippet.

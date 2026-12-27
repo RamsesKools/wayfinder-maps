@@ -34,11 +34,17 @@ func (d *doctorDeps) checkSkills(r *report, c checkup) {
 			continue
 		}
 		found = true
-		if d.skillsOutdated(t.Dir) {
+		where := "skills in " + tilde(t.Dir, d.Home)
+		switch version, outdated, edited := d.skillsState(t.Dir); {
+		case edited:
+			r.problem(false, where+" have local edits", "Run: wayfinder-maps install-skill --force to replace them")
+		case outdated && selfupdate.Newer(version, d.Version):
+			r.problem(false, where+" are newer than this wayfinder-maps", "Run: wayfinder-maps self-update")
+		case outdated:
 			r.outdated = append(r.outdated, t.Dir)
-			r.problem(false, "skills in "+tilde(t.Dir, d.Home)+" are outdated", "Run: wayfinder-maps install-skill")
-		} else {
-			r.ok("skills in " + tilde(t.Dir, d.Home))
+			r.problem(false, where+" are outdated", "Run: wayfinder-maps install-skill")
+		default:
+			r.ok(where)
 		}
 	}
 	if name, version, ok := d.plugin(c); ok {
@@ -54,30 +60,31 @@ func (d *doctorDeps) checkSkills(r *report, c checkup) {
 	}
 }
 
-// skillsOutdated is false for a dir without a lock: nothing says what it should hold.
-func (d *doctorDeps) skillsOutdated(dir string) bool {
+// skillsState compares a managed dir with this binary's skills; a dir without
+// a lock says nothing about what it should hold.
+func (d *doctorDeps) skillsState(dir string) (version string, outdated, edited bool) {
 	lock, err := skillinstall.ReadLock(dir)
 	if err != nil || len(lock.Skills) == 0 {
-		return false
+		return
 	}
 	cat, err := skillinstall.Catalog(d.FS)
 	if err != nil {
-		return false
+		return
 	}
 	core, err := skillinstall.Select(cat, nil, false)
 	if err != nil {
-		return false
+		return
 	}
 	plan, err := skillinstall.NewPlan(dir, core, false)
 	if err != nil {
-		return false
+		return
 	}
 	for _, change := range plan.Changes {
-		if change.Action == skillinstall.Update {
-			return true
-		}
+		_, locked := lock.Skills[change.Skill]
+		outdated = outdated || change.Action == skillinstall.Update
+		edited = edited || locked && change.Action == skillinstall.Conflict
 	}
-	return false
+	return lock.Version, outdated, edited
 }
 
 func readJSON(path string, v any) bool {

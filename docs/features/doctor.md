@@ -25,7 +25,7 @@ Only what the run needs, the rest warns.
 | Mirrored dir | like its tracker's URL too, because agents write there |
 
 - A map's saved sign-in (`gh` account, `az` folders) is the one checked.
-- Skills count when `wayfinder-maps`, `grill-me`, `research`, `prototype` and `domain-modeling` are together in one [install-skill](install-skill.md) dir or in the Claude Code plugin; outdated ones only warn.
+- Skills count when `wayfinder-maps`, `grill-me`, `research`, `prototype` and `domain-modeling` are together in one [install-skill](install-skill.md) dir or in the Claude Code plugin; outdated, newer or locally edited ones only warn.
 - Reading a map says nothing about write access.
 
 ## Hints
@@ -43,7 +43,7 @@ It installs or updates skills, and writes the `AGENTS.md` block (`CLAUDE.md` if 
 
 ```markdown
 <!-- wayfinder-maps:start -->
-<!-- Managed by `wayfinder-maps doctor --fix`: edits inside are overwritten. -->
+<!-- Managed by `wayfinder-maps doctor --fix`: keep your own lines below the end marker. -->
 ## Wayfinder maps
 
 Maps are GitHub issues on `acme/widgets`: follow `TRACKER-GITHUB.md` in the wayfinder-maps skill.
@@ -52,7 +52,7 @@ Maps are GitHub issues on `acme/widgets`: follow `TRACKER-GITHUB.md` in the wayf
 ```
 
 The backend is guessed from the `origin` remote or the map, and you confirm it.
-List your maps outside the block.
+List your maps below the block: an update rewrites what is inside, and moves list lines out.
 Missing tools and sign-ins only get the command to run.
 
 ![doctor --fix installing skills and writing the block](../images/doctor-fix.png)

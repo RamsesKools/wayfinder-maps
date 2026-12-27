@@ -49,12 +49,17 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 		return changed
 	}
 	path := filepath.Join(repo.root, repo.file)
-	old, err := os.ReadFile(path)
+	if leavesRepo(path, repo.root) {
+		fmt.Fprintf(stdout, "%s links outside the repo, leaving it alone.\n", repo.file)
+		return changed
+	}
+	raw, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		fmt.Fprintf(stderr, "wayfinder-maps doctor: %v\n", err)
 		return changed
 	}
-	current := blockRE.FindString(string(old))
+	old := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	current := blockRE.FindString(old)
 	// A hand-written section, or a block in the other file, is the user's.
 	if current == "" && repo.hasSection() {
 		return changed
@@ -72,10 +77,13 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 			name = m[1]
 		}
 		want := block(backend, name)
-		if want == current || !yes("Update the wayfinder block in "+repo.file+"?") {
+		if want == current || !yes("Update the wayfinder block in "+repo.file+"? List lines move below it, other edits inside it are lost.") {
 			return changed
 		}
-		next = strings.Replace(string(old), current, want, 1)
+		if list := listLines(current); list != "" {
+			want += "\n\n" + list
+		}
+		next = strings.Replace(old, current, want, 1)
 	} else {
 		backend, name := guessBackend(repo.root)
 		switch {
@@ -84,13 +92,17 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 				name = ""
 			}
 			backend, name = c.src.Backend, c.src.Repo
-		case c.dir != "":
+		case c.dir != "" && !c.mirrored:
 			backend, name = markdownMaps, ""
 		}
 		if !yes("Write the wayfinder block to " + repo.file + "?") {
 			return changed
 		}
-		answer, ok := ask("Backend: github, azure-devops or markdown?", backend)
+		question := "Backend: github, azure-devops or markdown?"
+		if name != "" {
+			question += " (" + name + ")"
+		}
+		answer, ok := ask(question, backend)
 		if !ok {
 			return changed
 		}
@@ -101,16 +113,44 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 			}
 			backend, name = answer, ""
 		}
-		next = strings.TrimRight(string(old), "\n")
+		next = strings.TrimRight(old, "\n")
 		if next != "" {
 			next += "\n\n"
 		}
 		next += block(backend, name) + "\n"
 	}
+	if strings.Contains(string(raw), "\r\n") {
+		next = strings.ReplaceAll(next, "\n", "\r\n")
+	}
 	if err := os.WriteFile(path, []byte(next), 0o644); err != nil {
 		fmt.Fprintf(stderr, "wayfinder-maps doctor: %v\n", err)
 		return changed
 	}
-	fmt.Fprintf(stdout, "Wrote %s\n", path)
+	fmt.Fprintf(stdout, "Wrote %s\n", tilde(path, d.Home))
 	return true
+}
+
+// leavesRepo reports a symlink that dangles or points out of root.
+func leavesRepo(path, root string) bool {
+	info, err := os.Lstat(path)
+	if err != nil || info.Mode()&os.ModeSymlink == 0 {
+		return false
+	}
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return true
+	}
+	rel, err := filepath.Rel(resolve(root), target)
+	return err != nil || !filepath.IsLocal(rel)
+}
+
+// listLines are the list items someone added inside a block, such as the maps.
+func listLines(block string) string {
+	var out []string
+	for _, line := range strings.Split(block, "\n") {
+		if strings.HasPrefix(line, "- ") {
+			out = append(out, line)
+		}
+	}
+	return strings.Join(out, "\n")
 }
