@@ -11,7 +11,7 @@ Every map you open with `serve`, `app` or the viewer is remembered on this machi
 
 The viewer remembers the open map in your browser, so a reload never drops you on the home screen.
 
-- A tab reloads its own map, whatever other tabs do, also after `serve` restarts.
+- A tab reloads its own map, whatever other tabs do, also after `serve` restarts, by hand or [after an update](self-update.md#a-running-serve-restarts-itself).
 - A new tab gets the last-opened map.
 - The first new tab after `serve <path>` gets that path instead.
 - After `Maps`, a reload stays where the button took you.

@@ -52,6 +52,7 @@ project (a folder with a .plan/) into its map list, and no path shows a splash
 with an Open Folder button and recent projects.
 
 serve listens on :7777 (override with PORT) and re-reads the map on each request.
+It restarts itself after an update is installed (not on Windows).
 app wraps the same server in a native window (requires a cgo build).
 
 install-skill proposes ~/.claude/skills, ~/.copilot/skills and ~/.agents/skills (Claude Code, GitHub

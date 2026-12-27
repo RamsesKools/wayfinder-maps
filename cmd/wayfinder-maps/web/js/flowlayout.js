@@ -90,15 +90,15 @@ export function flowLayout(graph, opts) {
   // A column beside the map needs its title's room between Start and Goal.
   if (per && vertical) { start.x -= GROUP_HEAD - GROUP_PAD; goal.x += GROUP_HEAD - GROUP_PAD; }
 
-  // The group sits past everything else, its wide edge for the title on whichever side is up on screen.
+  // The group sits past all linked tickets, or else on the line from Start to Goal, its wide edge for the title on whichever side is up on screen.
   var group = null;
   if (per) {
     var head = function(up) { return up ? GROUP_HEAD : GROUP_PAD; };
     var before = head(dir === "S"), after = head(dir === "N"), over = head(!vertical);
-    var edge = Math.max(span + ticket.b / 2, mid + box.b / 2, mid + pill.b / 2) + GROUP_GAP;
     var step = per > 1 ? Math.min(pitch, last * pitch / (per - 1)) : 0, beside = ticket.b + STACK_GAP;
     var length = before + last * pitch + ticket.a + after;
     var breadth = over + (Math.ceil(loose.length / per) - 1) * beside + ticket.b + GROUP_PAD;
+    var edge = items.size ? Math.max(span + ticket.b / 2, mid + box.b / 2, mid + pill.b / 2) + GROUP_GAP : mid - breadth / 2;
     group = {x: (last * pitch + after - before) / 2, y: edge + breadth / 2, a: length, b: breadth};
     [into, outof].forEach(function(end) { Object.assign(end, {x: group.x, y: group.y, a: length}); });
     loose.forEach(function(n, i) {

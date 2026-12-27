@@ -6,6 +6,7 @@ import {initStars} from "./drawstarmap.js";
 import "./input.js"; // wires pan/zoom/click on the canvas
 import "./panel.js"; // wires the panel close button and cross-ticket links
 import {startPolling, startAutoRefresh, showSplash, openProject, loadMap, loadStaticMap, leaveMap, pullMap, setDirection, setStyle, setTheme, setStable, resetLayout, resume} from "./screens.js";
+import {watchRun} from "./resume.js";
 import {mountPicker} from "./picker.js";
 import {mountCompass} from "./compass.js";
 import {mountStyle, mountTheme} from "./stylebtn.js";
@@ -94,6 +95,7 @@ function bootServer() {
     S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; S.exportDir = typeof st.exportDir === "string" ? st.exportDir : ""; S.azureConfigDir = typeof st.azureConfigDir === "string" ? st.azureConfigDir : ""; S.splashTracker = st.splashTracker === "azure-devops" ? "azure-devops" : "github"; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     var at = resume.boot(init);
+    watchRun(init.run, {fetch: function(url) { return fetch(url); }, every: setInterval.bind(window), reload: function() { location.reload(); }});
     if (at.effort) { S.lastProject = at.project || null; loadMap(at.effort); }
     else if (at.project) openProject(at.project);
     else showSplash();
