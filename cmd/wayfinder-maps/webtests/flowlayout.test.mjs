@@ -368,6 +368,18 @@ test("unconnected tickets close up along the map before they take another line",
   }
 });
 
+test("with nothing linked the group sits on the line from start to goal", () => {
+  for (const n of [1, 3, 6, 40]) {
+    for (const d of DIRS) {
+      const l = lay({ nodes: Array.from({ length: n }, (_, i) => node(i + 1)) }, d);
+      const across = (p) => toLocal(d, p.x, p.y).y;
+      assert.equal(across(l.group), across(l.start), `${n} ${d}`);
+      assert.equal(across(l.goal), across(l.start), `${n} ${d}`);
+      l.routes.forEach((r) => assert.equal(r.pts.length, 2, `${n} ${d}: ${r.from} to ${r.to} bends`));
+    }
+  }
+});
+
 // The group's title is on top in every direction, so its box and arrows are not mirrored from S to N.
 const unmirrored = (l) => ({ ...l, group: null, routes: l.routes.filter((r) => r.from !== "loose" && r.to !== "loose") });
 
