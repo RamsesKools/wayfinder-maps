@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createResume} from "../web/js/resume.js";
+import {createResume, watchRun} from "../web/js/resume.js";
 
 function memory() {
   const m = new Map();
@@ -97,4 +97,20 @@ test("broken or blocked storage falls back to what serve was given", () => {
   const r = createResume(null, null);
   r.remember(map("/b"));
   assert.deepEqual(r.boot(serve("r1", "/a")), map("/a"));
+});
+
+test("watchRun reloads only when another run answers", async () => {
+  let tick, answer, reloads = 0, calls = 0;
+  watchRun("a", {
+    every: (fn) => { tick = fn; },
+    fetch: () => { calls++; return answer(); },
+    reload: () => { reloads++; }
+  });
+  const run = async (next) => { answer = next; tick(); await new Promise((r) => setImmediate(r)); };
+  await run(() => Promise.resolve({json: () => ({run: "a"})}));
+  await run(() => Promise.reject(new Error("restarting")));
+  assert.equal(reloads, 0);
+  await run(() => Promise.resolve({json: () => ({run: "b"})}));
+  assert.equal(reloads, 1);
+  assert.equal(calls, 3);
 });

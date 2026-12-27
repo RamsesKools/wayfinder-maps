@@ -44,7 +44,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 - [install-skill](install-skill.md): install the skills that match your binary.
 - [doctor](doctor.md): check that a wayfinder session works here, and let `--fix` set up the skills and `AGENTS.md`.
-- [self-update](self-update.md): the binary upgrades itself, from the terminal or with the [Update button](settings.md#update-from-the-viewer) in the viewer.
+- [self-update](self-update.md): the binary upgrades itself, from the terminal or with the [Update button](settings.md#update-from-the-viewer) in the viewer, and a running `serve` restarts into the new version.
 - [Outdated notice](update-notice.md): hear about a newer release, with the right update command, or [check right now](settings.md#update-check) from the viewer.
 
 ## Look and feel

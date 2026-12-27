@@ -47,3 +47,16 @@ export function createResume(tabStore, sharedStore) {
 
   return {boot: boot, remember: remember};
 }
+
+// watchRun reloads the tab once another serve run answers, such as after an update.
+export function watchRun(run, d) {
+  var busy = false;
+  d.every(function() {
+    if (busy) return;
+    busy = true;
+    d.fetch("/api/initial").then(function(r) { return r.json(); }).then(function(i) {
+      busy = false;
+      if (i.run && i.run !== run) d.reload();
+    }, function() { busy = false; });
+  }, 2000);
+}
