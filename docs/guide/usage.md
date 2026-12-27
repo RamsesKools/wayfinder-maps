@@ -23,6 +23,7 @@ wayfinder-maps pull [flags] <issue-url> [out-dir]
 wayfinder-maps export [--no-comments] <map-dir> <out-dir>   write a static site of a map
 wayfinder-maps self-update           upgrade a release install in place
 wayfinder-maps install-skill         write the matching skills into your agent skills dirs
+wayfinder-maps doctor [--fix] [map URL | dir]   check that a session works here
 wayfinder-maps --version             print the version
 ```
 
@@ -81,7 +82,8 @@ What a delta check cannot see is an edit made outside the protocol, or two paral
 `lint` is `fsck` for those: it runs after the fact and re-establishes the base the next session rests on.
 
 The [checks](map-format.md#checks) list what it reports.
-Exit `0` clean, `1` errors found, `2` no map at that path.
+Exit `0` clean, `1` errors found, `2` no map at that path or bad usage.
+[`doctor`](../features/doctor.md) exits `1` on any failure, a missing map included.
 
 ### serve and app
 

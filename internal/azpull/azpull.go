@@ -29,6 +29,8 @@ type Config struct {
 	Stderr  io.Writer
 	// TrustFile lists the az folders this user has set; "" keeps no list.
 	TrustFile string
+	// ReadOnly leaves TrustFile as it is.
+	ReadOnly bool
 }
 
 // The environment variables that move az's login and extensions.
@@ -132,7 +134,7 @@ func (b *backend) trusted() []string {
 }
 
 func (b *backend) trust(list []string, entry string) {
-	if b.TrustFile == "" || slices.Contains(list, entry) {
+	if b.ReadOnly || b.TrustFile == "" || slices.Contains(list, entry) {
 		return
 	}
 	data, err := json.Marshal(append(list, entry))
@@ -148,6 +150,9 @@ func (b *backend) trust(list []string, entry string) {
 }
 
 func (b *backend) Source() mirror.Source { return b.src }
+
+// Env is what this map's az runs get added to their environment.
+func (b *backend) Env() []string { return b.env }
 
 // Stamp hashes each item's revision and links: a new or removed link moves
 // neither the revision nor the changed date.

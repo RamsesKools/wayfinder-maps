@@ -32,6 +32,7 @@ If a merge happens anyway, that induction is void. **Verify the whole graph, not
 ```
 
 The map's Decisions-so-far, Implemented-so-far, and Out-of-scope sections link tickets as `[<title>](./tickets/NN-slug.md)`.
+If the map does not load, run `wayfinder-maps doctor <map dir>` to find the cause.
 
 ## Tickets
 
