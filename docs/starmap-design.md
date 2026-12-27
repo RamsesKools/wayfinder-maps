@@ -59,7 +59,6 @@ The `webview_go`/cgo arrangement is unchanged.
      Stations never draw smaller than at 0.5x zoom.
      Status colours, glow, pulse and rings keep their meaning.
    - an AFK ticket carries a small robot badge at its upper right, in every status: an agent can take it alone.
-     A frontier ticket that needs the human carries a person.
 
    Rejected type-as-celestial-body (richer and more Star-Citizen, but two visual languages to learn, so deferred as a possible v2) and uniform stars (loses the at-a-glance status read the tool exists for).
 

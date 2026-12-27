@@ -4,7 +4,7 @@ import {clamp, hexA, mod, pad2} from "./util.js";
 import {palette} from "./theme.js";
 import {flowLayout} from "./flowlayout.js";
 import {tween} from "./flowtween.js";
-import {drawWho} from "./drawstarmap.js";
+import {drawAfkBadge} from "./drawstarmap.js";
 import {w2s} from "./draw.js";
 import {startLabel} from "./endpoints.js";
 
@@ -112,7 +112,7 @@ function drawTicket(n, alpha) {
   }
   if (S.selected === n) outline(n, n.undermined ? 8 : 5, P.selected, 1.5);
   drawTitle(n, c, x, y);
-  if ((isF || n.afk) && S.cam.s >= 0.25) drawWho(x + TICKET.w / 2 - TIP - 4, y - TICKET.h / 2, n.afk, en);
+  if (n.afk && S.cam.s >= 0.25) drawAfkBadge(x + TICKET.w / 2 - TIP - 4, y - TICKET.h / 2, en);
 }
 
 function drawTitle(n, c, x, y) {

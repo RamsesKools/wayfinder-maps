@@ -19,6 +19,7 @@ Frontier — ready to claim, first by number wins (1 AFK, 0 HITL):
   14  Add the empty-day card                          implement  AFK
 ```
 
-In the viewer, every AFK ticket carries an agent badge and frontier HITL tickets a person badge, and the bottom bar legend counts how many agents can take (AFK, agent icon) and how many need you (HITL, person icon).
+In the viewer, every AFK ticket carries an agent badge and HITL tickets carry none.
+The bottom bar legend counts how many agents can take (AFK, agent icon) and how many need you (HITL).
 
-![The star-map with an agent badge on every AFK ticket and a person badge on frontier tickets that need you](../images/demo.png)
+![The star-map with an agent badge on every AFK ticket](../images/demo.png)

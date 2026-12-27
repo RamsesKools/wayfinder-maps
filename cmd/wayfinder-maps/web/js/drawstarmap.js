@@ -39,7 +39,7 @@ function backdrop(W, H) {
 }
 
 // --- stations, glyphs ------------------------------------------------
-var GP = {afk: new Path2D(GLYPH.afk), hitl: new Path2D(GLYPH.hitl)};
+var AFK_PATH = new Path2D(GLYPH.afk);
 
 function hexPath(x, y, R) {
   ctx.beginPath();
@@ -65,13 +65,12 @@ function stationRing(n, x, y, R, en) {
   hexPath(x, y, R); ctx.strokeStyle = hexA(STATION, (live ? 0.7 : 0.4) * en); ctx.lineWidth = 1.2; ctx.stroke();
 }
 
-// drawWho badges a ticket with who can take it.
-export function drawWho(gx, gy, afk, en) {
-  var P = palette(S.light), color = afk ? P.afk : P.hitl;
+export function drawAfkBadge(gx, gy, en) {
+  var P = palette(S.light), color = P.afk;
   ctx.fillStyle = "rgba(" + P.badge + "," + (0.8 * en) + ")"; ctx.beginPath(); ctx.arc(gx, gy, 7.6, 0, 6.2831853); ctx.fill();
   ctx.strokeStyle = hexA(color, 0.5 * en); ctx.lineWidth = 1; ctx.stroke();
   ctx.save(); ctx.translate(gx - 5, gy - 5); ctx.fillStyle = hexA(color, 0.95 * en);
-  ctx.fill(afk ? GP.afk : GP.hitl, "evenodd"); ctx.restore();
+  ctx.fill(AFK_PATH, "evenodd"); ctx.restore();
 }
 
 // --- nodes, edges, labels ---------------------------------------------------
@@ -187,7 +186,7 @@ function drawNode(n) {
     ctx.beginPath(); ctx.arc(x, y, c.r + 9, 0, 6.2831853); ctx.stroke();
     ctx.setLineDash([]); ctx.lineDashOffset = 0;
   }
-  if ((isF || n.afk) && S.cam.s >= 0.25) drawWho(x + c.r + 9 + 2 * out, y - c.r - 9 - 2 * out, n.afk, en);
+  if (n.afk && S.cam.s >= 0.25) drawAfkBadge(x + c.r + 9 + 2 * out, y - c.r - 9 - 2 * out, en);
   if (S.selected === n) { ctx.strokeStyle = P.selected; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, c.r + 11, 0, 6.2831853); ctx.stroke(); }
 }
 
