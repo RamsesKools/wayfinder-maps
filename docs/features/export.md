@@ -2,11 +2,11 @@
 
 `wayfinder-maps export` takes a snapshot of a map and turns it into a small website.
 It is the same interactive star-map: click a star, read its ticket, pan, zoom, turn the compass.
-But it needs no binary and no server of yours, so you can put it anywhere: on a website, in a docs page, behind a link you send someone, or inside a presentation that can show a web page.
+It needs no binary and no server of yours, so it can go on a website, in a docs page, behind a link you send someone, or in a presentation that can show a web page.
 
 ![A map exported to a static site, embedded in a web page](../images/demo-page.png)
 
-The [demo](../demo.md) on this site is exactly that: an export of the test fixture map, embedded in this page.
+The [demo](../demo.md) on this site is an export of the test fixture map, embedded in this page.
 
 ## Export a map
 
@@ -72,12 +72,13 @@ Put the output folder next to your page, or host it separately, and point an ifr
 ### Presentations and other places
 
 Anything that can show a web page can show the map, by iframe or by link.
-That is as far as this goes for now: using it in specific slide tools, or in formats that cannot run a web page such as PDF or PowerPoint, is not worked out yet.
+Using it in specific slide tools, or in formats that cannot run a web page such as PDF or PowerPoint, is not worked out yet.
 
 ## Good to know
 
 - The export is a snapshot.
-  Re-run it to pick up edits to the map, for example in CI to keep a published copy fresh. This site does that for the demo on every `mkdocs build` (`docs_hooks.py`, which needs Go on the PATH).
+  Re-run it to pick up edits to the map, for example in CI to keep a published copy fresh.
+  This site does that for the demo on every `mkdocs build` (`docs_hooks.py`, which needs Go on the PATH).
 - It includes every ticket's text, so only export maps you are happy to publish.
 - `<out-dir>` is created if needed and files in it are overwritten.
   It cannot sit inside the map folder.

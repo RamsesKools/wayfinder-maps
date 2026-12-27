@@ -1,7 +1,7 @@
 # Maps kept as GitHub issues
 
 The wayfinder skill is tracker-agnostic: the same method can leave its map in an issue tracker rather than in `.plan/`.
-`wayfinder-maps pull` mirrors such a map back into the local layout, so `status`, `lint` and the viewer read it with no change to the reader; the tool still only knows about files.
+`wayfinder-maps pull` mirrors such a map back into the local layout, so `status`, `lint` and the viewer read it like any other map.
 The viewer can also [open a map from GitHub](../features/open-from-github.md) straight from the splash.
 
 Agents create and update the map by following the skill's [GitHub adapter](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md).
@@ -27,7 +27,7 @@ wayfinder-maps pull acme/widgets 10
 
 It is built into the binary, so a [release install](../install.md) can pull right away.
 The default out-dir is `.plan/<slug of the map's title>`, wiped and rewritten on each run.
-It is a cache, not a source, so nothing in it should be hand-edited and the directory belongs in the host repo's `.gitignore`.
+It is a cache, so don't edit it by hand, and add the directory to the host repo's `.gitignore`.
 A pull that fails part way leaves the previous mirror untouched.
 
 ## Prerequisites
@@ -171,5 +171,5 @@ A closed implement issue gets `Shipped in <PR url>.` when a PR was found.
 Otherwise a closed issue gets `_Closed on GitHub; see its comments._` when it has comments, else `_Closed on GitHub with no answer comment._`.
 Either way an implement issue is listed under Implemented so far rather than Decisions so far.
 
-The mirror is one-directional and is a snapshot: claiming or resolving in the viewer changes nothing in the tracker, and a change made there shows up on the next pull.
+The mirror is a one-way snapshot: claiming or resolving in the viewer changes nothing in the tracker, and a change made there shows up on the next pull.
 `undermined_by` has no GitHub representation, so a mirrored map never paints an undermined node.

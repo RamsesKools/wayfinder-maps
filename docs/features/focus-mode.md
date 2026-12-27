@@ -24,7 +24,7 @@ Click the tab again to bring the panel back.
 
 ![The ticket panel folded to a tab on the right edge, with the chain still lit](../images/focus-panel-folded.png)
 
-Opening another ticket unfolds the panel, and closing it (close button, Esc or a click on the background) clears the selection as before.
+Opening another ticket unfolds the panel, and closing it (close button, Esc or a click on the background) clears the selection.
 
 ## Choose what stays lit
 

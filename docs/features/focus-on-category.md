@@ -24,11 +24,14 @@ Only elements that match at least one ticket are clickable.
 
 ## How it behaves
 
-- An edge stays lit only when both of its ends are lit. The start and the goal always stay lit.
+- An edge stays lit only when both of its ends are lit.
+  The start and the goal always stay lit.
 - Click the active element again to clear it, or click another one to switch.
-- A click on the empty map or Esc clears it. Dragging to pan does not.
+- A click on the empty map or Esc clears it.
+  Dragging to pan does not.
 - Clicking a ticket clears it and selects the ticket as usual.
-- A live update re-applies the filter. If the category empties, the focus clears.
+- A live update re-applies the filter.
+  If the category empties, the focus clears.
 - The elements are buttons, so the keyboard works too.
 - It works whether or not [Focus on Select](settings.md#focus-on-select) is on.
 

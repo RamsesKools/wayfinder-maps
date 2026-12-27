@@ -9,7 +9,7 @@ Each session claims one ticket from the _frontier_ (open, unclaimed, every block
 Start a map by asking your agent to run `/wayfinder-maps` on the effort.
 The [skill](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/SKILL.md) holds the full method, and [Map format](map-format.md) the files it writes.
 
-The binary is read-only: it never edits the map, it shows you where the map stands.
+The binary is read-only: it shows you where the map stands and never edits it.
 
 ## Commands
 
@@ -74,12 +74,12 @@ Fog: 0 patches, 0 anchored to a ticket
 
 ### lint
 
-Does the map still tell the truth?
+Checks that the map is still consistent.
 
-The map is shared memory: sessions orient to it before choosing work, and when it drifts it lies to them silently.
-The skill makes most drift unrepresentable and verifies each session's delta, no tool assumed.
-What a delta check cannot see is an edit made outside the protocol, or two parallel sessions taking the same ticket number.
-`lint` is `fsck` for those: it runs after the fact and re-establishes the base the next session rests on.
+Sessions read the map before choosing work, so a map that has drifted misleads them without anyone noticing.
+The skill's format rules out most drift, and each session checks its own changes, with no tool needed.
+That check misses edits made outside the protocol, and two parallel sessions taking the same ticket number.
+`lint` catches those by checking the whole map after the fact, like `fsck`, so the next session starts from a sound one.
 
 The [checks](map-format.md#checks) list what it reports.
 Exit `0` clean, `1` errors found, `2` no map at that path or bad usage.

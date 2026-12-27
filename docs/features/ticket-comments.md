@@ -31,8 +31,7 @@ Local `.plan/` maps have no tracker icon or counter, but the title and start nod
 
 `pull`, and the viewer's Refresh or auto-refresh, save the map issue's comments and every ticket's comments, open or closed.
 Each comment is a [Markdown file with front matter](../guide/github-issues.md#comments), so your agent reads them like any other file in `.plan/`.
-Closed tickets no longer paste the comments into their `## Answer` or `## Ruled out` section.
-They get a short note saying to see the comments, so the status is unchanged.
+The `## Answer` or `## Ruled out` section of a closed ticket holds a short note pointing to the comments, so its status still derives from the ticket file.
 
 ## Export
 

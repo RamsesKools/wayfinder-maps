@@ -51,21 +51,21 @@ There is no `status:` field: every value it could hold is already written in the
 | `claimed`      | neither, and `claimed_by` is set                    |
 | `open`         | none of the above                                   |
 
-Closure is read first, so a `claimed_by` left on a closed ticket is inert litter.
-And it is the prose, not the heading, that closes a ticket: a session that types `## Answer` and dies has resolved nothing.
-The ticket stays claimed, and its claim goes stale on schedule.
+Closure is read first, so a `claimed_by` left on a closed ticket has no effect.
+A closing heading only counts with prose under it: a session that types `## Answer` and dies has resolved nothing.
+The ticket stays claimed, and its claim goes stale as usual.
 `lint` errors on the empty heading outright.
 
-- **`undermined_by`** marks a decision whose premise a later ticket broke; without it a renderer paints the node green and launders a live problem into a checkmark.
+- **`undermined_by`** marks a decision whose premise a later ticket broke; without it a renderer paints the node green and hides the problem.
 - **`claimed_at`** separates a dead session from live work.
 - **`out_of_scope`** stays distinct from `resolved`: a scope boundary is not a step on the route, and a parser that lumps them in over-counts.
 
 ## Fenced code blocks are not structure
 
 Every scan (headings, titles, bullets, links) ignores what sits inside a ` ``` ` or `~~~` fence.
-A ticket that quotes the ticket format contains the line `## Answer`, and must not thereby resolve itself.
-The rule cuts one way only: an answer whose entire body is a code fence is still an answer.
-Any other reader of these files owes the same rule.
+A ticket that quotes the ticket format contains the line `## Answer`, and that must not resolve it.
+An answer whose entire body is a code fence is still an answer.
+Any other tool that reads these files must follow the same rule.
 
 ## One session at a time
 

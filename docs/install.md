@@ -5,7 +5,7 @@ wayfinder-maps comes in two parts that install separately:
 - the skills, which teach your agent the wayfinder method and write the map;
 - the binary, which reads the map: `status`, `lint`, `pull` and the star-map viewer.
 
-Skill and binary are independent, each just reads the on-disk contract.
+They work independently, since each relies only on the [map format](guide/map-format.md).
 The quickest route to both is the [install script](#install-script) plus [`install-skill`](#installing-the-skills).
 
 ## Skills, as a Claude Code plugin
@@ -136,9 +136,13 @@ wayfinder-maps install-skill --force                # replace wayfinder dirs tha
 ![install-skill dry run, install, no-op rerun and a refused overwrite](images/install-skill.png)
 
 - Without a terminal it needs `--yes` or `--dir`, so a script never writes into your agent dirs by accident.
-- Skills install as `wayfinder-maps` and `wayfinder-<name>` (`wayfinder-grill-me`, `wayfinder-research`, ...), so they are recognisable in a dir listing and never clash with your own `grill-me`. Cross-references inside the skills are rewritten to match.
-- Each dir gets `.wayfinder-maps-skills.lock.json` with `version`, `commit` (when the binary has an install receipt), `installed_at` and a sha256 per file. Only skill dirs listed in it are managed; everything else in the dir is left alone. Commit it when you vendor the skills into a repo (`--dir <repo>/skills` is the sync primitive).
-- Without `--force` it stops with exit 2 and changes nothing (in any dir) when a target skill dir exists but is not in the lock, or has files that differ from the lock. A clean upgrade replaces the dirs and drops files removed upstream.
+- Skills install as `wayfinder-maps` and `wayfinder-<name>` (`wayfinder-grill-me`, `wayfinder-research`, ...), so they are recognisable in a dir listing and never clash with your own `grill-me`.
+  Cross-references inside the skills are rewritten to match.
+- Each dir gets `.wayfinder-maps-skills.lock.json` with `version`, `commit` (when the binary has an install receipt), `installed_at` and a sha256 per file.
+  Only skill dirs listed in it are managed; everything else in the dir is left alone.
+  Commit it when you vendor the skills into a repo (`--dir <repo>/skills` keeps that copy in sync).
+- Without `--force` it stops with exit 2 and changes nothing (in any dir) when a target skill dir exists but is not in the lock, or has files that differ from the lock.
+  A clean upgrade replaces the dirs and drops files removed upstream.
 - Rerunning at the same version is a no-op.
 - Each skill dir also carries the upstream MIT `LICENSE`.
 
@@ -155,7 +159,8 @@ wayfinder-maps install-skill     # skills dirs that follow the lock are upgraded
 
 - Only skills whose content changed are shown as `update`; the rest stay `unchanged`, and a dir with no changes is not rewritten.
 - An upgrade replaces the whole skill dir, so files removed upstream disappear, and the lock records the new `version`.
-- A skill you edited locally (or a stray file in a managed skill dir) blocks the run with exit 2 and no changes in any dir. Re-run with `--force` to take upstream's version, or move your edits elsewhere first.
+- A skill you edited locally (or a stray file in a managed skill dir) blocks the run with exit 2 and no changes in any dir.
+  Re-run with `--force` to take upstream's version, or move your edits elsewhere first.
 - Use `--dry-run` first to see which skills would change.
 
 ## Updating the binary
@@ -183,7 +188,8 @@ wayfinder-maps self-update --force            # reinstall the same version
 ![self-update --check, update, pin and refusal](images/self-update.png)
 
 - The viewer's settings menu has an [Update button](features/settings.md#update-from-the-viewer) that does the same.
-- It downloads the release archive and `checksums.txt`, verifies the sha256, then renames each file over the old one. A running `serve` [restarts itself](features/self-update.md#a-running-serve-restarts-itself), an `app` window keeps its old binary until reopened.
+- It downloads the release archive and `checksums.txt`, verifies the sha256, then renames each file over the old one.
+  A running `serve` [restarts itself](features/self-update.md#a-running-serve-restarts-itself), an `app` window keeps its old binary until reopened.
 - It reads and rewrites `.install.json` next to the binary (same fields as `install.sh` writes), and refuses (exit 2, with the reason) for a `dev` build, a `go install` build, or any binary without that receipt.
 - Self-update is not supported on Windows yet.
 - `WAYFINDER_RELEASES_URL` and `WAYFINDER_API_URL` point it at another release host, the same overrides `install.sh` honours.

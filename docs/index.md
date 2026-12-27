@@ -65,7 +65,7 @@ The method is [Matt Pocock's](https://github.com/mattpocock), and he and others 
 
 ## See it
 
-Text is not the best format for a human to grasp a complex problem quickly, a picture is.
+A picture helps a human grasp a complex problem faster than text does.
 The viewer draws the state of the work, as a star map or a [flowchart](features/flowchart.md): what depends on what, what is done, and how far it is to the goal.
 
 <div class="storage" markdown>

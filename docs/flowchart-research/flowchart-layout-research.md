@@ -12,7 +12,8 @@ A flowchart is a bit more boring to look at than the star map, but it can be cle
 
 ## What we want from the flowchart
 
-- A second layout mode, switched with a button next to the compass. The star map stays.
+- A second layout mode, switched with a button next to the compass.
+  The star map stays.
 - Flow direction follows the compass: east by default, south at least.
 - The column (rank) comes from the existing depth logic in `columns.js`, so both layouts agree on how deep a ticket is.
 - Shapes by ticket type: grilling is a diamond, research a parallelogram, prototype a rounded rectangle, task and implement a rectangle.
@@ -21,7 +22,8 @@ A flowchart is a bit more boring to look at than the star map, but it can be cle
 - Orthogonal edges with rounded corners: satisfied edges solid, unsatisfied dashed.
 - Tickets without any dependency sit in their own unconnected row.
 - Light and dark mode that mirror the Wayfinder docs site.
-- Decision and implement tickets share one layout for now. Lanes ("Decide" and "Implement") are agreed in principle and deferred.
+- Decision and implement tickets share one layout for now.
+  Lanes ("Decide" and "Implement") are agreed in principle and deferred.
 
 ## What we tried
 
@@ -39,7 +41,8 @@ The PRs are not merged, but their branches stay.
 
 - Dagre: layered layout from a vendored library, with orthogonal routing added by us.
 - ELK: elkjs, strong layered layout and orthogonal edge routing, but a heavy dependency.
-- Custom: vanilla JS, no dependencies. Ranks from `columns.js`, barycenter sweeps to order tickets inside a column, chains stacked as sub-rows, our own orthogonal routing.
+- Custom: vanilla JS, no dependencies.
+  Ranks from `columns.js`, barycenter sweeps to order tickets inside a column, chains stacked as sub-rows, our own orthogonal routing.
 
 ### Cost
 
@@ -57,11 +60,16 @@ All three are fast enough to re-layout on every poll, so speed does not decide a
 
 ### Look and routing
 
-- Dagre: clean on the 20 ticket demo, ranks match `columns()` exactly (fed as `minlen`). It only returns polylines, so the orthogonal routes are ours, long edges hug unrelated tickets and fan-in stacks arrows on one port.
-- ELK: the best routing out of the box, with partitions keeping our ranks. Arrows stop short of diamonds and parallelograms because ELK ends edges on the bounding box.
-- Custom: readable and calm, long edges use dummy slots so they never cross a ticket. Weak spots are the greedy track assignment in gaps, no edge bundling, and diamonds that fit only two short lines of title. Crossings climb on bigger maps (6 on the 20 ticket demo, 26 on a 46 ticket map).
+- Dagre: clean on the 20 ticket demo, ranks match `columns()` exactly (fed as `minlen`).
+  It only returns polylines, so the orthogonal routes are ours, long edges hug unrelated tickets and fan-in stacks arrows on one port.
+- ELK: the best routing out of the box, with partitions keeping our ranks.
+  Arrows stop short of diamonds and parallelograms because ELK ends edges on the bounding box.
+- Custom: readable and calm, long edges use dummy slots so they never cross a ticket.
+  Weak spots are the greedy track assignment in gaps, no edge bundling, and diamonds that fit only two short lines of title.
+  Crossings climb on bigger maps (6 on the 20 ticket demo, 26 on a 46 ticket map).
 - In all three the unconnected row is laid out by hand below the graph, and Start and Goal fans add a lot of long edges, so they are drawn muted.
-- Rotation to south flow was cheap in all three. Diagonal compass directions do not suit orthogonal routing, so this view sticks to the four axes.
+- Rotation to south flow was cheap in all three.
+  Diagonal compass directions do not suit orthogonal routing, so this view sticks to the four axes.
 
 ### Bottom to top
 
@@ -83,7 +91,8 @@ We wanted to know what happens when a map changes while it is open.
 So we took a 46 ticket map and ran five cumulative edits: add two tickets, add three links, remove two links, delete a ticket with dependents, delete a leaf and add a late ticket.
 The numbers below come from the prototype findings ([#116](https://github.com/RamsesKools/wayfinder-maps/issues/116), [#117](https://github.com/RamsesKools/wayfinder-maps/issues/117), [#118](https://github.com/RamsesKools/wayfinder-maps/issues/118)), the visuals in [the morph report](morph-report.md) replay the same steps on a public synthetic map.
 
-- Current star map, kept open: survivors do not move, new tickets appear near a connected neighbour. Positions drift away from true depth until the map is reopened.
+- Current star map, kept open: survivors do not move, new tickets appear near a connected neighbour.
+  Positions drift away from true depth until the map is reopened.
 - Current star map, reopened: the whole layout is solved again and can look very different from the previous picture.
 - Flowchart layouts are a function of the whole graph, so any edit can change ranks and slide whole columns, whatever the engine.
 
@@ -124,12 +133,17 @@ The work continues as a Wayfinder map: [Flowchart mode for the viewer](https://g
 The full decisions are in its planning ticket, [Plan the flowchart mode implementation](https://github.com/RamsesKools/wayfinder-maps/issues/127).
 In short:
 
-- Controls: a style toggle (star map or flowchart, two new icons) and a sun and moon button for the flowchart, next to the compass. Stored as `style` and `theme`, with a separate `flowDir` (E, S or N); the compass hides the other arrows in flowchart mode.
-- Rendering: on the existing canvas, with a pure layout module and its own painter. The star painting moves out of `draw.js` first.
+- Controls: a style toggle (star map or flowchart, two new icons) and a sun and moon button for the flowchart, next to the compass.
+  Stored as `style` and `theme`, with a separate `flowDir` (E, S or N); the compass hides the other arrows in flowchart mode.
+- Rendering: on the existing canvas, with a pure layout module and its own painter.
+  The star painting moves out of `draw.js` first.
 - Ranks: pure dependency depth (`columns()` without waves), so no rounding and `columns.js` stays as is.
-- Live updates: ordering seeded from the previous layout and a 600 ms tween. Rank hysteresis gets its own prototype with side by side GIFs.
+- Live updates: ordering seeded from the previous layout and a 600 ms tween.
+  Rank hysteresis gets its own prototype with side by side GIFs.
 - Look: star map colours, two shapes (rounded rectangle for decisions, elongated hexagon for implement tickets), the same glyphs, claimed glow, panel, top bar and bottom bar.
 - Docs site: the same toggle in the header, the demo follows it live, and a flowchart backdrop is fine-tuned with the user.
 - Tests: layout properties and a stability test, no pixel diffs.
-- Slicing: implement tickets, one PR each, stacked where needed. The look, light palette, directions, unconnected row and docs site backdrop are fine-tuned live with the user.
-- Out of scope for now: lanes. Separate ideas: export formats ([#124](https://github.com/RamsesKools/wayfinder-maps/issues/124)) and AFK or HITL on more ticket types ([#125](https://github.com/RamsesKools/wayfinder-maps/issues/125)).
+- Slicing: implement tickets, one PR each, stacked where needed.
+  The look, light palette, directions, unconnected row and docs site backdrop are fine-tuned live with the user.
+- Out of scope for now: lanes.
+  Separate ideas: export formats ([#124](https://github.com/RamsesKools/wayfinder-maps/issues/124)) and AFK or HITL on more ticket types ([#125](https://github.com/RamsesKools/wayfinder-maps/issues/125)).
