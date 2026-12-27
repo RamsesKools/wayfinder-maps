@@ -8,8 +8,11 @@ function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 
 function quoteAttr(s) { return s.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
+// [text](url "title"): the URL may hold balanced parentheses, two deep; the title is dropped.
+var LINK = /\[([^\]]+)\]\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))+?)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/g;
+
 function mdFmt(t, hold, unhold) {
-  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(m, txt, url) {
+  t = t.replace(LINK, function(m, txt, url) {
     if (isWebURL(url)) return hold("<a href='" + quoteAttr(unhold(url)) + "' target='_blank' rel='noopener'>") + txt + "</a>";
     var tm = url.match(/(?:^|\/)0*(\d+)-[^/)]*\.md/);
     if (tm) return "<a class='xlink' data-goto='" + tm[1] + "'>" + txt + "</a>";

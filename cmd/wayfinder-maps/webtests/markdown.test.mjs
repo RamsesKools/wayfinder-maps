@@ -183,7 +183,7 @@ test("a line break in a table cell stays inert text", () => {
 test("quotes in a link URL cannot add attributes", () => {
   assert.equal(
     mdToHtml("[x](https://a' onmouseover='alert(1))"),
-    "<p><a href='https://a&#39; onmouseover=&#39;alert(1' target='_blank' rel='noopener'>x</a>)</p>"
+    "<p><a href='https://a&#39; onmouseover=&#39;alert(1)' target='_blank' rel='noopener'>x</a></p>"
   );
 });
 
@@ -220,5 +220,28 @@ test("the URL scheme of a link is case-insensitive", () => {
   assert.equal(
     mdToHtml("[x](HTTPS://a.test)"),
     "<p><a href='HTTPS://a.test' target='_blank' rel='noopener'>x</a></p>"
+  );
+});
+
+const link = (href, text = "x") => "<a href='" + href + "' target='_blank' rel='noopener'>" + text + "</a>";
+
+test("a link title is not part of the URL", () => {
+  for (const title of ['"Title"', "'Title'", "(Title)", '"a ) b"', '""']) {
+    assert.equal(mdToHtml("[x](https://a.test/p " + title + ")."), "<p>" + link("https://a.test/p") + ".</p>");
+  }
+  assert.equal(mdToHtml('[t](04-x.md "Title")'), "<p><a class='xlink' data-goto='4'>t</a></p>");
+});
+
+test("balanced parentheses stay in the URL", () => {
+  for (const url of ["https://en.wikipedia.org/wiki/A_(b)", "https://a.test/a_(b_(c))_d"]) {
+    assert.equal(mdToHtml("[x](" + url + ")"), "<p>" + link(url) + "</p>");
+    assert.equal(mdToHtml("([x](" + url + ' "T"))'), "<p>(" + link(url) + ")</p>");
+  }
+});
+
+test("two links on a line stay separate", () => {
+  assert.equal(
+    mdToHtml('[x](https://a.test/(1) "T") and [y](https://a.test/2)'),
+    "<p>" + link("https://a.test/(1)") + " and " + link("https://a.test/2", "y") + "</p>"
   );
 });
