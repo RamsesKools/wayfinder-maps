@@ -2,6 +2,7 @@
 
 The moon or sun button in the header switches the docs site between light and dark.
 The choice is saved in the browser, and the first visit follows the system setting.
+The [demo](../demo.md) and the site follow each other: toggle either one and both switch.
 
 ![The install page in light mode, on the star chart](../images/dark-mode-light.png)
 
