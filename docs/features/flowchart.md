@@ -49,7 +49,9 @@ The flowchart keeps its own direction, the `flowDir` [setting](settings.md#where
 ## Tickets without dependencies
 
 Tickets that block nothing and wait on nothing share a dashed box, with one arrow from the start and one to the goal.
-The box sits below the map, or to its right when the flow is vertical, and its arrow to the goal turns solid once all of them are resolved.
+Next to dependency chains, the box sits below them, or to their right when the flow is vertical.
+On a map without any dependencies it sits right between the start and the goal.
+Its arrow to the goal turns solid once all of them are resolved.
 As it fills up the tickets first move closer together, and only then start another line.
 
 ## Live updates
