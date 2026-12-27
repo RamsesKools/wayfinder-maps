@@ -191,20 +191,20 @@ On an [`install.sh` install](../install.md#install-script) (macOS and Linux), an
 ![The settings menu on an outdated install.sh install, with an Update to v0.29.0 button](../images/update-button.png)
 
 It runs the same update as [`self-update`](self-update.md), sha256 check included.
-When it is done, restart wayfinder-maps: stop `serve` and start it again, or close and reopen the `app` window.
-Until then the old version keeps running, and the menu says a restart is due, after Check now and reloads too, with the switch on or off.
-It says so after a `self-update` from a terminal as well.
+When it is done, `serve` [restarts itself](self-update.md#a-running-serve-restarts-itself) and the page reloads, also after a `self-update` from a terminal.
 
-![The settings menu after updating: v0.29.0 is installed, restart wayfinder-maps to use it](../images/update-restart.png)
+![The settings menu after updating: the new version is installed, restarting](../images/update-restart.png)
+
+In the `app` window, the menu asks you to close and reopen it instead, after Check now and reloads too, with the switch on or off.
 
 ```
-Check now -> Update to vX -> Updating... -> installed, restart wayfinder-maps
+Check now -> Update to vX -> Updating... -> installed, restarting -> the page reloads
                                         -> failed: the reason, a retry button and the command
 ```
 
 - It only ever installs the latest release, and never downgrades.
 - A failed update leaves your install as it was.
-- Run `wayfinder-maps install-skill` after restarting to [bring the skills along](../install.md#updating-the-skills).
+- Run `wayfinder-maps install-skill` after the restart to [bring the skills along](../install.md#updating-the-skills).
 - Homebrew, `go install` and manual installs get the command or link instead, and a `dev` build has nothing to update.
 - The server takes this request only when it is addressed to `localhost`, so a website that points its own domain at your machine cannot trigger it.
 

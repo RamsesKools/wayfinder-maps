@@ -67,3 +67,8 @@ test("a failed update says so, keeps the button and falls back to the command", 
   const d = describeUpdate({...offer, error: "checksum mismatch"}, true);
   assert.deepEqual([d.note, d.failed, d.install, d.hint], ["Update failed: checksum mismatch", true, "Update to v0.14.0", "Update: wayfinder-maps self-update"]);
 });
+
+test("a server that restarts itself asks for nothing", () => {
+  const d = describeUpdate({enabled: true, current: "1.0.0", restart: "v1.1.0", auto: true});
+  assert.equal(d.restart, "v1.1.0 is installed. Restarting\u2026");
+});
