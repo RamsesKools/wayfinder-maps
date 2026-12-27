@@ -169,7 +169,7 @@ func TestLintAFK(t *testing.T) {
 	wantDiag(t, lintAFK(TypeGrilling, "true"), "grilling is always HITL", Warn)
 	wantNoDiag(t, lintAFK(TypeGrilling, "false"), "afk")
 	wantDiag(t, lintAFK(TypeTask, "yes"), "not true|false", Warn)
-	for _, typ := range []Type{TypeResearch, TypePrototype, TypeTask} {
+	for _, typ := range []Type{TypeResearch, TypePrototype, TypeTask, TypeImplement} {
 		wantNoDiag(t, lintAFK(typ, "true"), "afk")
 		wantNoDiag(t, lintAFK(typ, "false"), "afk")
 	}

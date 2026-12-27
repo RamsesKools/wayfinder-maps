@@ -436,3 +436,23 @@ func TestProgressSingleBatch(t *testing.T) {
 		t.Errorf("progress = %v, want %v", got, want)
 	}
 }
+
+func TestTicketTypeAFK(t *testing.T) {
+	for _, tc := range []struct {
+		labels []string
+		typ    string
+		afk    bool
+	}{
+		{[]string{"wayfinder:implement"}, "implement", false},
+		{[]string{"wayfinder:afk", "wayfinder:implement"}, "implement", true},
+		{[]string{"wayfinder:research", "wayfinder:afk"}, "research", true},
+	} {
+		var i issue
+		for _, name := range tc.labels {
+			i.Labels.Nodes = append(i.Labels.Nodes, label{Name: name})
+		}
+		if typ, afk := ticketType(i); typ != tc.typ || afk != tc.afk {
+			t.Errorf("%v: type %q afk %v, want %q %v", tc.labels, typ, afk, tc.typ, tc.afk)
+		}
+	}
+}

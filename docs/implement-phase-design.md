@@ -20,7 +20,7 @@ Skills and viewer change together, because the viewer only reads what the format
 4. **Implementation is planned in a ticket.** A grilling ticket "Plan the implementation of X", `blocked_by` the decisions it rests on, reaches the frontier like any other. Resolving it follows `skills/wayfinder-maps/IMPLEMENT-PLAN.md` and creates the implement tickets (create-then-wire). A map may hold several, one per part of the destination. No new invocation mode; one ticket per session holds.
 5. **IMPLEMENT-PLAN.md** is ported from `skills/.optional/to-tickets`: vertical tracer-bullet slices, prefactor first, expand-contract for wide refactors, each ticket sized to one fresh session, quiz the user on granularity and edges before creating tickets.
 6. **Implement ticket body: `## What to build`** (end-to-end behaviour) plus `- [ ]` acceptance criteria, instead of `## Question`. `## Answer` (what shipped, plus the PR or commit link when there is one) closes it as usual.
-7. **AFK or HITL is readable per ticket.** Derived from type: research and implement are AFK, grilling and prototype are HITL, task is HITL unless it sets `afk: true`. `afk` is meaningful only on task. The frontier, shown per ticket as "agent can take" or "needs you", is what tells a hub which tickets can run in parallel. GitHub: label `wayfinder:afk` on a task.
+7. **AFK or HITL is readable per ticket.** A ticket is AFK only with `afk: true` (GitHub: label `wayfinder:afk`), whatever its type; every other ticket is HITL, and grilling always is. The frontier, shown per ticket as "agent can take" or "needs you", is what tells a hub which tickets can run in parallel. Until v0.61.0 this was derived from the type, see [#125](https://github.com/RamsesKools/wayfinder-maps/issues/125).
 8. **No waves.** Dropped: the frontier plus the AFK marker answers "what can run in parallel now", and dependency-aware breakdown stays a habit the skill encourages for every ticket type, not a computed field.
 9. **Parallel work: hub claims, workers write their own ticket.**
    - The hub (coordinating session) owns ticket numbers and `map.md`. It claims a ticket on main before dispatching a worker.
@@ -54,7 +54,7 @@ pr: https://github.com/owner/repo/pull/12   # optional, implement only
 - [ ] <acceptance criterion>
 ```
 
-A task an agent can drive alone:
+A ticket an agent can take alone:
 
 ```markdown
 ---
@@ -73,7 +73,7 @@ Map body adds, after Decisions so far:
 
 ## Skills changes
 
-- `skills/wayfinder-maps/SKILL.md`: the `implement` ticket type (AFK, ships a PR), "Plan, then implement", the planning ticket, AFK/HITL on the frontier, and how a hub runs AFK frontier tickets in parallel.
+- `skills/wayfinder-maps/SKILL.md`: the `implement` ticket type (ships a PR), "Plan, then implement", the planning ticket, AFK/HITL on the frontier, and how a hub runs AFK frontier tickets in parallel.
 - `skills/wayfinder-maps/TRACKER-MARKDOWN.md`: `implement` type, `pr` and `afk` fields, the What-to-build body, `Implemented so far`, hub and worker writes, checklist additions.
 - `skills/wayfinder-maps/IMPLEMENT-PLAN.md`: new, see decision 5.
 - `skills/README.md`: divergences from upstream; mention the implement phase.
@@ -84,12 +84,12 @@ Map body adds, after Decisions so far:
 
 ### Model (`internal/wayfinder`)
 
-- `TypeImplement`; `Ticket.PR string`; `Ticket.AFK()` derived per decision 7; `Map.Implemented []Decision`.
+- `TypeImplement`; `Ticket.PR string`; `Ticket.AFK()` per decision 7; `Map.Implemented []Decision`.
 - Lint:
   - accept `implement`
   - error: a `pr` that is not an http(s) URL, or a list
   - warn: `pr` on a non-implement ticket
-  - warn: `afk` on a non-task ticket
+  - warn: `afk: true` on a grilling ticket, or an `afk` that is not `true` or `false`
   - warn: implement ticket listed in Decisions so far, or a non-implement ticket in Implemented so far
   - the existing index checks extended to Implemented so far
 
@@ -101,7 +101,7 @@ Map body adds, after Decisions so far:
 ### Rendering
 
 - Star-map: implement tickets get a distinct shape and hue (stations, not stars) in an outer belt past the decisions, so the whole journey is one picture. Status colours keep their meaning.
-- Frontier tickets show whether an agent can take them or they need you.
+- Frontier tickets show whether an agent can take them or they need you, and AFK tickets carry the badge in every status.
 - HUD: decision and implement counts separately; frontier as "agents can take" and "needs you".
 - Panel: a PR chip that opens the PR, shown only when the ticket has one.
 

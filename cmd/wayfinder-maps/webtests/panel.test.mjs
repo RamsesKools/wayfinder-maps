@@ -68,6 +68,22 @@ test("the PR chip draws the icon of where the PR lives, whatever the map's track
   }
 });
 
+test("the panel says AFK on every AFK ticket, and who can take a frontier one", () => {
+  const who = (status, afk) => {
+    reset();
+    S.nodes = [];
+    S.graph = { name: "m", body: "" };
+    fillPanel({ num: 1, title: "t", status, afk, body: "" });
+    return all(panel.querySelector(".meta")).map((e) => e.textContent).filter((t) => ["AFK", "agent can take", "needs you"].includes(t));
+  };
+  assert.deepEqual(who("frontier", true), ["agent can take"]);
+  assert.deepEqual(who("frontier", false), ["needs you"]);
+  for (const status of ["blocked", "claimed", "resolved", "out_of_scope"]) {
+    assert.deepEqual(who(status, true), ["AFK"], status);
+    assert.deepEqual(who(status, false), [], status);
+  }
+});
+
 test("openExternal opens web URLs only", () => {
   openExternal("javascript:alert(1)");
   openExternal("https://a.test/1");
