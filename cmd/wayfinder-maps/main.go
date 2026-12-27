@@ -58,7 +58,7 @@ install-skill proposes ~/.claude/skills, ~/.copilot/skills and ~/.agents/skills 
 Copilot, Codex) and asks per dir; --yes (or --dir) skips the questions, for automation. Skills install
 as wayfinder-<name> and are tracked in .wayfinder-maps-skills.lock.json in each dir.
 
-exit: 0 clean, 1 lint errors or doctor failures, 2 could not read the map or bad usage`
+exit: 0 clean, 1 lint errors or doctor failures, 2 bad usage or (except doctor) could not read the map`
 
 // helpText hides self-update for Homebrew installs, which brew owns.
 func helpText(m installmethod.Method) string {

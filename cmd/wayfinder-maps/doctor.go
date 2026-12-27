@@ -146,7 +146,7 @@ func parseCheckup(arg, cwd string) (checkup, error) {
 		case !ok:
 			c.bad = "unreadable .source.json. Pull the map again"
 		case adapters[saved.Backend] == "" || saved.Backend == markdownMaps:
-			c.bad = fmt.Sprintf("this map was pulled from %q, which this version cannot read. Run: wayfinder-maps update", saved.Backend)
+			c.bad = fmt.Sprintf("this map was pulled from %q, which this version cannot read. %s", saved.Backend, updateAdvice())
 		case !validRepo(saved.Backend, saved.Repo):
 			c.bad = fmt.Sprintf("bad repo %q in .source.json. Pull the map again", saved.Repo)
 		default:
@@ -295,6 +295,9 @@ func (d *doctorDeps) checkGHVersion(r *report, needed bool) {
 
 var ghVersionRE = regexp.MustCompile(`gh version ((\d+)\.(\d+)[^ \n]*)`)
 
+// shellQuote keeps a pasted command from expanding s.
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
 // checkAZ returns the backend of an Azure DevOps map, when it can be read.
 func (d *doctorDeps) checkAZ(r *report, c checkup) (mirror.Backend, bool) {
 	needed := c.backend() == mirror.AzureDevOps
@@ -312,13 +315,20 @@ func (d *doctorDeps) checkAZ(r *report, c checkup) (mirror.Backend, bool) {
 	folders := ""
 	for _, kv := range env {
 		name, dir, _ := strings.Cut(kv, "=")
-		folders += fmt.Sprintf("%s=%q ", name, dir)
+		folders += name + "=" + shellQuote(dir) + " "
+	}
+	// Connect fails on the map itself, and then env is not the one it would use.
+	if connectErr != nil {
+		r.problem(true, "cannot read the map", connectErr.Error())
 	}
 	st := azpull.GetStatus(azRunner, env, os.Getenv)
 	ready := st.Installed && st.Extension && st.LoggedIn
-	if !st.Installed {
+	switch {
+	case !st.Installed:
 		r.problem(needed, "az is not installed", azInstall)
-	} else {
+	case connectErr != nil:
+		r.ok("az")
+	default:
 		r.ok("az")
 		if st.Extension {
 			r.ok("az extension azure-devops")
@@ -335,10 +345,6 @@ func (d *doctorDeps) checkAZ(r *report, c checkup) (mirror.Backend, bool) {
 		r.problem(needed, "jq is not installed", jqInstall)
 	} else {
 		r.ok("jq")
-	}
-	if connectErr != nil {
-		r.problem(true, "cannot read the map", connectErr.Error())
-		return nil, false
 	}
 	return b, b != nil && ready
 }

@@ -32,6 +32,7 @@ If a merge happens anyway, that induction is void. **Verify the whole graph, not
 ```
 
 The map's Decisions-so-far, Implemented-so-far, and Out-of-scope sections link tickets as `[<title>](./tickets/NN-slug.md)`.
+If the map does not load, run `wayfinder-maps doctor <map dir>` to find the cause.
 
 ## Tickets
 
@@ -128,8 +129,6 @@ One bullet per patch in the map's **Not yet specified**. The bolded lead sentenc
 ```markdown
 - **<Patch title>.** <prose> <clears-with: NN>
 ```
-
-When something goes wrong (a missing tool, a sign-in, an unreadable map), run `wayfinder-maps doctor <map dir>` for the cause.
 
 ## Verify before you commit
 

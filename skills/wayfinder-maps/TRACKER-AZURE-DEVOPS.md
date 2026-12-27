@@ -32,11 +32,11 @@ az devops project show --org "$ORG" --project "$PROJECT" --query capabilities.pr
 
 ## Setup
 
-You need `az` with the `azure-devops` extension, `jq` and `wayfinder-maps` 0.56 or later.
+You need `az` with the `azure-devops` extension, `jq` and `wayfinder-maps` 0.59 or later.
 Sign in with `az login --allow-no-subscriptions`: no PAT and no MCP.
 `az` and `pull` both inherit your environment, so `AZURE_CONFIG_DIR` and `AZURE_EXTENSION_DIR` work.
 If the login expired, ask the user to sign in again.
-When something goes wrong (a missing tool, a sign-in, an unreadable map), run `wayfinder-maps doctor <map URL>` for the cause.
+If a tool, a sign-in or reading the map fails, run `wayfinder-maps doctor <map URL>` to find the cause.
 
 Agent shells often forget functions and variables between calls, so save this as a file outside the repo and source it (`. <file>`) in every shell that runs these commands:
 

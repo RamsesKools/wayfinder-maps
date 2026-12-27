@@ -1,7 +1,6 @@
 # doctor
 
-Does a wayfinder session work here?
-Ask before you start, or when something goes wrong.
+Check that a wayfinder session works here, before you start or when something goes wrong.
 
 ```sh
 wayfinder-maps doctor                # this machine and repo
@@ -10,11 +9,12 @@ wayfinder-maps doctor <map URL|dir>  # and this map
 
 ![doctor on a GitHub map: tool checks, hints and one failure](../images/doctor.png)
 
-It only reads, and exits 1 on a failure and 0 otherwise, warnings included.
+Without `--fix` it only reads.
+Exit `0` is good to go (warnings included), `1` is a failure, `2` is bad usage.
 
 ## What fails
 
-Only what the run needs, the rest warns.
+Only what the run needs can fail, the rest warns.
 
 | Run | Fails on |
 | --- | --- |
@@ -22,19 +22,21 @@ Only what the run needs, the rest warns.
 | GitHub map URL | plus `gh` missing, older than 2.94, signed out, or the map unreadable |
 | Azure DevOps map URL | plus `az`, its `azure-devops` extension or `jq` missing, signed out, or the map unreadable |
 | Local map dir | plus an invalid or unreadable dir |
-| Mirrored dir | like its tracker's URL too, because agents write there |
+| Mirrored dir | the local dir and tracker checks, or an unusable `.source.json` |
 
-- A map's saved sign-in (`gh` account, `az` folders) is the one checked.
-- Skills count when `wayfinder-maps`, `grill-me`, `research`, `prototype` and `domain-modeling` are together in one [install-skill](install-skill.md) dir or in the Claude Code plugin; outdated, newer or locally edited ones only warn.
-- Reading a map says nothing about write access.
+- It checks the sign-in saved with the map (`gh` account, `az` folders).
+- Skills count when `wayfinder-maps`, `grill-me`, `research`, `prototype` and `domain-modeling` are together in one [install-skill](install-skill.md) dir or in the Claude Code plugin.
+- Outdated, newer or locally edited skills only warn.
+- It does not check write access.
 
 ## Hints
 
-Never failures:
+These never fail a run:
 
-- no wayfinder section in `AGENTS.md` or `CLAUDE.md`,
-- `.plan/` missing from `.gitignore` (tracker maps),
-- missing `wayfinder:*` labels on a GitHub map, with the command that creates them.
+- no wayfinder section in `AGENTS.md` or `CLAUDE.md`
+- a wayfinder start marker without an end marker
+- `.plan/` missing from `.gitignore` (tracker maps)
+- missing `wayfinder:*` labels on a GitHub map, with the command that creates them
 
 ## --fix
 
@@ -51,8 +53,9 @@ Maps are GitHub issues on `acme/widgets`: follow `TRACKER-GITHUB.md` in the wayf
 <!-- wayfinder-maps:end -->
 ```
 
-The backend is guessed from the `origin` remote or the map, and you confirm it.
-List your maps below the block: an update rewrites what is inside, and moves list lines out.
-Missing tools and sign-ins only get the command to run.
+It guesses the backend from the map, or else from the `origin` remote, and you confirm it.
+List your maps below the block: an update moves list lines there and rewrites the rest.
+A `## Wayfinder maps` section you wrote yourself stays as it is.
+For missing tools and sign-ins it prints the command or install link.
 
 ![doctor --fix installing skills and writing the block](../images/doctor-fix.png)

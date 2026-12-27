@@ -123,7 +123,7 @@ func TestRefreshingAMirrorOfAnUnknownBackendSaysToUpdate(t *testing.T) {
 
 	code := pullCmd([]string{"--refresh", dir}, noGH, &out, &errw)
 
-	if code != 2 || !strings.Contains(errw.String(), "Run: wayfinder-maps update") {
+	if code != 2 || !strings.Contains(errw.String(), "cannot read. "+updateAdvice()) {
 		t.Errorf("code %d, stderr %q", code, errw.String())
 	}
 }

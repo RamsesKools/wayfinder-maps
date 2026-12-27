@@ -36,10 +36,10 @@ func (d *doctorDeps) checkSkills(r *report, c checkup) {
 		found = true
 		where := "skills in " + tilde(t.Dir, d.Home)
 		switch version, outdated, edited := d.skillsState(t.Dir); {
+		case (outdated || edited) && selfupdate.Newer(version, d.Version):
+			r.problem(false, where+" are newer than this wayfinder-maps", updateAdvice())
 		case edited:
 			r.problem(false, where+" have local edits", "Run: wayfinder-maps install-skill --force to replace them")
-		case outdated && selfupdate.Newer(version, d.Version):
-			r.problem(false, where+" are newer than this wayfinder-maps", "Run: wayfinder-maps self-update")
 		case outdated:
 			r.outdated = append(r.outdated, t.Dir)
 			r.problem(false, where+" are outdated", "Run: wayfinder-maps install-skill")

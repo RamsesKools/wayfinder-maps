@@ -82,7 +82,8 @@ What a delta check cannot see is an edit made outside the protocol, or two paral
 `lint` is `fsck` for those: it runs after the fact and re-establishes the base the next session rests on.
 
 The [checks](map-format.md#checks) list what it reports.
-Exit `0` clean, `1` errors found (`doctor`: failures), `2` no map at that path or bad usage.
+Exit `0` clean, `1` errors found, `2` no map at that path or bad usage.
+[`doctor`](../features/doctor.md) exits `1` on any failure, a missing map included.
 
 ### serve and app
 

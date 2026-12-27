@@ -21,7 +21,8 @@ const (
 )
 
 var (
-	blockRE   = regexp.MustCompile(`(?s)` + blockStart + `.*?` + blockEnd)
+	startRE   = regexp.MustCompile(`(?m)^` + blockStart + `[ \t\r]*$`)
+	endRE     = regexp.MustCompile(`(?m)^` + blockEnd + `[ \t\r]*$`)
 	sectionRE = regexp.MustCompile(`(?m)^## Wayfinder maps\s*$`)
 	blockOnRE = regexp.MustCompile("on `([^`]+)`")
 )
@@ -32,6 +33,17 @@ var adapters = map[string]string{
 	markdownMaps:       "TRACKER-MARKDOWN.md",
 }
 
+// findBlock is the managed block in text, "" for none. Markers count only on
+// their own line, so a mention or a stray start never widens the block.
+func findBlock(text string) string {
+	for _, end := range endRE.FindAllStringIndex(text, -1) {
+		if starts := startRE.FindAllStringIndex(text[:end[0]], -1); len(starts) > 0 {
+			return text[starts[len(starts)-1][0] : end[0]+len(blockEnd)]
+		}
+	}
+	return ""
+}
+
 // workRepo is the git repo a run is about, and its agent instructions.
 type workRepo struct {
 	root string
@@ -39,6 +51,8 @@ type workRepo struct {
 	file string
 	// text is AGENTS.md and CLAUDE.md together.
 	text string
+	// unclosed are the files with a start marker and no whole block.
+	unclosed []string
 }
 
 func git(dir string, args ...string) (string, error) {
@@ -62,13 +76,16 @@ func (d *doctorDeps) workRepo(c checkup) (workRepo, bool) {
 	}
 	for _, p := range []string{agents, claude} {
 		b, _ := os.ReadFile(p)
+		if startRE.Match(b) && findBlock(string(b)) == "" {
+			repo.unclosed = append(repo.unclosed, filepath.Base(p))
+		}
 		repo.text += string(b) + "\n"
 	}
 	return repo, true
 }
 
 func (w workRepo) hasSection() bool {
-	return strings.Contains(w.text, blockStart) || sectionRE.MatchString(w.text)
+	return startRE.MatchString(w.text) || sectionRE.MatchString(w.text)
 }
 
 // declared is the tracker the instructions name, "" for none.
@@ -90,13 +107,13 @@ func (d *doctorDeps) repoHints(r *report, c checkup) {
 	if backend == "" && c.dir == "" {
 		backend = repo.declared()
 	}
-	if strings.Contains(repo.text, blockStart) && !blockRE.MatchString(repo.text) {
-		r.hint(repo.file+" has a wayfinder start marker without an end", "Add "+blockEnd+" after the block.")
+	for _, file := range repo.unclosed {
+		r.hint(file+" has a wayfinder start marker without an end", "Add "+blockEnd+" after the block.")
 	}
 	if !repo.hasSection() {
 		adapter := adapters[backend]
 		if adapter == "" {
-			adapter = "the TRACKER-*.md of your backend"
+			adapter = "your backend's TRACKER-*.md"
 		}
 		r.hint("no wayfinder section in "+repo.file,
 			"Add a `## Wayfinder maps` section naming the backend, as in "+adapter+" of the wayfinder-maps skill,",
@@ -105,9 +122,14 @@ func (d *doctorDeps) repoHints(r *report, c checkup) {
 	if backend == "" {
 		return
 	}
-	if !ignored(repo.root) {
-		r.hint(".plan/ is not in .gitignore", "Add a `.plan/` line to .gitignore: it caches the tracker, and each pull wipes it.")
+	if ignored(repo.root) {
+		return
 	}
+	line := "Add a `.plan/` line to .gitignore"
+	if info, err := os.Lstat(filepath.Join(repo.root, ".plan")); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		line = "Add a `.plan` line to .gitignore (no slash: it is a symlink)"
+	}
+	r.hint(".plan/ is not in .gitignore", line+": it caches the tracker, and each pull wipes it.")
 }
 
 // ignored is false only when git says so: it cannot look beyond a symlinked .plan.
@@ -157,6 +179,7 @@ var (
 		regexp.MustCompile(`([A-Za-z0-9-]+)\.visualstudio\.com/(?:DefaultCollection/)?(?:([^/]+)/)?_git/([^/]+)`),
 	}
 	remoteUserRE = regexp.MustCompile(`^(https?|ssh)://([^/@]*@)?`)
+	githubPortRE = regexp.MustCompile(`^github\.com:\d+/`)
 )
 
 // guessBackend reads the backend and its repo from the origin remote.
@@ -183,7 +206,12 @@ func guessBackend(root string) (backend, repo string) {
 		}
 		return markdownMaps, ""
 	}
-	if repo, err := ghpull.ParseRepo(remoteUserRE.ReplaceAllString(remote, "")); err == nil {
+	// A local path would read as owner/repo.
+	if strings.HasPrefix(remote, "/") || strings.HasPrefix(remote, ".") {
+		return markdownMaps, ""
+	}
+	bare := githubPortRE.ReplaceAllString(remoteUserRE.ReplaceAllString(remote, ""), "github.com/")
+	if repo, err := ghpull.ParseRepo(bare); err == nil {
 		return mirror.GitHub, repo
 	}
 	return markdownMaps, ""

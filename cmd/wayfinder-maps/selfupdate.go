@@ -21,6 +21,21 @@ const (
 	apiURLEnv      = "WAYFINDER_API_URL"
 )
 
+var installMethod = func() installmethod.Method { return installmethod.Current().Method }
+
+// updateAdvice is how to get a newer binary, matched to the install.
+func updateAdvice() string {
+	m := installMethod()
+	switch hint := installmethod.Hint(m); {
+	case hint == "":
+		return "Update wayfinder-maps"
+	case m == installmethod.Manual:
+		return "Download the latest from " + hint
+	default:
+		return "Run: " + hint
+	}
+}
+
 // selfUpdateFor refuses on a Homebrew install before touching anything, since brew owns those files.
 func selfUpdateFor(m installmethod.Method, args []string, stdout, stderr io.Writer) int {
 	if m == installmethod.Homebrew {

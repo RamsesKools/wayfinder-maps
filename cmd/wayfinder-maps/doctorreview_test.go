@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/installmethod"
 )
 
 func (d *doc) mirrored(source string) string {
@@ -60,11 +62,12 @@ func TestDoctorAzureCommandsNameTheSavedFolders(t *testing.T) {
 
 	_, out := d.run("", false, dir)
 
-	prefix := "AZURE_CONFIG_DIR=" + strconv.Quote(folder) + " "
+	prefix := "AZURE_CONFIG_DIR='" + folder + "' "
 	want(t, out, prefix+"az login", prefix+"az extension add")
 }
 
 func TestDoctorLeavesNewerSkillsAlone(t *testing.T) {
+	useInstallMethod(t, installmethod.Script)
 	d := newDoc(t)
 	dir := filepath.Join(d.home, ".claude", "skills")
 	d.installSkills(dir)
@@ -173,6 +176,9 @@ func TestDoctorGuessesRemotes(t *testing.T) {
 		"https://acme.visualstudio.com/_git/widgets":      "azure-devops acme/widgets",
 		"https://dev.azure.com/acme/My%20Proj/_git/repo":  "azure-devops acme/My Proj",
 		"https://example.com/acme/w.git":                  "markdown ",
+		"ssh://git@github.com:22/acme/w.git":              "github acme/w",
+		"/srv/w.git":                                      "markdown ",
+		"../srv/w.git":                                    "markdown ",
 		"https://dev.azure.com/acme/pro%60j/_git/widgets": "markdown ",
 	} {
 		d := newDoc(t).gitRepo(remote)
@@ -186,5 +192,117 @@ func TestDoctorReadsAWWWIssueURL(t *testing.T) {
 	c, err := parseCheckup("www.github.com/acme/w/issues/3", "/x")
 	if err != nil || c.backend() != "github" {
 		t.Errorf("%+v %v", c, err)
+	}
+}
+
+func TestDoctorFixOnlyReplacesAWholeBlock(t *testing.T) {
+	stale := strings.Replace(block("github", "acme/widgets"), "gitignored", "old", 1)
+	for name, above := range map[string]string{
+		"mention": "see `" + blockStart + "` marker\n\nimportant rules\n\n",
+		"stray":   blockStart + "\n\nimportant rules\n\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := newDoc(t).skills().gitRepo("")
+			writeFile(t, filepath.Join(d.repo, "AGENTS.md"), above+stale+"\n")
+
+			d.run("y\n", true, "--fix")
+
+			if got := d.read("AGENTS.md"); got != above+block("github", "acme/widgets")+"\n" {
+				t.Errorf("%q", got)
+			}
+		})
+	}
+}
+
+func TestDoctorFixKeepsEveryKindOfList(t *testing.T) {
+	d := newDoc(t).skills().gitRepo("")
+	list := "* [star](u)\n1. [num](u)\n2) [paren](u)\n- [dash](u)\n  + sub"
+	edited := strings.Replace(block("github", "acme/widgets"), blockEnd, list+"\n"+blockEnd, 1)
+	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), edited)
+
+	d.run("y\n", true, "--fix")
+
+	if got := d.read("AGENTS.md"); got != block("github", "acme/widgets")+"\n\n"+list {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestDoctorNamesTheFileWithoutAnEndMarker(t *testing.T) {
+	for _, broken := range []string{"AGENTS.md", "CLAUDE.md"} {
+		d := newDoc(t).skills().gitRepo("")
+		other := map[string]string{"AGENTS.md": "CLAUDE.md", "CLAUDE.md": "AGENTS.md"}[broken]
+		writeFile(t, filepath.Join(d.repo, broken), blockStart+"\n")
+		writeFile(t, filepath.Join(d.repo, other), block("github", "acme/widgets"))
+
+		_, out := d.run("", false)
+
+		want(t, out, "hint  "+broken+" has a wayfinder start marker without an end")
+	}
+}
+
+func TestUpdateAdviceFitsTheInstall(t *testing.T) {
+	for method, want := range map[installmethod.Method]string{
+		installmethod.Script:    "Run: wayfinder-maps self-update",
+		installmethod.Homebrew:  "Run: brew update && brew upgrade wayfinder-maps",
+		installmethod.GoInstall: "Run: go install ",
+		installmethod.Manual:    "Download the latest from https://",
+		installmethod.Dev:       "Update wayfinder-maps",
+	} {
+		useInstallMethod(t, method)
+		if got := updateAdvice(); !strings.HasPrefix(got, want) {
+			t.Errorf("%s: %q", method, got)
+		}
+	}
+}
+
+func useInstallMethod(t *testing.T, m installmethod.Method) {
+	t.Helper()
+	old := installMethod
+	installMethod = func() installmethod.Method { return m }
+	t.Cleanup(func() { installMethod = old })
+}
+
+func TestDoctorSaysUpdateOnNewerSkillsWithAnEdit(t *testing.T) {
+	useInstallMethod(t, installmethod.Homebrew)
+	d := newDoc(t).skills()
+	dir := filepath.Join(d.home, ".claude", "skills")
+	lock, err := os.ReadFile(filepath.Join(dir, ".wayfinder-maps-skills.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, ".wayfinder-maps-skills.lock.json"), strings.Replace(string(lock), "v0.9.0", "v9.9.9", 1))
+	writeFile(t, filepath.Join(dir, "wayfinder-research", "SKILL.md"), "mine")
+
+	_, out := d.run("", false)
+
+	want(t, out, "newer than this wayfinder-maps", "brew upgrade")
+	if strings.Contains(out, "--force") {
+		t.Errorf("offered a downgrade:\n%s", out)
+	}
+}
+
+func TestDoctorSymlinkedPlanWithASlashRule(t *testing.T) {
+	d := newDoc(t).skills().gitRepo("")
+	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets"))
+	writeFile(t, filepath.Join(d.repo, ".gitignore"), ".plan/\n")
+	if err := os.Symlink(t.TempDir(), filepath.Join(d.repo, ".plan")); err != nil {
+		t.Fatal(err)
+	}
+
+	_, out := d.run("", false)
+
+	want(t, out, "Add a `.plan` line", "symlink")
+}
+
+func TestDoctorReportsAnUntrustedAzFolderWithoutSignInAdvice(t *testing.T) {
+	d := newDoc(t).skills()
+	useAZ(t, func([]string, ...string) ([]byte, error) { return nil, errBoom })
+	dir := d.mirrored(`{"backend":"azure-devops","repo":"acme/w","map":3,"azureConfigDir":"/elsewhere"}`)
+
+	code, out := d.run("", false, dir)
+
+	want(t, out, "fail  cannot read the map")
+	if code != 1 || strings.Contains(out, "az login") || strings.Contains(out, "az extension add") {
+		t.Errorf("code %d:\n%s", code, out)
 	}
 }

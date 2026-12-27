@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -59,7 +60,7 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 		return changed
 	}
 	old := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	current := blockRE.FindString(old)
+	current := findBlock(old)
 	// A hand-written section, or a block in the other file, is the user's.
 	if current == "" && repo.hasSection() {
 		return changed
@@ -77,7 +78,7 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 			name = m[1]
 		}
 		want := block(backend, name)
-		if want == current || !yes("Update the wayfinder block in "+repo.file+"? List lines move below it, other edits inside it are lost.") {
+		if want == current || !yes("Update the wayfinder block in "+repo.file+"? List lines move below it; other edits inside it are lost.") {
 			return changed
 		}
 		if list := listLines(current); list != "" {
@@ -144,11 +145,13 @@ func leavesRepo(path, root string) bool {
 	return err != nil || !filepath.IsLocal(rel)
 }
 
+var listRE = regexp.MustCompile(`^\s*([-*+]|\d+[.)])\s`)
+
 // listLines are the list items someone added inside a block, such as the maps.
 func listLines(block string) string {
 	var out []string
 	for _, line := range strings.Split(block, "\n") {
-		if strings.HasPrefix(line, "- ") {
+		if listRE.MatchString(line) {
 			out = append(out, line)
 		}
 	}

@@ -34,7 +34,7 @@ func connector(gh ghpull.Runner, stderr io.Writer, remember bool) func(mirror.So
 		case mirror.AzureDevOps:
 			return azure.Connect(src, account)
 		}
-		return nil, mirror.UserError("this map was pulled from %q, which this version cannot read. Run: wayfinder-maps update", src.Backend)
+		return nil, mirror.UserError("this map was pulled from %q, which this version cannot read. %s", src.Backend, updateAdvice())
 	}
 }
 
