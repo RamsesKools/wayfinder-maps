@@ -35,6 +35,7 @@ You need `az` with the `azure-devops` extension, `jq` and `wayfinder-maps` 0.56 
 Sign in with `az login --allow-no-subscriptions`: no PAT and no MCP.
 `az` and `pull` both inherit your environment, so `AZURE_CONFIG_DIR` and `AZURE_EXTENSION_DIR` work.
 If the login expired, ask the user to sign in again.
+When something goes wrong (a missing tool, a sign-in, an unreadable map), run `wayfinder-maps doctor <map URL>` for the cause.
 
 Agent shells often forget functions and variables between calls, so save this as a file outside the repo and source it (`. <file>`) in every shell that runs these commands:
 

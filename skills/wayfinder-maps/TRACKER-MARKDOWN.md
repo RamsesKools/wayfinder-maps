@@ -129,6 +129,8 @@ One bullet per patch in the map's **Not yet specified**. The bolded lead sentenc
 - **<Patch title>.** <prose> <clears-with: NN>
 ```
 
+When something goes wrong (a missing tool, a sign-in, an unreadable map), run `wayfinder-maps doctor <map dir>` for the cause.
+
 ## Verify before you commit
 
 The map is shared memory: the next session trusts it without re-deriving it, so drift misleads silently.

@@ -23,6 +23,7 @@ wayfinder-maps pull [flags] <issue-url> [out-dir]
 wayfinder-maps export [--no-comments] <map-dir> <out-dir>   write a static site of a map
 wayfinder-maps self-update           upgrade a release install in place
 wayfinder-maps install-skill         write the matching skills into your agent skills dirs
+wayfinder-maps doctor [--fix] [map URL | dir]   check that a session works here
 wayfinder-maps --version             print the version
 ```
 

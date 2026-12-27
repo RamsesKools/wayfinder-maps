@@ -26,6 +26,7 @@ You need `gh` 2.94 or later, logged in, and `wayfinder-maps`.
 Every `gh` command below also needs `-R <owner>/<repo>`.
 If the active `gh` account is the wrong one, put `GH_TOKEN="$(gh auth token --user <login>)"` before each `gh` (inside the label loop too), and pass `--account <login>` to `pull`.
 Don't use `gh auth switch`: it changes the account for every other session.
+When something goes wrong (a missing tool, a sign-in, an unreadable map), run `wayfinder-maps doctor <map URL>` for the cause.
 
 Create the labels once per repo (an "already exists" error is fine):
 

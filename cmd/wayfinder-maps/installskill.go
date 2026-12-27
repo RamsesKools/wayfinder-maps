@@ -46,21 +46,28 @@ func (l *listFlag) Set(v string) error {
 }
 
 func installSkillCmd(args []string, stdout, stderr io.Writer) int {
-	home, err := os.UserHomeDir()
+	d, err := systemInstallDeps()
 	if err != nil {
 		fmt.Fprintf(stderr, "wayfinder-maps: install-skill: %v\n", err)
 		return 2
 	}
-	tty := isTerminal(os.Stdin)
+	return installSkill(args, d, stdout, stderr)
+}
+
+func systemInstallDeps() (installDeps, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return installDeps{}, err
+	}
 	v, commit := "dev", ""
 	if cur := version.Get(); cur != "dev" {
 		v = "v" + cur
 		commit = receiptCommit(v)
 	}
-	return installSkill(args, installDeps{
-		FS: skills.FS, Home: home, Stdin: os.Stdin, Interactive: tty,
+	return installDeps{
+		FS: skills.FS, Home: home, Stdin: os.Stdin, Interactive: isTerminal(os.Stdin),
 		Version: v, Commit: commit, Now: time.Now,
-	}, stdout, stderr)
+	}, nil
 }
 
 // isTerminal is a char-device check that excludes /dev/null, which is one too.

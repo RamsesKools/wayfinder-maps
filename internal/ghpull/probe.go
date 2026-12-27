@@ -68,3 +68,12 @@ func (b *backend) probe() (string, error) {
 		after = m.SubIssues.PageInfo.EndCursor
 	}
 }
+
+// Labels are the names of the repo's labels.
+func (b *backend) Labels() ([]string, error) {
+	out, err := b.GH(b.token, "api", "--paginate", "repos/"+b.src.Repo+"/labels?per_page=100", "--jq", ".[].name")
+	if err != nil {
+		return nil, b.explain(err)
+	}
+	return strings.Split(strings.TrimSpace(string(out)), "\n"), nil
+}

@@ -107,6 +107,7 @@ nav:
       - Recent maps: features/recent-maps.md
       - install-skill: features/install-skill.md
       - self-update: features/self-update.md
+      - doctor: features/doctor.md
       - Outdated notice: features/update-notice.md
       - Logo: features/logo.md
       - Compass logo: features/compass-logo.md
