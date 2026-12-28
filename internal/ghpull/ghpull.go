@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
@@ -152,8 +153,9 @@ type linkedPR struct {
 }
 
 type mapPage struct {
-	Title    string `json:"title"`
-	Body     string `json:"body"`
+	Title    string      `json:"title"`
+	Body     string      `json:"body"`
+	Labels   conn[label] `json:"labels"`
 	Comments struct {
 		TotalCount int `json:"totalCount"`
 	} `json:"comments"`
@@ -190,6 +192,7 @@ var mapQuery = fmt.Sprintf(`query WayfinderMap($owner: String!, $name: String!, 
   repository(owner: $owner, name: $name) {
     issue(number: $number) {
       title body comments { totalCount }
+      labels(first: 20) { nodes { name } }
       subIssues(first: %d, after: $after) {
         totalCount %s
         nodes {
@@ -272,7 +275,7 @@ func (b *backend) complete(t *issue) error {
 	if err := drain(b, subject, t.ID, blockerConn, &t.BlockedBy); err != nil {
 		return err
 	}
-	if typ, _, _ := ticketType(*t); typ == "implement" {
+	if read(*t).TicketType() == "implement" {
 		if err := drain(b, subject, t.ID, prConn, &t.PRs); err != nil {
 			return err
 		}
@@ -313,7 +316,9 @@ func (b *backend) Fetch() (*mirror.Map, error) {
 	if err != nil {
 		return nil, b.explain(err)
 	}
-	return &mirror.Map{Tracker: "GitHub", Title: m.Title, Body: m.Body, Comments: comments, First: b.batch(m)}, nil
+	mark := marks.Read(names(m.Labels.Nodes), m.Body)
+	return &mirror.Map{Tracker: "GitHub", Title: m.Title, Body: mark.Body, Comments: comments, First: b.batch(m),
+		Style: mark.Style(), Info: mark.Info, BrokenLine: mark.Broken}, nil
 }
 
 func (b *backend) batch(m *mapPage) *mirror.Batch {
@@ -348,12 +353,13 @@ func (b *backend) ticket(t issue) (mirror.Ticket, error) {
 	if err != nil {
 		return mirror.Ticket{}, err
 	}
+	mark := read(t)
 	out := mirror.Ticket{
-		Num: t.Number, URL: IssueURL(b.src.Repo, t.Number), Title: t.Title, Body: t.Body,
+		Num: t.Number, URL: IssueURL(b.src.Repo, t.Number), Title: t.Title, Body: mark.Body,
+		Type: mark.TicketType(), AFK: mark.AFK, HITL: mark.HITL, Info: mark.Info, BrokenLine: mark.Broken,
 		Created: t.CreatedAt, Updated: t.UpdatedAt, Comments: comments,
-		Closed: t.State == "closed", NotPlanned: t.StateReason == "not_planned",
+		Closed: t.State == "closed", NotPlanned: t.StateReason == "not_planned" || mark.OutOfScope,
 	}
-	out.Type, out.AFK, out.HITL = ticketType(t)
 	if len(t.Assignees.Nodes) > 0 {
 		out.Assignee = t.Assignees.Nodes[0].Login
 	}
@@ -422,28 +428,12 @@ func (b *backend) fetchComments(num int) ([]wayfinder.Comment, error) {
 	return out, nil
 }
 
-// ticketType is the first wayfinder:<type> label other than afk and hitl;
-// anything unknown is a grilling ticket.
-func ticketType(t issue) (typ string, afk, hitl bool) {
-	typ = "grilling"
-	found := false
-	for _, l := range t.Labels.Nodes {
-		switch l.Name {
-		case "wayfinder:afk":
-			afk = true
-			continue
-		case "wayfinder:hitl":
-			hitl = true
-			continue
-		}
-		if rest, ok := strings.CutPrefix(l.Name, "wayfinder:"); ok && !found {
-			typ, found = rest, true
-		}
+func names(labels []label) []string {
+	out := make([]string, len(labels))
+	for i, l := range labels {
+		out[i] = l.Name
 	}
-	switch typ {
-	case "research", "prototype", "grilling", "task", "implement":
-	default:
-		typ = "grilling"
-	}
-	return typ, afk, hitl
+	return out
 }
+
+func read(t issue) marks.Item { return marks.Read(names(t.Labels.Nodes), t.Body) }

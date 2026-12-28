@@ -16,7 +16,7 @@ az login --allow-no-subscriptions
 3. After that, the box's dropdown offers the projects you opened maps from, then the other projects of their organizations.
    `az` cannot list organizations, so paste a URL once per new one.
    Up to 500 projects are listed per organization.
-4. Maps are work items with a child tagged `wayfinder:<type>`.
+4. Maps are work items where the item or a child is [marked](label-free.md#marking-a-map), by tag or line.
    Each shows its percent completed, and closed maps are dimmed.
 5. `Open from Azure DevOps` pulls the map into `<user cache dir>/wayfinder-maps/azure-devops/<org>-<project>/<slug>`, then opens it and lists it under [Recent](recent-maps.md).
    A map already in the cache opens at once and [refreshes](pull.md#refresh-from-the-viewer) in the background.

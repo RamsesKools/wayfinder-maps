@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="190" viewBox="0 0 760 190" font-family="sans-serif" font-size="14">
+  <rect width="760" height="190" rx="10" fill="#0d1424"/>
+  <g fill="#172238" stroke="#3b4b6e">
+    <rect x="20" y="22" width="250" height="60" rx="8"/>
+    <rect x="20" y="108" width="250" height="60" rx="8"/>
+    <rect x="340" y="65" width="110" height="60" rx="8"/>
+    <rect x="520" y="35" width="220" height="120" rx="8"/>
+  </g>
+  <g fill="#e8eefc">
+    <text x="36" y="47">labels / tags</text>
+    <text x="36" y="133">last line of the description</text>
+    <text x="395" y="100" text-anchor="middle">pull</text>
+    <text x="536" y="60">clean mirror</text>
+  </g>
+  <g fill="#9fb4e0" font-family="monospace" font-size="13">
+    <text x="36" y="69">wayfinder:task, wayfinder:afk</text>
+    <text x="36" y="155">Wayfinder: task, afk</text>
+    <text x="536" y="88">type: task</text>
+    <text x="536" y="108">afk: true</text>
+    <text x="536" y="128">info: label | line</text>
+  </g>
+  <g stroke="#e3b341" stroke-width="2" fill="none">
+    <path d="M270 52 C310 52 305 85 338 85"/>
+    <path d="M270 138 C310 138 305 105 338 105"/>
+    <path d="M450 95 H518"/>
+  </g>
+  <text x="300" y="34" fill="#e3b341" font-size="12">labels win</text>
+</svg>

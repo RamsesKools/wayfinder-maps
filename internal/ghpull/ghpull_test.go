@@ -453,8 +453,8 @@ func TestTicketTypeAFK(t *testing.T) {
 		for _, name := range tc.labels {
 			i.Labels.Nodes = append(i.Labels.Nodes, label{Name: name})
 		}
-		if typ, afk, hitl := ticketType(i); typ != tc.typ || afk != tc.afk || hitl != tc.hitl {
-			t.Errorf("%v: type %q afk %v hitl %v, want %q %v %v", tc.labels, typ, afk, hitl, tc.typ, tc.afk, tc.hitl)
+		if got := read(i); got.TicketType() != tc.typ || got.AFK != tc.afk || got.HITL != tc.hitl {
+			t.Errorf("%v: type %q afk %v hitl %v, want %q %v %v", tc.labels, got.TicketType(), got.AFK, got.HITL, tc.typ, tc.afk, tc.hitl)
 		}
 	}
 }

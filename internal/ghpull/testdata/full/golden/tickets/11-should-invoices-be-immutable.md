@@ -2,6 +2,7 @@
 type: grilling
 blocked_by: []
 created: 2026-04-01T09:00:00Z
+info: label
 ---
 
 # Should invoices be immutable?

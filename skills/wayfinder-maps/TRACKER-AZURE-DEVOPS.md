@@ -15,10 +15,12 @@ A repo picks it in its `AGENTS.md` (or `CLAUDE.md`):
 Maps are Azure DevOps work items: follow `TRACKER-AZURE-DEVOPS.md` in the wayfinder-maps skill.
 `.plan/` is a gitignored cache.
 New maps are of type `Epic`, new tickets of type `Issue`.
+Map style for new maps: labels. A map's own mark overrides this.
 
 - [<map title>](https://dev.azure.com/<org>/<project>/_workitems/edit/<id>): refresh with `wayfinder-maps pull <map URL> .plan/<slug>`.
 ```
 
+Ask the user for the [map style](SKILL.md#map-style), `labels` or `no-labels`, and write it in that line.
 Add a line per map you chart, and `.plan/` to `.gitignore`.
 If `doctor --fix` wrote the section, keep your lines below its `<!-- wayfinder-maps:end -->` marker.
 In these URLs, write a space in the project name as `%20`.
@@ -119,6 +121,7 @@ Work item output holds email addresses, so always pass `--query` or `-o none`.
 
 | Fact | On Azure DevOps |
 |---|---|
+| Map | `wayfinder:map` tag |
 | Ticket number | Work item ID |
 | Type | `wayfinder:<type>` tag, exactly one |
 | AFK | `wayfinder:afk` tag as well; without it the ticket is HITL |
@@ -129,6 +132,7 @@ Work item output holds email addresses, so always pass `--query` or `-o none`.
 | `out_of_scope` | `wayfinder:out-of-scope` tag plus a `Completed` state |
 | Answer | Comment on the ticket |
 
+The tags in this table are for a `labels` map; a [label-free map](#label-free-maps) says the same in a line.
 Keep the map flat: grandchildren are not tickets.
 Never delete a work item.
 
@@ -138,6 +142,18 @@ On Basic the `Proposed` one is `To Do` and the `Completed` one is `Done`.
 ```sh
 ado get "$(uri "$PROJECT")/_apis/wit/workitemtypes/$(uri Issue)/states?api-version=7.1" --query 'value[].[name,category]' -o tsv
 ```
+
+## Label-free maps
+
+A `no-labels` map adds no `wayfinder:*` tag: the last line of each description carries the info.
+
+- Map: `Wayfinder: map, no-labels`
+- Ticket: `Wayfinder: <type>`, plus `, afk` or `, hitl` as the table says, e.g. `Wayfinder: task, afk`. Every ticket has one, with a type.
+- Out of scope: add `out-of-scope` to the line.
+- To change the type or the AFK mark, [edit the body](#editing-a-body).
+- The line stays the last line of the description: add map index lines and ticked criteria above it.
+
+`pull` reads the line on every map and strips it from the mirror, but any `wayfinder:*` tag wins over it, except that `out-of-scope` counts from either.
 
 ## Markdown
 
@@ -160,7 +176,8 @@ The map's title is the map's name, and its body is the [map body](SKILL.md#the-m
 Include every section heading, even when it is empty.
 
 ```sh
-create Epic "<map title>" "" map.md
+create Epic "<map title>" "wayfinder:map" map.md
+# label-free: create Epic "<map title>" "" map.md, with the Wayfinder line ending map.md
 ```
 
 Link tickets by name with their full URL, `[<title>](https://dev.azure.com/<org>/_workitems/edit/<id>)`, which needs no project name.
@@ -178,6 +195,8 @@ A fog patch is one bullet, with the anchor only if you know which open ticket cl
 ```sh
 create Issue "<title>" "wayfinder:research" ticket.md <map>
 create Issue "<title>" "wayfinder:task; wayfinder:afk" ticket.md <map>
+# label-free: no tags, and ticket.md ends with the Wayfinder line
+create Issue "<title>" "" ticket.md <map>
 ```
 
 The body is `## Question`, or for an implement ticket `## What to build` with acceptance criteria.
@@ -190,7 +209,7 @@ Unlink a duplicate, don't delete it:
 az boards work-item relation remove --org "$ORG" --id <n> --relation-type parent --target-id <map> --yes -o none
 ```
 
-To adopt an existing work item, add the link, then the tag.
+To adopt an existing work item, add the link, then the tag or the line.
 If it already has a parent, ask the user before moving it.
 
 ```sh
@@ -318,10 +337,16 @@ comment <n> why.md
 az boards work-item update --org "$ORG" --id <n> --fields "System.Tags=wayfinder:out-of-scope" --state Done -o none
 ```
 
+On a label-free map, add `out-of-scope` to the ticket's line instead (`Wayfinder: research, out-of-scope`), [save the body](#editing-a-body), and set the state:
+
+```sh
+az boards work-item update --org "$ORG" --id <n> --state Done -o none
+```
+
 Then add its line to the map's **Out of scope**.
 Rewire or rule out the tickets it blocks: a ruled-out blocker never unblocks them.
 
-To bring one back, `untag <n> wayfinder:out-of-scope` and set its `Proposed` state.
+To bring one back, `untag <n> wayfinder:out-of-scope` (or remove the word from the line) and set its `Proposed` state.
 
 ## Undermined decisions
 
@@ -340,7 +365,7 @@ wayfinder-maps lint .plan/<slug>
 `lint` covers edges, cycles, the index, stale claims and fog anchors.
 Check the rest by hand:
 
-1. Every ticket you created is in `tickets/` and has one type tag (`pull` reads a missing one as grilling).
+1. Every ticket you created is in `tickets/`, with its type in the map's style (`lint` warns about an unmarked one, which reads as a task).
 2. Every ticket you resolved has its answer in `comments/<n>/`.
 3. The gist on the map says what the answer says.
 4. Every fog title names a question no ticket holds.

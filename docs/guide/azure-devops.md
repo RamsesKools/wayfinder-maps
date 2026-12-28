@@ -43,11 +43,11 @@ Grandchildren are not tickets.
 
 | Mirror | Azure DevOps |
 | --- | --- |
-| ticket type and `afk` | `wayfinder:<type>`, `wayfinder:afk` and `wayfinder:hitl` tags, grilling without a type tag |
+| ticket type and `afk` | `wayfinder:<type>`, `wayfinder:afk` and `wayfinder:hitl` tags, or a [`Wayfinder:` line](../features/label-free.md); a task without either |
 | body | Description |
 | `blocked_by` | Predecessor links only, so a Related link blocks nothing |
 | resolved | a state in the `Completed` category |
-| out of scope | `Completed` with the `wayfinder:out-of-scope` tag, or a `Removed` state |
+| out of scope | `Completed` with the `wayfinder:out-of-scope` tag or `out-of-scope` in the line, or a `Removed` state |
 | open | every other state, `Resolved` included |
 | claim | Assigned To on an open ticket, by display name, never the email |
 

@@ -3,7 +3,7 @@
 Every frontier ticket says whether an agent can take it alone (AFK, away from keyboard) or it needs you (HITL, human in the loop).
 A hub session can then hand the AFK ones to parallel workers while you grill through the rest.
 
-- A ticket is AFK only with `afk: true`, or the `wayfinder:afk` label or tag on GitHub and Azure DevOps.
+- A ticket is AFK only with `afk: true`, or the `wayfinder:afk` label or tag on GitHub and Azure DevOps (`afk` in the [`Wayfinder:` line](label-free.md) of a label-free map).
 - Every other ticket is HITL, whatever its type.
 - Grilling is always HITL.
 - To call a ticket out as yours, mark it `afk: false`, or label or tag it `wayfinder:hitl`.

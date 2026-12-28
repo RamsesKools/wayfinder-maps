@@ -15,6 +15,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
@@ -153,6 +154,16 @@ func (b *backend) Source() mirror.Source { return b.src }
 
 // Env is what this map's az runs get added to their environment.
 func (b *backend) Env() []string { return b.env }
+
+// Style is the map style the map item declares, "" when it is unmarked.
+func (b *backend) Style() (string, error) {
+	m, err := b.readMap()
+	if err != nil {
+		return "", err
+	}
+	mark, err := read(*m)
+	return mark.Style(), err
+}
 
 // Stamp hashes each item's revision and links: a new or removed link moves
 // neither the revision nor the changed date.
@@ -330,7 +341,7 @@ func (b *backend) Fetch() (*mirror.Map, error) {
 	if len(children) == 0 {
 		return nil, mirror.UserError("work item #%d has no child work items", b.src.Map)
 	}
-	body, err := markdown(*m)
+	mark, err := read(*m)
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +353,8 @@ func (b *backend) Fetch() (*mirror.Map, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &mirror.Map{Tracker: "Azure DevOps", Title: m.Fields.Title, Body: canonicalLinks(body, b.org, children), Comments: comments, First: first}, nil
+	return &mirror.Map{Tracker: "Azure DevOps", Title: m.Fields.Title, Body: canonicalLinks(mark.Body, b.org, children), Comments: comments, First: first,
+		Style: mark.Style(), Info: mark.Info, BrokenLine: mark.Broken}, nil
 }
 
 // batch reads the items from ids[from:] on; done counts the batches before it.
@@ -426,19 +438,18 @@ func (b *backend) ticket(it workItem) (mirror.Ticket, error) {
 	if err != nil {
 		return mirror.Ticket{}, err
 	}
-	body, err := markdown(it)
+	mark, err := read(it)
 	if err != nil {
 		return mirror.Ticket{}, err
 	}
-	typ, afk, hitl, outOfScope := tags(it.Fields.Tags)
 	t := mirror.Ticket{
-		Num: it.ID, URL: ticketURL(b.org, it.ID), Title: it.Fields.Title, Body: body,
-		Type: typ, AFK: afk, HITL: hitl, BlockedBy: it.linked("System.LinkTypes.Dependency-Reverse"),
+		Num: it.ID, URL: ticketURL(b.org, it.ID), Title: it.Fields.Title, Body: mark.Body,
+		Type: mark.TicketType(), AFK: mark.AFK, HITL: mark.HITL, Info: mark.Info, BrokenLine: mark.Broken, BlockedBy: it.linked("System.LinkTypes.Dependency-Reverse"),
 		Created: it.Fields.Created, Updated: it.Fields.Changed,
 		Closed:     category == "Completed" || category == "Removed",
-		NotPlanned: category == "Removed" || category == "Completed" && outOfScope,
+		NotPlanned: category == "Removed" || category == "Completed" && mark.OutOfScope,
 	}
-	if typ == "implement" {
+	if t.Type == "implement" {
 		t.PR = b.linkedPR(it)
 	}
 	if who := it.Fields.AssignedTo; who != nil {
@@ -456,30 +467,10 @@ func name(display string) string {
 	return display
 }
 
-// tags reads the wayfinder:* tags. A ticket with no known type is a grilling one.
-func tags(field string) (typ string, afk, hitl, outOfScope bool) {
-	for _, tag := range strings.Split(field, ";") {
-		rest, ok := strings.CutPrefix(strings.ToLower(strings.TrimSpace(tag)), "wayfinder:")
-		if !ok {
-			continue
-		}
-		switch rest {
-		case "afk":
-			afk = true
-		case "hitl":
-			hitl = true
-		case "out-of-scope":
-			outOfScope = true
-		case "research", "prototype", "grilling", "task", "implement":
-			if typ == "" {
-				typ = rest
-			}
-		}
-	}
-	if typ == "" {
-		typ = "grilling"
-	}
-	return typ, afk, hitl, outOfScope
+// read is what an item's tags and description say.
+func read(it workItem) (marks.Item, error) {
+	body, err := markdown(it)
+	return marks.Read(strings.Split(it.Fields.Tags, ";"), body), err
 }
 
 // explain turns an az failure into a message that says what to do next. az

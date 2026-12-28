@@ -1,6 +1,7 @@
 ---
 type: grilling
 blocked_by: []
+info: label
 ---
 
 # Pick a store

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
 )
 
 // fix asks before each fix and reports whether anything was written.
@@ -27,6 +29,20 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 	yes := func(question string) bool {
 		a, ok := ask(question, "Y/n")
 		return ok && (a == "" || a == "y" || a == "yes")
+	}
+	// askStyle returns "" when there is no usable answer.
+	askStyle := func() string {
+		answer, ok := ask("Map style for new maps: labels or no-labels?", marks.Labels)
+		switch {
+		case !ok:
+			return ""
+		case answer == "":
+			return marks.Labels
+		case answer == marks.Labels || answer == marks.NoLabels:
+			return answer
+		}
+		fmt.Fprintf(stderr, "wayfinder-maps doctor: unknown map style %q, nothing written\n", answer)
+		return ""
 	}
 	fmt.Fprintln(stdout)
 
@@ -77,10 +93,18 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 		if m := blockOnRE.FindStringSubmatch(current); m != nil && backend != markdownMaps {
 			name = m[1]
 		}
-		want := block(backend, name)
-		if want == current || !yes("Update the wayfinder block in "+repo.file+"? List lines move below it; other edits inside it are lost.") {
+		style := (workRepo{text: current}).style()
+		// A block without a style gets asked for one.
+		missing := style == "" && backend != markdownMaps
+		if block(backend, name, style) == current && !missing || !yes("Update the wayfinder block in "+repo.file+"? List lines move below it; other edits inside it are lost.") {
 			return changed
 		}
+		if missing {
+			if style = askStyle(); style == "" {
+				return changed
+			}
+		}
+		want := block(backend, name, style)
 		if list := listLines(current); list != "" {
 			want += "\n\n" + list
 		}
@@ -114,11 +138,17 @@ func (d doctorDeps) fix(c checkup, found *report, stdout, stderr io.Writer) bool
 			}
 			backend, name = answer, ""
 		}
+		style := repo.style()
+		if style == "" && backend != markdownMaps {
+			if style = askStyle(); style == "" {
+				return changed
+			}
+		}
 		next = strings.TrimRight(old, "\n")
 		if next != "" {
 			next += "\n\n"
 		}
-		next += block(backend, name) + "\n"
+		next += block(backend, name, style) + "\n"
 	}
 	if strings.Contains(string(raw), "\r\n") {
 		next = strings.ReplaceAll(next, "\n", "\r\n")

@@ -1,6 +1,7 @@
 ---
 type: task
 blocked_by: []
+info: label
 ---
 
 # Drop the cache

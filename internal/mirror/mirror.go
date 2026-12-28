@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
+	"github.com/RamsesKools/wayfinder-maps/internal/version"
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
@@ -35,6 +37,9 @@ type Map struct {
 	// Tracker is the backend's name as shown to people.
 	Tracker     string
 	Title, Body string
+	// Style, Info and BrokenLine are what the map item's marks say, see package marks.
+	Style, Info string
+	BrokenLine  bool
 	Comments    []wayfinder.Comment
 	First       *Batch
 }
@@ -58,8 +63,11 @@ type Ticket struct {
 	Type string
 	AFK  bool
 	// HITL is an explicit mark, not just the lack of AFK; it wins over AFK.
-	HITL      bool
-	BlockedBy []int
+	HITL bool
+	// Info and BrokenLine say where the type and AFK mark come from, see package marks.
+	Info       string
+	BrokenLine bool
+	BlockedBy  []int
 	// Created and Updated are RFC 3339 times.
 	Created, Updated   string
 	Assignee, PR       string
@@ -156,7 +164,7 @@ func (p *Puller) pull(o Options, ifChanged bool) (bool, error) {
 	}
 
 	src = b.Source()
-	src.Stamp = stamp
+	src.Stamp, src.Version = stamp, version.Build()
 	out := o.Out
 	if out == "" {
 		slug := Slugify(m.Title)
@@ -255,6 +263,19 @@ func mapFile(m *Map, links []link, lists sections) string {
 	body = strings.TrimRight(body, "\n")
 
 	var mb strings.Builder
+	var marked strings.Builder
+	if m.Style != "" {
+		fmt.Fprintf(&marked, "style: %s\n", m.Style)
+	}
+	if m.Info == marks.Conflict {
+		fmt.Fprintf(&marked, "info: %s\n", m.Info)
+	}
+	if m.BrokenLine {
+		marked.WriteString("line: broken\n")
+	}
+	if marked.Len() > 0 {
+		fmt.Fprintf(&mb, "---\n%s---\n\n", &marked)
+	}
 	fmt.Fprintf(&mb, "# %s\n\n%s\n", m.Title, body)
 	for _, s := range []struct{ heading, list string }{
 		{"## Decisions so far", lists.decisions.String()},
@@ -297,6 +318,12 @@ func (p *Puller) writeTicket(dir, tracker string, t Ticket, lists *sections) (st
 		f.WriteString("afk: false\n")
 	} else if t.AFK {
 		f.WriteString("afk: true\n")
+	}
+	if t.Info != "" {
+		fmt.Fprintf(&f, "info: %s\n", t.Info)
+	}
+	if t.BrokenLine {
+		f.WriteString("line: broken\n")
 	}
 	if !t.Closed && t.Assignee != "" {
 		fmt.Fprintf(&f, "claimed_by: %s\nclaimed_at: %s\n", t.Assignee, t.Updated)

@@ -198,10 +198,12 @@ func (d *doctorDeps) diagnose(c checkup, w io.Writer) *report {
 	switch {
 	case c.backend() == mirror.GitHub && ghReady:
 		if checkReadable(r, gh) {
-			labelHint(r, gh.Source().Repo, gh)
+			d.styleHints(r, c, gh)
 		}
 	case c.backend() == mirror.AzureDevOps && azReady:
-		checkReadable(r, az)
+		if checkReadable(r, az) {
+			d.styleHints(r, c, az)
+		}
 	}
 	d.checkSkills(r, c)
 	d.repoHints(r, c)

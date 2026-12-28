@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -18,7 +19,9 @@ const usageText = `wayfinder-maps — inspect a wayfinder map
 
 usage:
   wayfinder-maps status <effort-dir>   print the frontier and the state of the map
-  wayfinder-maps lint   <effort-dir>   check the map's format invariants
+  wayfinder-maps lint   [--hints] <effort-dir>
+                                       check the map's format invariants; --hints lists every
+                                       possible improvement
   wayfinder-maps pull [flags] <owner/repo> <map-issue> [out-dir]
                                        mirror a map kept as GitHub issues into .plan/
                                        <owner/repo> may be https://github.com/<owner>/<repo>
@@ -131,9 +134,17 @@ func dispatch(args []string) int {
 	}
 
 	cmd := args[0]
+	rest := args[1:]
+	hints := false
+	if cmd == "lint" {
+		i := slices.Index(rest, "--hints")
+		if hints = i >= 0; hints {
+			rest = slices.Delete(slices.Clone(rest), i, i+1)
+		}
+	}
 	dir := ""
-	if len(args) > 1 {
-		dir = args[1]
+	if len(rest) > 0 {
+		dir = rest[0]
 	}
 
 	switch cmd {
@@ -151,7 +162,7 @@ func dispatch(args []string) int {
 		if cmd == "status" {
 			return status(os.Stdout, e)
 		}
-		return lint(e)
+		return lint(os.Stdout, e, hints)
 	case "serve":
 		return serve(dir)
 	case "app":
@@ -298,10 +309,12 @@ func claimant(t *wayfinder.Ticket) string {
 	return t.ClaimedBy
 }
 
-func lint(e *wayfinder.Effort) int {
-	diags := wayfinder.Lint(e, wayfinder.DefaultOptions())
+func lint(w io.Writer, e *wayfinder.Effort, hints bool) int {
+	opt := wayfinder.DefaultOptions()
+	opt.Hints = hints
+	diags := wayfinder.Lint(e, opt)
 	if len(diags) == 0 {
-		fmt.Printf("%s: clean — %d tickets, no drift\n", e.Name, len(e.Tickets))
+		fmt.Fprintf(w, "%s: clean — %d tickets, no drift\n", e.Name, len(e.Tickets))
 		return 0
 	}
 
@@ -312,20 +325,22 @@ func lint(e *wayfinder.Effort) int {
 		return diags[i].File < diags[j].File
 	})
 
-	errs := 0
+	count := map[wayfinder.Level]int{}
 	for _, d := range diags {
-		if d.Level == wayfinder.Error {
-			errs++
-		}
+		count[d.Level]++
 		loc := rel(d.File)
 		if d.Line > 0 {
 			loc = fmt.Sprintf("%s:%d", loc, d.Line)
 		}
-		fmt.Printf("%s: %s: %s\n", loc, d.Level, d.Msg)
+		fmt.Fprintf(w, "%s: %s: %s\n", loc, d.Level, d.Msg)
 	}
 
-	fmt.Printf("\n%d error(s), %d warning(s)\n", errs, len(diags)-errs)
-	if errs > 0 {
+	fmt.Fprintf(w, "\n%d error(s), %d warning(s)", count[wayfinder.Error], count[wayfinder.Warn])
+	if n := count[wayfinder.Hint]; n > 0 {
+		fmt.Fprintf(w, ", %d hint(s)", n)
+	}
+	fmt.Fprintln(w)
+	if count[wayfinder.Error] > 0 {
 		return 1
 	}
 	return 0

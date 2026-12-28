@@ -15,7 +15,7 @@ The binary is read-only: it shows you where the map stands and never edits it.
 
 ```
 wayfinder-maps status <effort-dir>   print the frontier and the state of the map
-wayfinder-maps lint   <effort-dir>   check the map's format invariants
+wayfinder-maps lint   [--hints] <effort-dir>   check the map's format invariants
 wayfinder-maps serve  [path]         open in a browser (local web server)
 wayfinder-maps app    [path]         open in a native window
 wayfinder-maps pull [flags] <owner/repo> <map-issue> [out-dir]

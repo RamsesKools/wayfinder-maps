@@ -28,7 +28,7 @@ func TestDoctorRejectsABadSourceFile(t *testing.T) {
 			d := newDoc(t).skills().gitRepo("git@github.com:acme/widgets.git")
 			dir := d.mirrored(source)
 
-			code, out := d.run("y\n\n", true, "--fix", dir)
+			code, out := d.run("y\n\n\n", true, "--fix", dir)
 
 			if code != 1 {
 				t.Errorf("code %d:\n%s", code, out)
@@ -102,20 +102,20 @@ func TestDoctorWarnsOnEditedSkills(t *testing.T) {
 
 func TestDoctorFixKeepsListLinesFromTheBlock(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("")
-	edited := strings.Replace(block("github", "acme/widgets"), blockEnd, "\n- [My map](u)\n"+blockEnd, 1)
+	edited := strings.Replace(block("github", "acme/widgets", "labels"), blockEnd, "\n- [My map](u)\n"+blockEnd, 1)
 	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), edited+"\n")
 
 	_, out := d.run("y\n", true, "--fix")
 
 	want(t, out, "other edits inside it are lost")
-	if got := d.read("AGENTS.md"); got != block("github", "acme/widgets")+"\n\n- [My map](u)\n" {
+	if got := d.read("AGENTS.md"); got != block("github", "acme/widgets", "labels")+"\n\n- [My map](u)\n" {
 		t.Errorf("%q", got)
 	}
 }
 
 func TestDoctorFixLeavesACRLFBlockAlone(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("")
-	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), strings.ReplaceAll(block("github", "acme/widgets")+"\n", "\n", "\r\n"))
+	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), strings.ReplaceAll(block("github", "acme/widgets", "labels")+"\n", "\n", "\r\n"))
 
 	if _, out := d.run("y\n", true, "--fix"); strings.Contains(out, "?") {
 		t.Errorf("asked:\n%s", out)
@@ -153,7 +153,7 @@ func TestDoctorFixDoesNotWriteOutsideTheRepo(t *testing.T) {
 
 func TestDoctorGitignoreThroughASymlink(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("")
-	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets"))
+	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets", "labels"))
 	writeFile(t, filepath.Join(d.repo, ".gitignore"), ".plan\n")
 	if err := os.Symlink(t.TempDir(), filepath.Join(d.repo, ".plan")); err != nil {
 		t.Fatal(err)
@@ -196,7 +196,7 @@ func TestDoctorReadsAWWWIssueURL(t *testing.T) {
 }
 
 func TestDoctorFixOnlyReplacesAWholeBlock(t *testing.T) {
-	stale := strings.Replace(block("github", "acme/widgets"), "gitignored", "old", 1)
+	stale := strings.Replace(block("github", "acme/widgets", "labels"), "gitignored", "old", 1)
 	for name, above := range map[string]string{
 		"mention": "see `" + blockStart + "` marker\n\nimportant rules\n\n",
 		"stray":   blockStart + "\n\nimportant rules\n\n",
@@ -207,7 +207,7 @@ func TestDoctorFixOnlyReplacesAWholeBlock(t *testing.T) {
 
 			d.run("y\n", true, "--fix")
 
-			if got := d.read("AGENTS.md"); got != above+block("github", "acme/widgets")+"\n" {
+			if got := d.read("AGENTS.md"); got != above+block("github", "acme/widgets", "labels")+"\n" {
 				t.Errorf("%q", got)
 			}
 		})
@@ -217,12 +217,12 @@ func TestDoctorFixOnlyReplacesAWholeBlock(t *testing.T) {
 func TestDoctorFixKeepsEveryKindOfList(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("")
 	list := "* [star](u)\n1. [num](u)\n2) [paren](u)\n- [dash](u)\n  + sub"
-	edited := strings.Replace(block("github", "acme/widgets"), blockEnd, list+"\n"+blockEnd, 1)
+	edited := strings.Replace(block("github", "acme/widgets", "labels"), blockEnd, list+"\n"+blockEnd, 1)
 	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), edited)
 
 	d.run("y\n", true, "--fix")
 
-	if got := d.read("AGENTS.md"); got != block("github", "acme/widgets")+"\n\n"+list {
+	if got := d.read("AGENTS.md"); got != block("github", "acme/widgets", "labels")+"\n\n"+list {
 		t.Errorf("%q", got)
 	}
 }
@@ -232,7 +232,7 @@ func TestDoctorNamesTheFileWithoutAnEndMarker(t *testing.T) {
 		d := newDoc(t).skills().gitRepo("")
 		other := map[string]string{"AGENTS.md": "CLAUDE.md", "CLAUDE.md": "AGENTS.md"}[broken]
 		writeFile(t, filepath.Join(d.repo, broken), blockStart+"\n")
-		writeFile(t, filepath.Join(d.repo, other), block("github", "acme/widgets"))
+		writeFile(t, filepath.Join(d.repo, other), block("github", "acme/widgets", "labels"))
 
 		_, out := d.run("", false)
 
@@ -283,7 +283,7 @@ func TestDoctorSaysUpdateOnNewerSkillsWithAnEdit(t *testing.T) {
 
 func TestDoctorSymlinkedPlanWithASlashRule(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("")
-	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets"))
+	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets", "labels"))
 	writeFile(t, filepath.Join(d.repo, ".gitignore"), ".plan/\n")
 	if err := os.Symlink(t.TempDir(), filepath.Join(d.repo, ".plan")); err != nil {
 		t.Fatal(err)

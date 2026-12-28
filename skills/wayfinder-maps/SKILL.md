@@ -30,6 +30,19 @@ The map is an **index**, not a store. It lists the decisions made (and, once imp
 - [`TRACKER-GITHUB.md`](TRACKER-GITHUB.md): GitHub issues.
 - [`TRACKER-AZURE-DEVOPS.md`](TRACKER-AZURE-DEVOPS.md): Azure DevOps work items.
 
+### Map style
+
+A tracker map (GitHub, Azure DevOps) has one of two styles, which says where a ticket's type and AFK mark live:
+
+- `labels`: `wayfinder:*` labels or tags.
+- `no-labels`: a `Wayfinder:` line ending each description, for shared projects where labels would pollute or can't be added.
+
+The repo's `AGENTS.md` section sets the default for new maps (`Map style for new maps: no-labels.`, no such line means `labels`).
+When setting up that section, ask the user which style they want.
+The map's own mark wins over the default, and the user can pick another style for a map while charting it.
+Mark every new map, and follow the adapter for the shapes.
+Local Markdown maps have no style.
+
 Two rules keep the index honest, because a map that has drifted misleads every session that trusts it, and it does so silently:
 
 - **The map gists a decision and links it; a ticket's own facts — its type, edges, status — are read from the ticket, never copied into prose.** A gist is lossy on purpose and cannot be derived — that is why the map reads in one pass. A fact copied has two homes, and goes stale in one of them.
@@ -146,7 +159,7 @@ User invokes with a loose idea.
 
 1. **Name the destination.** Run a grilling session (see the Grilling ticket type: questions in batches, recommended answers, `domain-modeling` applied) to pin down what this map is finding its way to (the spec, decision, or change). The destination fixes the scope, so it's settled first.
 2. **Map the frontier.** Grill again, **breadth-first** this time: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** — the way to the destination is already clear, the whole journey small enough for one session — you don't need a map. Stop and ask the user how they'd like to proceed.
-3. **Create the map**: Destination and Notes filled in, Decisions-so-far empty, the fog sketched into **Not yet specified**.
+3. **Create the map**: Destination and Notes filled in, Decisions-so-far empty, the fog sketched into **Not yet specified**. On a tracker, mark it with its [style](#map-style).
 4. **Create the tickets you can specify now**. First propose AFK or HITL for each and ask the user, then mark AFK the ones they agree to (see Ticket Types) — then wire the blocking edges in a **second pass** (tickets need ids before they can reference each other). Wiring sorts them into the frontier and the blocked; everything you can't yet specify stays in the fog — the **Not yet specified** section.
 5. **Verify** against the adapter's checklist before committing.
 6. Stop — charting the map is one session's work; do not also resolve tickets.

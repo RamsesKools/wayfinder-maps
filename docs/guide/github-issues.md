@@ -165,6 +165,7 @@ The viewer shows the comments in the [ticket panel](../features/ticket-comments.
 - The map body's ticket references (issue URLs) are rewritten to `./tickets/NN-<slug>.md`, which is the only form Decisions-so-far is scanned for.
   `## Decisions so far`, `## Implemented so far` and `## Out of scope` are generated only when the map body carries no section of that name.
 
+Without labels, a [`Wayfinder:` line](../features/label-free.md) ending the description says the same, and a ticket with neither is a task.
 The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true`; without it a ticket is HITL.
 `wayfinder:hitl` writes `afk: false`, which badges the ticket in the viewer while it is open, and wins over `wayfinder:afk`.
 A ticket with no type label is read as grilling, which is always HITL, so give an AFK ticket its type label too.

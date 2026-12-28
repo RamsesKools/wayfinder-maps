@@ -22,6 +22,8 @@ type Source struct {
 	Account string `json:"account"`
 	// Stamp is the change stamp the mirror was pulled at; empty if it failed.
 	Stamp string `json:"stamp,omitempty"`
+	// Version is the build that pulled the mirror.
+	Version string `json:"version,omitempty"`
 	// Where az keeps its login and extensions, when not in the default folders.
 	AzureConfigDir    string `json:"azureConfigDir,omitempty"`
 	AzureExtensionDir string `json:"azureExtensionDir,omitempty"`

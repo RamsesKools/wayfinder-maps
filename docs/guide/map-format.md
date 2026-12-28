@@ -83,7 +83,7 @@ Fog patches in the map's `## Not yet specified` are bullets with a bolded lead t
 
 ## Checks
 
-`lint` reports errors and warnings, and exits `0` clean, `1` errors found, `2` no map at that path.
+`lint` reports errors, warnings and [hints](../features/label-free.md#lint), and exits `0` clean, `1` errors found, `2` no map at that path.
 
 Errors:
 

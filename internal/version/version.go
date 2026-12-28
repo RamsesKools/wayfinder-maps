@@ -21,6 +21,22 @@ func Get() string {
 	return resolve(Version, build)
 }
 
+// Build is Get, but says which local build it is: Go's full build version.
+func Build() string {
+	build := ""
+	if info, ok := debug.ReadBuildInfo(); ok {
+		build = info.Main.Version
+	}
+	return resolveBuild(Version, build)
+}
+
+func resolveBuild(injected, build string) string {
+	if v := resolve(injected, build); v != "dev" || build == "" || build == "(devel)" {
+		return v
+	}
+	return build
+}
+
 // String formats the --version line for a tool.
 func String(tool string) string { return tool + " " + Get() }
 

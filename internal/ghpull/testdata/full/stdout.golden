@@ -4,8 +4,8 @@
   #14  task  open
   #15  implement  closed
   #16  implement  open  @bob
-  #17  grilling  closed
+  #17  task  closed
   #18  implement  closed
-  #19  grilling  open
+  #19  task  open
   #20  implement  closed
 wayfinder-maps pull: acme/widgets#10 -> OUT (10 tickets)
