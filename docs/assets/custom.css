@@ -151,6 +151,8 @@ body,
     border-bottom: 2px solid var(--c-blue);
 }
 
+/* Material's :focus would inherit the header color, white in the light theme. */
+.md-tabs__link:focus,
 .md-tabs__link:hover {
     color: var(--c-blue);
     /* ACD Blue */
