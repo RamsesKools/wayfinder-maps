@@ -56,7 +56,7 @@ Do NOT propose interfaces yet. After the file is written, ask the user: "Which o
 
 ### 3. Grilling loop
 
-Once the user picks a candidate, interview them relentlessly to walk the design tree — known questions on the same topic asked in batches of 3 to 5 (dependent ones wait), a recommended answer offered with each, decision branches resolved in dependency order: constraints, dependencies, the shape of the deepened module, what sits behind the seam, what tests survive. Look facts up in the codebase; put the decisions to the user and wait for the answers.
+Once the user picks a candidate, interview them relentlessly to walk the design tree: known questions on the same topic asked in batches of 3 to 5 (dependent ones wait), a recommended answer offered with each, decision branches resolved in dependency order: constraints, dependencies, the shape of the deepened module, what sits behind the seam, what tests survive. Look facts up in the codebase; put the decisions to the user and wait for the answers.
 
 Side effects happen inline as decisions crystallize — apply the `domain-modeling` skill to keep the domain model current as you go:
 
