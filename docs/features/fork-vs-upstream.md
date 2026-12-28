@@ -11,7 +11,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | Addition | What it gives you |
 | --- | --- |
 | [`implement` tickets](implement-tickets.md) | Shipped work lives on the map, with an optional PR link |
-| [AFK or HITL frontier](afk-hitl.md) | Tickets marked AFK are for an agent, every other one needs you; open ones are badged when marked |
+| [AFK or HITL frontier](afk-hitl.md) | Mark a ticket AFK and an agent can take it alone; the rest need you. Open marked tickets get a badge |
 | [Split `status`, lint, graph JSON](implement-tickets.md#status-lint-and-graph-json) | Decisions and implementation counted apart |
 | [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog, where an item [clicks through](start-and-goal.md#click-through-the-fog) to the ticket that clears it |
 | [Flowchart mode](flowchart.md) | A button by the compass switches the star map to a flowchart, in four directions, dark or light, with tickets without dependencies boxed together, that morphs on live updates, also in exports; Stable layout keeps tickets in place on an update |

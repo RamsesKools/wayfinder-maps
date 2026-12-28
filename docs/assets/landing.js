@@ -213,7 +213,7 @@
       }
       rec.label.setAttribute("y", r + 16);
       rec.who[0].setAttribute("transform", `translate(${r + 9} ${-r - 9})`);
-      for (const w of rec.who) w.style.opacity = st === "frontier" ? 1 : 0;
+      for (const w of rec.who) w.style.opacity = st === "resolved" ? 0 : 1;
     };
 
     const hud = document.createElement("div");

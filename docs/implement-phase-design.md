@@ -29,7 +29,8 @@ Skills and viewer change together, because the viewer only reads what the format
 5. **IMPLEMENT-PLAN.md** is ported from `skills/.optional/to-tickets`: vertical tracer-bullet slices, prefactor first, expand-contract for wide refactors, each ticket sized to one fresh session, quiz the user on granularity and edges before creating tickets.
 6. **Implement ticket body: `## What to build`** (end-to-end behaviour) plus `- [ ]` acceptance criteria, instead of `## Question`.
    `## Answer` (what shipped, plus the PR or commit link when there is one) closes it as usual.
-7. **AFK or HITL is readable per ticket.** A ticket is AFK only with `afk: true` (GitHub: label `wayfinder:afk`), whatever its type; every other ticket is HITL, and grilling always is. An explicit `afk: false` (GitHub: label `wayfinder:hitl`) only adds a badge.
+7. **AFK or HITL is readable per ticket.** A ticket is AFK only with `afk: true` (GitHub: label `wayfinder:afk`), whatever its type; every other ticket is HITL, and grilling always is. An explicit `afk: false` (GitHub: label `wayfinder:hitl`) adds a badge to an open ticket.
+   The label also wins over `wayfinder:afk`.
    The frontier, shown per ticket as "agent can take" or "needs you", is what tells a hub which tickets can run in parallel.
    Until v0.61.0 this was derived from the type, see [#125](https://github.com/RamsesKools/wayfinder-maps/issues/125).
 8. **No waves.** Dropped: the frontier plus the AFK marker answers "what can run in parallel now", and dependency-aware breakdown stays a habit the skill encourages for every ticket type, not a computed field.

@@ -205,7 +205,8 @@ An update **adds** the tags you pass and keeps the others:
 az boards work-item update --org "$ORG" --id <n> --fields "System.Tags=wayfinder:afk" -o none
 ```
 
-It can't remove one, so replace the whole field:
+`wayfinder:hitl` wins over `wayfinder:afk`, so to make a HITL ticket AFK, remove it as well.
+An update can't remove a tag, so replace the whole field:
 
 ```sh
 untag <id> <tag>

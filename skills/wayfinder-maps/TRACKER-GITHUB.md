@@ -75,6 +75,8 @@ A fog patch is one bullet, with the anchor only if you know which open ticket cl
 gh issue create --parent <map> --label wayfinder:<type> --title "<title>" --body-file ticket.md
 # AFK tickets also get: --label wayfinder:afk
 # Tickets the user asks to be called out as theirs: --label wayfinder:hitl
+# Mark an existing ticket AFK; wayfinder:hitl wins, so remove it first if set:
+gh issue edit <n> --add-label wayfinder:afk   # --remove-label wayfinder:hitl
 ```
 
 The body is `## Question`, or for an implement ticket `## What to build` with acceptance criteria.
