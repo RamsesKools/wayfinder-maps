@@ -11,6 +11,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | Addition | What it gives you |
 | --- | --- |
 | [`implement` tickets](implement-tickets.md) | Shipped work lives on the map, with an optional PR link |
+| [Grilling in batches](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/grill-me/SKILL.md) | Known questions on one topic come 3 to 5 at a time, each with a recommendation |
 | [AFK or HITL frontier](afk-hitl.md) | Mark a ticket AFK and an agent can take it alone; the rest need you. Open marked tickets get a badge |
 | [Split `status`, lint, graph JSON](implement-tickets.md#status-lint-and-graph-json) | Decisions and implementation counted apart |
 | [Start and goal in the viewer](start-and-goal.md) | A virtual start and a goal cloud holding the fog, where an item [clicks through](start-and-goal.md#click-through-the-fog) to the ticket that clears it |

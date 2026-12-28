@@ -24,7 +24,7 @@ The rest are optional extras under [`.optional/`](./.optional/): copy over which
 
 **User-invoked** skills are reached by typing their name, and their job is to orchestrate a session.
 
-- **[grill-me](./grill-me/SKILL.md)**: a relentless interview to sharpen a plan or design, one question at a time.
+- **[grill-me](./grill-me/SKILL.md)**: a relentless interview to sharpen a plan or design, a few related questions at a time.
 - **[grill-with-docs](./.optional/grill-with-docs/SKILL.md)**: grill-me plus live domain-model upkeep, updating `CONTEXT.md` and ADRs as decisions crystallise.
 - **[handoff](./.optional/handoff/SKILL.md)**: compact the current conversation into a handoff document (`.plan/handoffs/`) so a fresh agent can continue.
 - **[improve-codebase-architecture](./.optional/improve-codebase-architecture/SKILL.md)**: scan for deepening opportunities, present them as a visual HTML report, then grill through the chosen one.

@@ -6,6 +6,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 ## Planning through to implementation
 
 - [Implement tickets](implement-tickets.md): the build goes on the same map as the decisions.
+- [Grilling in batches](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/grill-me/SKILL.md): known questions on one topic come 3 to 5 at a time.
 - [AFK or HITL frontier](afk-hitl.md): see which tickets are marked for an agent to take alone.
 
 ## Where the map lives
