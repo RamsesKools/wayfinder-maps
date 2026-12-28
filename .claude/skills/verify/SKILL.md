@@ -24,7 +24,7 @@ take, 2 need you. Ticket 07 carries the PR chip, 09 is the frontier station.
 To write a new fixture: an effort dir with `map.md` + `tickets/NN-slug.md`.
 Ticket format: YAML frontmatter (`type:` research|prototype|grilling|task|implement,
 `blocked_by: [01]`, `claimed_by:` + `claimed_at:`, `undermined_by: [NN]`, `pr:` on
-implement only, `afk: true` on task only) then `# Title`, `## Question` (implement:
+implement only, `afk: true` for AFK) then `# Title`, `## Question` (implement:
 `## What to build` with `- [ ]` criteria); a `## Answer` section with prose =
 resolved, `## Ruled out` = out_of_scope. Map format: `# Name`, `## Destination`,
 `## Decisions so far`, `## Implemented so far`, `## Out of scope` (links to

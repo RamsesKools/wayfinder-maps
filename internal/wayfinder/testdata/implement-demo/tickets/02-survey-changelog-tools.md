@@ -1,5 +1,6 @@
 ---
 type: research
+afk: true
 blocked_by: []
 assets: [.plan/release-notes/assets/changelog-tools.md]
 ---

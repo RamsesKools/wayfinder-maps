@@ -1,5 +1,6 @@
 // The slide-in ticket detail panel: header, status chips, rendered markdown
 // body, and cross-ticket links that jump the star-map to another node.
+import {badgeOf} from "./category.js";
 import {S} from "./state.js";
 import {el, pad2, glyphSvg, isWebURL, linkOut, prLabel} from "./util.js";
 import {GLYPH} from "./theme.js";
@@ -128,10 +129,11 @@ export function fillPanel(n) {
   var meta = p.querySelector(".meta"); meta.innerHTML = "";
   meta.appendChild(el("span", "c " + (n.status === "out_of_scope" ? "oos" : n.status), n.status.replace(/_/g, " ")));
   if (n.type) meta.appendChild(el("span", "c type" + (n.kind === "implement" ? " impl" : ""), n.type));
-  if (n.status === "frontier") {
+  var badge = badgeOf(n);
+  if (n.status === "frontier" || badge) {
     var who = el("span", n.afk ? "c who afk" : "c who");
-    who.appendChild(glyphSvg(n.afk ? GLYPH.afk : GLYPH.hitl, "currentColor"));
-    who.appendChild(document.createTextNode(n.afk ? "agent can take" : "needs you"));
+    if (badge) who.appendChild(glyphSvg(GLYPH[badge], "currentColor"));
+    who.appendChild(document.createTextNode(n.status !== "frontier" ? badge.toUpperCase() : n.afk ? "agent can take" : "needs you"));
     meta.appendChild(who);
   }
   if (n.pr) meta.appendChild(prChip(n.pr));

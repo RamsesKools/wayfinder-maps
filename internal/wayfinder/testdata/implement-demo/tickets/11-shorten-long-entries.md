@@ -1,5 +1,6 @@
 ---
 type: grilling
+afk: false
 blocked_by: [08]
 ---
 

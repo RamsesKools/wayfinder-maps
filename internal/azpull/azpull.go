@@ -430,10 +430,10 @@ func (b *backend) ticket(it workItem) (mirror.Ticket, error) {
 	if err != nil {
 		return mirror.Ticket{}, err
 	}
-	typ, afk, outOfScope := tags(it.Fields.Tags)
+	typ, afk, hitl, outOfScope := tags(it.Fields.Tags)
 	t := mirror.Ticket{
 		Num: it.ID, URL: ticketURL(b.org, it.ID), Title: it.Fields.Title, Body: body,
-		Type: typ, AFK: afk, BlockedBy: it.linked("System.LinkTypes.Dependency-Reverse"),
+		Type: typ, AFK: afk, HITL: hitl, BlockedBy: it.linked("System.LinkTypes.Dependency-Reverse"),
 		Created: it.Fields.Created, Updated: it.Fields.Changed,
 		Closed:     category == "Completed" || category == "Removed",
 		NotPlanned: category == "Removed" || category == "Completed" && outOfScope,
@@ -457,7 +457,7 @@ func name(display string) string {
 }
 
 // tags reads the wayfinder:* tags. A ticket with no known type is a grilling one.
-func tags(field string) (typ string, afk, outOfScope bool) {
+func tags(field string) (typ string, afk, hitl, outOfScope bool) {
 	for _, tag := range strings.Split(field, ";") {
 		rest, ok := strings.CutPrefix(strings.ToLower(strings.TrimSpace(tag)), "wayfinder:")
 		if !ok {
@@ -466,6 +466,8 @@ func tags(field string) (typ string, afk, outOfScope bool) {
 		switch rest {
 		case "afk":
 			afk = true
+		case "hitl":
+			hitl = true
 		case "out-of-scope":
 			outOfScope = true
 		case "research", "prototype", "grilling", "task", "implement":
@@ -477,7 +479,7 @@ func tags(field string) (typ string, afk, outOfScope bool) {
 	if typ == "" {
 		typ = "grilling"
 	}
-	return typ, afk, outOfScope
+	return typ, afk, hitl, outOfScope
 }
 
 // explain turns an az failure into a message that says what to do next. az

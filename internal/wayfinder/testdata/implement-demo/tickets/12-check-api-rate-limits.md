@@ -1,5 +1,6 @@
 ---
 type: research
+afk: true
 blocked_by: []
 claimed_by: research-agent
 claimed_at: 2026-11-10T15:30:00Z

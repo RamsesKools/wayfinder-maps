@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchesCategory, catKey, countCategory, litCategory, isFinished } from "../web/js/category.js";
+import { matchesCategory, catKey, countCategory, litCategory, isFinished, badgeOf } from "../web/js/category.js";
 
 const nodes = [
   { num: 1, status: "frontier", kind: "decision", afk: true },
@@ -72,4 +72,16 @@ test("catKey is stable for equal categories and differs otherwise", () => {
 
 test("isFinished covers resolved and out of scope, never open work", () => {
   assert.deepEqual(nodes.filter(isFinished).map((n) => n.num), [3, 6, 7]);
+});
+
+test("badges go on open tickets: AFK, or explicitly marked HITL", () => {
+  for (const status of ["frontier", "claimed", "blocked"]) {
+    assert.equal(badgeOf({ status, afk: true }), "afk");
+    assert.equal(badgeOf({ status, hitlMarked: true }), "hitl");
+    assert.equal(badgeOf({ status }), null);
+  }
+  for (const status of ["resolved", "out_of_scope"]) {
+    assert.equal(badgeOf({ status, afk: true }), null);
+    assert.equal(badgeOf({ status, hitlMarked: true }), null);
+  }
 });

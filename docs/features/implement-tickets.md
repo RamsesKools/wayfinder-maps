@@ -1,6 +1,6 @@
 # Implement tickets
 
-A map no longer stops at the last decision: `implement` tickets put the build on the same graph.
+`implement` tickets put the build on the same graph as the decisions.
 
 - Each one ships in one repo, usually as one PR, with a `## What to build` body plus `- [ ]` acceptance criteria, and resolves when the work has shipped.
 - The optional `pr:` field links the PR when there is one.
@@ -18,7 +18,7 @@ New questions that turn up while building go on the same map as grilling, resear
 Implement tickets are hexagonal stations in an outer belt, and the ticket panel links the PR when there is one.
 The chip's icon shows where the PR lives, [GitHub or Azure DevOps](../guide/azure-devops.md#pr-links); any other host gets none.
 The viewer only turns `http(s)` URLs into links, so any other `pr:` value shows as an inert chip.
-They share the status colors of decisions: color shows status, shape shows type.
+Implement tickets share the status colors of decisions: color shows status, shape shows type.
 
 ![The star-map with teal implement stations in an outer belt and the HUD counting decisions and implementation apart](../images/demo.png)
 

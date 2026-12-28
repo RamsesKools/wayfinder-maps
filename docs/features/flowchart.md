@@ -30,7 +30,7 @@ The same button switches the [star map](settings.md#theme) too.
 ## What you see
 
 - Decision tickets are rounded rectangles, [implement tickets](implement-tickets.md) are hexagons.
-- Status colors match the star map, and frontier boxes carry the [AFK or HITL](afk-hitl.md) badge.
+- Status colors match the star map, and boxes carry the same [AFK and HITL](afk-hitl.md) badges.
 - Solid arrows come from resolved tickets, dashed ones are still waiting.
 - The goal is one box listing everything not yet specified, with the ticket that will clear each item, which you can [click through to](start-and-goal.md#click-through-the-fog).
 - Tickets without any blocking link sit together in a dashed [box of their own](#tickets-without-dependencies).
@@ -88,4 +88,4 @@ Click a box to open its ticket, as you would a star.
 
 The legend swaps the star and the station for the two box shapes.
 
-![The legend in flowchart mode: status colors, the two box shapes, and the AFK and HITL icons](../images/flowchart-legend.png)
+![The legend in flowchart mode: status colors, the two box shapes, the AFK and HITL icons](../images/flowchart-legend.png)

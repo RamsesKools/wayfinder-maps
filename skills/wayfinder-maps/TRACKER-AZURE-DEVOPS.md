@@ -121,7 +121,8 @@ Work item output holds email addresses, so always pass `--query` or `-o none`.
 |---|---|
 | Ticket number | Work item ID |
 | Type | `wayfinder:<type>` tag, exactly one |
-| AFK task | `wayfinder:afk` tag as well |
+| AFK | `wayfinder:afk` tag as well; without it the ticket is HITL |
+| Explicit HITL | `wayfinder:hitl` tag, only when the user asks; it wins over AFK |
 | Blocking | Predecessor link |
 | Claim | Assigned To on an open ticket |
 | `resolved` | A state in the `Completed` category |
@@ -204,7 +205,8 @@ An update **adds** the tags you pass and keeps the others:
 az boards work-item update --org "$ORG" --id <n> --fields "System.Tags=wayfinder:afk" -o none
 ```
 
-It can't remove one, so replace the whole field:
+`wayfinder:hitl` wins over `wayfinder:afk`, so to make a HITL ticket AFK, remove it as well.
+An update can't remove a tag, so replace the whole field:
 
 ```sh
 untag <id> <tag>

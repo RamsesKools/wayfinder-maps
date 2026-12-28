@@ -1,5 +1,6 @@
 ---
 type: implement
+afk: true
 blocked_by: [06, 08]
 ---
 

@@ -29,8 +29,8 @@ func TestBuildGraphImplementFields(t *testing.T) {
 		Map:  wayfinder.ParseMap("map.md", "# M\n\n## Destination\nD.\n"),
 		Tickets: []*wayfinder.Ticket{
 			graphTicket(1, wayfinder.TypeGrilling, true, "", false),
-			graphTicket(2, wayfinder.TypeImplement, true, "https://example.com/o/r/pull/2", false, 1),
-			graphTicket(3, wayfinder.TypeImplement, false, "", false, 1),
+			graphTicket(2, wayfinder.TypeImplement, true, "https://example.com/o/r/pull/2", true, 1),
+			graphTicket(3, wayfinder.TypeImplement, false, "", true, 1),
 			graphTicket(4, wayfinder.TypeGrilling, false, "", false),
 			graphTicket(5, wayfinder.TypeTask, false, "", true),
 			graphTicket(6, wayfinder.TypeResearch, false, "", false, 4),
@@ -89,10 +89,13 @@ func TestGraphJSONKeepsExistingFieldsAndOmitsEmptyPR(t *testing.T) {
 			t.Errorf("counts.%s missing", k)
 		}
 	}
-	for _, k := range []string{"num", "title", "type", "status", "rank", "undermined", "blockers", "body", "kind", "afk"} {
+	for _, k := range []string{"num", "title", "type", "status", "rank", "undermined", "blockers", "body", "kind", "afk", "hitlMarked"} {
 		if _, ok := doc.Nodes[0][k]; !ok {
 			t.Errorf("node.%s missing", k)
 		}
+	}
+	if got := string(doc.Nodes[0]["hitlMarked"]); got != "false" {
+		t.Errorf("unmarked node hitlMarked = %s", got)
 	}
 	if _, ok := doc.Nodes[0]["pr"]; ok {
 		t.Error("empty pr should be omitted")

@@ -43,7 +43,7 @@ Grandchildren are not tickets.
 
 | Mirror | Azure DevOps |
 | --- | --- |
-| ticket type and `afk` | `wayfinder:<type>` and `wayfinder:afk` tags, grilling without a type tag |
+| ticket type and `afk` | `wayfinder:<type>`, `wayfinder:afk` and `wayfinder:hitl` tags, grilling without a type tag |
 | body | Description |
 | `blocked_by` | Predecessor links only, so a Related link blocks nothing |
 | resolved | a state in the `Completed` category |

@@ -1,7 +1,7 @@
 # Maps kept as GitHub issues
 
 The wayfinder skill is tracker-agnostic: the same method can leave its map in an issue tracker rather than in `.plan/`.
-`wayfinder-maps pull` mirrors such a map back into the local layout, so `status`, `lint` and the viewer read it with no change to the reader; the tool still only knows about files.
+`wayfinder-maps pull` mirrors such a map back into the local layout, so `status`, `lint` and the viewer read it like any other map.
 The viewer can also [open a map from GitHub](../features/open-from-github.md) straight from the splash.
 
 Agents create and update the map by following the skill's [GitHub adapter](https://github.com/RamsesKools/wayfinder-maps/blob/main/skills/wayfinder-maps/TRACKER-GITHUB.md).
@@ -27,7 +27,7 @@ wayfinder-maps pull acme/widgets 10
 
 It is built into the binary, so a [release install](../install.md) can pull right away.
 The default out-dir is `.plan/<slug of the map's title>`, wiped and rewritten on each run.
-It is a cache, not a source, so nothing in it should be hand-edited and the directory belongs in the host repo's `.gitignore`.
+It is a cache, so don't edit it by hand, and add the directory to the host repo's `.gitignore`.
 A pull that fails part way leaves the previous mirror untouched.
 
 ## Prerequisites
@@ -165,11 +165,13 @@ The viewer shows the comments in the [ticket panel](../features/ticket-comments.
 - The map body's ticket references (issue URLs) are rewritten to `./tickets/NN-<slug>.md`, which is the only form Decisions-so-far is scanned for.
   `## Decisions so far`, `## Implemented so far` and `## Out of scope` are generated only when the map body carries no section of that name.
 
-The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true` (meaningful on a task only).
+The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true`; without it a ticket is HITL.
+`wayfinder:hitl` writes `afk: false`, which badges the ticket in the viewer while it is open, and wins over `wayfinder:afk`.
+A ticket with no type label is read as grilling, which is always HITL, so give an AFK ticket its type label too.
 For an implement issue `pull` reads its linked pull requests and writes `pr: <url>`, preferring a merged one; more than one linked PR prints a warning, since an implement ticket usually ships one PR.
 A closed implement issue gets `Shipped in <PR url>.` when a PR was found.
 Otherwise a closed issue gets `_Closed on GitHub; see its comments._` when it has comments, else `_Closed on GitHub with no answer comment._`.
 Either way an implement issue is listed under Implemented so far rather than Decisions so far.
 
-The mirror is one-directional and is a snapshot: claiming or resolving in the viewer changes nothing in the tracker, and a change made there shows up on the next pull.
+The mirror is a one-way snapshot: claiming or resolving in the viewer changes nothing in the tracker, and a change made there shows up on the next pull.
 `undermined_by` has no GitHub representation, so a mirrored map never paints an undermined node.

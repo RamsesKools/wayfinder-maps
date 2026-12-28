@@ -2,7 +2,7 @@
 
 The **Focus on unresolved** switch in the bottom bar dims every finished ticket, so what is still to do stands out on the map.
 
-It sits in the first column of the status chips, so it adds no row and the bar stays as tall as before.
+It sits in the first column of the status chips, so it adds no row to the bar.
 With implement tickets it stands left of the decisions and implement rows, without them between the resolved and claimed chips.
 
 ![The map with Focus on unresolved off: every ticket is shown at full strength](../images/focus-todo-off.png)

@@ -6,7 +6,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 ## Planning through to implementation
 
 - [Implement tickets](implement-tickets.md): the build goes on the same map as the decisions.
-- [AFK or HITL frontier](afk-hitl.md): see which ready tickets an agent can take alone.
+- [AFK or HITL frontier](afk-hitl.md): see which tickets are marked for an agent to take alone.
 
 ## Where the map lives
 

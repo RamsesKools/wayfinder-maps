@@ -1,5 +1,6 @@
 ---
 type: implement
+afk: true
 blocked_by: [06, 07]
 claimed_by: worker-2
 claimed_at: 2026-11-10T09:00:00Z

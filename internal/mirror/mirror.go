@@ -55,8 +55,10 @@ type Ticket struct {
 	URL         string
 	Title, Body string
 	// Type is a wayfinder ticket type.
-	Type      string
-	AFK       bool
+	Type string
+	AFK  bool
+	// HITL is an explicit mark, not just the lack of AFK; it wins over AFK.
+	HITL      bool
 	BlockedBy []int
 	// Created and Updated are RFC 3339 times.
 	Created, Updated   string
@@ -291,7 +293,9 @@ func (p *Puller) writeTicket(dir, tracker string, t Ticket, lists *sections) (st
 	if t.PR != "" {
 		fmt.Fprintf(&f, "pr: %s\n", t.PR)
 	}
-	if t.AFK {
+	if t.HITL {
+		f.WriteString("afk: false\n")
+	} else if t.AFK {
 		f.WriteString("afk: true\n")
 	}
 	if !t.Closed && t.Assignee != "" {

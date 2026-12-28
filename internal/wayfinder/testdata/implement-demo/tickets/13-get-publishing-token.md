@@ -1,5 +1,6 @@
 ---
 type: task
+afk: false
 blocked_by: []
 ---
 

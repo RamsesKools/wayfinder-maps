@@ -32,14 +32,15 @@ If a tool, a sign-in or reading the map fails, run `wayfinder-maps doctor <map U
 Create the labels once per repo (an "already exists" error is fine):
 
 ```sh
-for t in research prototype grilling task implement afk; do gh label create "wayfinder:$t"; done
+for t in research prototype grilling task implement afk hitl; do gh label create "wayfinder:$t"; done
 ```
 
 | Fact | On GitHub |
 |---|---|
 | Ticket number | Issue number |
 | Type | `wayfinder:<type>` label, exactly one |
-| AFK task | `wayfinder:afk` label as well |
+| AFK | `wayfinder:afk` label as well; without it the ticket is HITL |
+| Explicit HITL | `wayfinder:hitl` label, only when the user asks; it wins over AFK |
 | Blocking | Native "blocked by" |
 | Claim | Assignee on an open issue |
 | `resolved` | Closed as completed |
@@ -72,6 +73,10 @@ A fog patch is one bullet, with the anchor only if you know which open ticket cl
 
 ```sh
 gh issue create --parent <map> --label wayfinder:<type> --title "<title>" --body-file ticket.md
+# AFK tickets also get: --label wayfinder:afk
+# Tickets the user asks to be called out as theirs: --label wayfinder:hitl
+# Mark an existing ticket AFK; wayfinder:hitl wins, so remove it first if set:
+gh issue edit <n> --add-label wayfinder:afk   # --remove-label wayfinder:hitl
 ```
 
 The body is `## Question`, or for an implement ticket `## What to build` with acceptance criteria.

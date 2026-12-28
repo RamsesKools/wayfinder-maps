@@ -96,7 +96,7 @@ func TestDoctorHints(t *testing.T) {
 	writeFile(t, filepath.Join(d.repo, ".gitignore"), ".plan/\n")
 	d.gh = func(token string, args ...string) ([]byte, error) {
 		if strings.Contains(strings.Join(args, " "), "labels") {
-			return []byte("wayfinder:research\nwayfinder:prototype\nwayfinder:grilling\nwayfinder:task\nwayfinder:implement\nwayfinder:afk\n"), nil
+			return []byte("wayfinder:research\nwayfinder:prototype\nwayfinder:grilling\nwayfinder:task\nwayfinder:implement\nwayfinder:afk\nwayfinder:hitl\n"), nil
 		}
 		return readingGH(nil)(token, args...)
 	}

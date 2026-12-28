@@ -1,4 +1,5 @@
 // The painter contract, run against a canvas that records what is drawn.
+import { badgeOf } from "../web/js/category.js";
 import { col } from "../web/js/theme.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -71,6 +72,16 @@ for (const style of ["starmap", "flowchart"]) {
     const p = load(style);
     const s = w2s(style === "flowchart" ? S.flow.start : S.startPt);
     assert.equal(p.hit(s.x, s.y), "start");
+  });
+
+  test(`${style}: badges are on open AFK and marked HITL tickets only`, () => {
+    const p = load(style);
+    S.cam.s = S.ec.s = 1;
+    p.world(1);
+    const badges = calls.filter((c) => c.op === "fill" && c.args[1] === "evenodd").length;
+    assert.ok(S.nodes.some((n) => n.afk && n.status === "resolved"));
+    assert.ok(S.nodes.some((n) => !n.afk && !n.hitlMarked && n.status === "frontier"));
+    assert.equal(badges, S.nodes.filter((n) => badgeOf(n)).length);
   });
 
   test(`${style}: a faded out map draws nothing visible`, () => {
