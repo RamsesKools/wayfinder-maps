@@ -2,7 +2,10 @@
 // (tags) and from a `Wayfinder:` line ending its description.
 package marks
 
-import "strings"
+import (
+	"strings"
+	"unicode"
+)
 
 // The map styles.
 const (
@@ -45,6 +48,9 @@ type Item struct {
 	Broken bool
 }
 
+// Untyped reports marks that name no type, so TicketType guesses one.
+func (i Item) Untyped() bool { return i.Info != None && i.Type == "" }
+
 // Style is the map style a map item declares, "" when it is unmarked.
 func (i Item) Style() string {
 	switch {
@@ -83,8 +89,10 @@ func (m *Marks) add(word string) bool {
 var bare = strings.NewReplacer("**", "", "__", "", "`", "")
 
 // splitLine reads the last non-empty line of body; rest is body without it.
+func blank(r rune) bool { return unicode.IsSpace(r) || r == '\u200b' || r == '\ufeff' }
+
 func splitLine(body string) (m Marks, rest string, ok, broken bool) {
-	text := strings.TrimRight(body, " \t\r\n")
+	text := strings.TrimRightFunc(body, blank)
 	at := strings.LastIndexByte(text, '\n') + 1
 	line := strings.TrimSpace(bare.Replace(text[at:]))
 	if len(line) < len(prefix) || !strings.EqualFold(line[:len(prefix)], prefix) {
@@ -101,7 +109,7 @@ func splitLine(body string) (m Marks, rest string, ok, broken bool) {
 	if m == (Marks{}) {
 		return Marks{}, body, false, true
 	}
-	return m, strings.TrimRight(text[:at], " \t\r\n"), true, false
+	return m, strings.TrimRightFunc(text[:at], blank), true, false
 }
 
 // fromLabels reads the wayfinder:* labels; others are ignored.
@@ -121,6 +129,8 @@ func Read(labels []string, body string) Item {
 	line, rest, ok, broken := splitLine(body)
 	out := label.OutOfScope || line.OutOfScope
 	label.OutOfScope, line.OutOfScope = false, false
+	// A line that only rules the item out says nothing to compare.
+	ok = ok && line != (Marks{})
 	item := Item{Marks: label, Body: rest, Broken: broken}
 	switch {
 	case label == (Marks{}) && !ok:

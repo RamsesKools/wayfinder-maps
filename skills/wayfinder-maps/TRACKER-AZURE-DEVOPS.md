@@ -34,7 +34,7 @@ az devops project show --org "$ORG" --project "$PROJECT" --query capabilities.pr
 
 ## Setup
 
-You need `az` with the `azure-devops` extension, `jq` and `wayfinder-maps` 0.59 or later.
+You need `az` with the `azure-devops` extension, `jq` and `wayfinder-maps` 0.62 or later.
 Sign in with `az login --allow-no-subscriptions`: no PAT and no MCP.
 `az` and `pull` both inherit your environment, so `AZURE_CONFIG_DIR` and `AZURE_EXTENSION_DIR` work.
 If the login expired, ask the user to sign in again.

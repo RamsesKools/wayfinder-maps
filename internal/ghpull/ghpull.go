@@ -356,7 +356,7 @@ func (b *backend) ticket(t issue) (mirror.Ticket, error) {
 	mark := read(t)
 	out := mirror.Ticket{
 		Num: t.Number, URL: IssueURL(b.src.Repo, t.Number), Title: t.Title, Body: mark.Body,
-		Type: mark.TicketType(), AFK: mark.AFK, HITL: mark.HITL, Info: mark.Info, BrokenLine: mark.Broken,
+		Type: mark.TicketType(), AFK: mark.AFK, HITL: mark.HITL, Info: mark.Info, BrokenLine: mark.Broken, Untyped: mark.Untyped(),
 		Created: t.CreatedAt, Updated: t.UpdatedAt, Comments: comments,
 		Closed: t.State == "closed", NotPlanned: t.StateReason == "not_planned" || mark.OutOfScope,
 	}

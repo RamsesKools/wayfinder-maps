@@ -45,6 +45,25 @@ func TestDoctorFixAsksAStyleForABlockWithout(t *testing.T) {
 	want(t, d.read("AGENTS.md"), "Map style for new maps: labels.")
 }
 
+func TestDoctorFixWritesNothingOnAnUnknownStyle(t *testing.T) {
+	d := newDoc(t).skills().gitRepo("git@github.com:acme/widgets.git")
+	text := block("github", "acme/widgets", "") + "\n"
+	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), text)
+
+	_, out := d.run("y\nnone\n", true, "--fix")
+
+	want(t, out, `unknown map style "none", nothing written`)
+	if got := d.read("AGENTS.md"); got != text {
+		t.Errorf("AGENTS.md changed:\n%s", got)
+	}
+}
+
+func TestStyleIsReadWithBackticks(t *testing.T) {
+	if got := (workRepo{text: "Map style for new maps: `no-labels`."}).style(); got != "no-labels" {
+		t.Errorf("style = %q", got)
+	}
+}
+
 func TestDoctorHintsAMapThatDiffersFromTheRepo(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("")
 	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets", "no-labels")+"\n")

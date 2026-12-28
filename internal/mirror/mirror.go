@@ -67,7 +67,9 @@ type Ticket struct {
 	// Info and BrokenLine say where the type and AFK mark come from, see package marks.
 	Info       string
 	BrokenLine bool
-	BlockedBy  []int
+	// Untyped says the marks name no type, so Type is a guess.
+	Untyped   bool
+	BlockedBy []int
 	// Created and Updated are RFC 3339 times.
 	Created, Updated   string
 	Assignee, PR       string
@@ -324,6 +326,9 @@ func (p *Puller) writeTicket(dir, tracker string, t Ticket, lists *sections) (st
 	}
 	if t.BrokenLine {
 		f.WriteString("line: broken\n")
+	}
+	if t.Untyped {
+		f.WriteString("untyped: true\n")
 	}
 	if !t.Closed && t.Assignee != "" {
 		fmt.Fprintf(&f, "claimed_by: %s\nclaimed_at: %s\n", t.Assignee, t.Updated)

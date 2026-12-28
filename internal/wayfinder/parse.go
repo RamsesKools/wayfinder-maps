@@ -64,6 +64,7 @@ type Ticket struct {
 	// Info and BrokenLine are where pull read the type and AFK mark from; empty for a local map.
 	Info       string
 	BrokenLine bool
+	Untyped    bool
 
 	Legacy       bool   // loose "Type:" header rather than YAML frontmatter
 	StoredStatus Status // a deprecated `status:` field, if the file still carries one
@@ -372,7 +373,7 @@ func ParseTicket(path, filename, src string) (*Ticket, error) {
 	t.Type = Type(strings.ToLower(kv["type"]))
 	t.ClaimedBy = kv["claimed_by"]
 	t.ClaimedAt = kv["claimed_at"]
-	t.Info, t.BrokenLine = kv["info"], kv["line"] == "broken"
+	t.Info, t.BrokenLine, t.Untyped = kv["info"], kv["line"] == "broken", kv["untyped"] == "true"
 	t.Assets = splitList(kv["assets"])
 	t.PR = kv["pr"]
 	t.Created, _ = time.Parse(time.RFC3339, kv["created"])

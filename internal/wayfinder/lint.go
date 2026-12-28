@@ -327,7 +327,7 @@ func lintMarks(e *Effort, hints bool, add func(Level, string, int, string, ...an
 	}
 	style, mp := e.Map.Style, e.Map.Path
 	const words = "research, prototype, grilling, task, implement, afk, hitl, out-of-scope, map or no-labels"
-	const broken = "the description ends in a Wayfinder line with an unknown word, so it reads as prose: use " + words
+	const broken = "the description ends in a Wayfinder line with no or an unknown word, so it reads as prose: use " + words
 	if e.Map.BrokenLine {
 		add(Hint, mp, 0, broken)
 	}
@@ -350,8 +350,15 @@ func lintMarks(e *Effort, hints bool, add func(Level, string, int, string, ...an
 		add(level, mp, 0, "the map's labels and Wayfinder line disagree, and the labels win: fix or remove the line")
 	}
 	for _, t := range e.Tickets {
+		if t.Untyped {
+			add(level, t.Path, 0, "the marks name no type, read as a task: add the type")
+		}
 		if t.Info == marks.Conflict {
-			add(level, t.Path, 0, "labels and Wayfinder line disagree, and the labels win: fix or remove the line")
+			fix := "fix or remove the line"
+			if style == marks.NoLabels {
+				fix = "put the right words in the line and remove the labels"
+			}
+			add(level, t.Path, 0, "labels and Wayfinder line disagree, and the labels win: %s", fix)
 		}
 		switch {
 		case t.Info == marks.None:
@@ -365,7 +372,7 @@ func lintMarks(e *Effort, hints bool, add func(Level, string, int, string, ...an
 			add(level, t.Path, 0, "unmarked ticket, read as a task: %s", how)
 		case style == marks.Labels && t.Info == marks.Line:
 			add(Warn, t.Path, 0, "has no wayfinder label (tag) on a labels map: add the ones its line names")
-		case style == marks.NoLabels && t.Info != marks.Line:
+		case style == marks.NoLabels && (t.Info == marks.Label || t.Info == marks.Both):
 			add(Warn, t.Path, 0, "has a wayfinder label (tag) on a label-free map: move it to the Wayfinder line and remove it")
 		case style == marks.Labels && t.Info == marks.Both && hints:
 			add(Hint, t.Path, 0, "the Wayfinder line repeats the labels: it can be removed")

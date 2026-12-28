@@ -25,7 +25,7 @@ If `doctor --fix` wrote the section, keep your lines below its `<!-- wayfinder-m
 
 ## Setup
 
-You need `gh` 2.94 or later, logged in, and `wayfinder-maps`.
+You need `gh` 2.94 or later, logged in, and `wayfinder-maps` (0.62 or later for a label-free map).
 Every `gh` command below also needs `-R <owner>/<repo>`.
 If the active `gh` account is the wrong one, put `GH_TOKEN="$(gh auth token --user <login>)"` before each `gh` (inside the label loop too), and pass `--account <login>` to `pull`.
 Don't use `gh auth switch`: it changes the account for every other session.

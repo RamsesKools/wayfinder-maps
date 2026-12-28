@@ -47,7 +47,7 @@ $ wayfinder-maps lint .plan/worm-bin
 0 error(s), 0 warning(s), 1 hint(s)
 ```
 
-On a marked map, `lint` warns when a label and a line disagree, when a ticket doesn't match the map's style, and about an unmarked ticket.
+On a marked map, `lint` warns when a label and a line disagree, when a ticket doesn't match the map's style, and about an unmarked ticket or one whose marks name no type.
 
 ```console
 $ wayfinder-maps lint .plan/worm-bin

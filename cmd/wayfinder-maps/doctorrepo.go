@@ -26,7 +26,7 @@ var (
 	startRE   = regexp.MustCompile(`(?m)^` + blockStart + `[ \t\r]*$`)
 	endRE     = regexp.MustCompile(`(?m)^` + blockEnd + `[ \t\r]*$`)
 	sectionRE = regexp.MustCompile(`(?m)^## Wayfinder maps\s*$`)
-	styleRE   = regexp.MustCompile(`Map style for new maps: (no-labels|labels)\b`)
+	styleRE   = regexp.MustCompile("Map style for new maps: `?(no-labels|labels)\\b")
 	blockOnRE = regexp.MustCompile("on `([^`]+)`")
 )
 

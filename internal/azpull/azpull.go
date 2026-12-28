@@ -444,7 +444,7 @@ func (b *backend) ticket(it workItem) (mirror.Ticket, error) {
 	}
 	t := mirror.Ticket{
 		Num: it.ID, URL: ticketURL(b.org, it.ID), Title: it.Fields.Title, Body: mark.Body,
-		Type: mark.TicketType(), AFK: mark.AFK, HITL: mark.HITL, Info: mark.Info, BrokenLine: mark.Broken, BlockedBy: it.linked("System.LinkTypes.Dependency-Reverse"),
+		Type: mark.TicketType(), AFK: mark.AFK, HITL: mark.HITL, Info: mark.Info, BrokenLine: mark.Broken, Untyped: mark.Untyped(), BlockedBy: it.linked("System.LinkTypes.Dependency-Reverse"),
 		Created: it.Fields.Created, Updated: it.Fields.Changed,
 		Closed:     category == "Completed" || category == "Removed",
 		NotPlanned: category == "Removed" || category == "Completed" && mark.OutOfScope,

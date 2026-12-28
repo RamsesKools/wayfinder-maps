@@ -44,7 +44,7 @@ func TestLintOfAMarkedMap(t *testing.T) {
 	wantDiags(t, found(marked("labels", &Ticket{Info: "line"}, &Ticket{Info: "conflict"}, &Ticket{Info: "none"}), false),
 		"warn has no wayfinder label", "warn disagree", "warn unmarked")
 	wantDiags(t, found(marked("no-labels", &Ticket{Info: "label"}, &Ticket{Info: "both"}, &Ticket{Info: "conflict"}), false),
-		"warn label-free", "warn label-free", "warn label-free", "warn disagree")
+		"warn label-free", "warn label-free", "warn put the right words")
 	wantDiags(t, found(marked("labels", &Ticket{Info: "both"}), true), "hint repeats")
 }
 
@@ -53,6 +53,12 @@ func TestLintOfAnUnmarkedMapIsOneHint(t *testing.T) {
 
 	wantDiags(t, found(e, false), "hint not marked")
 	wantDiags(t, found(e, true), "hint not marked", "hint unmarked", "hint disagree")
+}
+
+func TestLintWarnsOnAMarkWithoutAType(t *testing.T) {
+	wantDiags(t, found(marked("labels", &Ticket{Info: "label", Untyped: true}), false), "warn no type")
+	wantDiags(t, found(marked("no-labels", &Ticket{Info: "line", Untyped: true}), false), "warn no type")
+	wantDiags(t, found(marked("", &Ticket{Info: "line", Untyped: true}), true), "hint not marked", "hint no type")
 }
 
 func TestLintHintsABrokenLine(t *testing.T) {
