@@ -48,6 +48,7 @@
     if (navigator.connection?.saveData) return;
     document.querySelectorAll("img.look").forEach((img) => {
       img.fetchPriority = "low";
+      img.decoding = "sync";
       img.loading = "eager";
     });
   };
