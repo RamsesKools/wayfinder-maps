@@ -89,7 +89,7 @@ func TestGraphJSONKeepsExistingFieldsAndOmitsEmptyPR(t *testing.T) {
 			t.Errorf("counts.%s missing", k)
 		}
 	}
-	for _, k := range []string{"num", "title", "type", "status", "rank", "undermined", "blockers", "body", "kind", "afk"} {
+	for _, k := range []string{"num", "title", "type", "status", "rank", "undermined", "blockers", "body", "kind", "afk", "hitlMarked"} {
 		if _, ok := doc.Nodes[0][k]; !ok {
 			t.Errorf("node.%s missing", k)
 		}

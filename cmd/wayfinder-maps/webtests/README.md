@@ -42,7 +42,7 @@ To make one, serve a map and trim the response (match the port if you set `PORT`
 ```sh
 go run ./cmd/wayfinder-maps serve   # in another terminal
 curl -sfG http://localhost:7777/api/graph --data-urlencode "effort=<absolute map dir>" |
-  jq '{name, nodes: [.nodes[] | {num, title, type, kind, status, afk, blockers: (.blockers // [])}], fog: (.fog // [])}'
+  jq '{name, nodes: [.nodes[] | {num, title, type, kind, status, afk, hitlMarked, blockers: (.blockers // [])}], fog: (.fog // [])}'
 ```
 
 The server sends `null` for empty lists and this turns them into `[]`, so cover `null` in the test itself.

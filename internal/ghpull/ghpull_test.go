@@ -442,17 +442,19 @@ func TestTicketTypeAFK(t *testing.T) {
 		labels []string
 		typ    string
 		afk    bool
+		hitl   bool
 	}{
-		{[]string{"wayfinder:implement"}, "implement", false},
-		{[]string{"wayfinder:afk", "wayfinder:implement"}, "implement", true},
-		{[]string{"wayfinder:research", "wayfinder:afk"}, "research", true},
+		{[]string{"wayfinder:implement"}, "implement", false, false},
+		{[]string{"wayfinder:afk", "wayfinder:implement"}, "implement", true, false},
+		{[]string{"wayfinder:research", "wayfinder:afk"}, "research", true, false},
+		{[]string{"wayfinder:hitl", "wayfinder:task"}, "task", false, true},
 	} {
 		var i issue
 		for _, name := range tc.labels {
 			i.Labels.Nodes = append(i.Labels.Nodes, label{Name: name})
 		}
-		if typ, afk := ticketType(i); typ != tc.typ || afk != tc.afk {
-			t.Errorf("%v: type %q afk %v, want %q %v", tc.labels, typ, afk, tc.typ, tc.afk)
+		if typ, afk, hitl := ticketType(i); typ != tc.typ || afk != tc.afk || hitl != tc.hitl {
+			t.Errorf("%v: type %q afk %v hitl %v, want %q %v %v", tc.labels, typ, afk, hitl, tc.typ, tc.afk, tc.hitl)
 		}
 	}
 }

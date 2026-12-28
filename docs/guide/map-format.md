@@ -39,6 +39,7 @@ Its **Answer** records what shipped and links the PR or commit when there is one
 The map indexes it under **Implemented so far**, the counterpart of Decisions-so-far, see [Implement tickets](../features/implement-tickets.md).
 
 A ticket is AFK (an agent can take it) only with `afk: true`; every other ticket is HITL, and grilling always is.
+Writing `afk: false` out also puts a HITL badge on the ticket in the viewer.
 
 ## Status is derived
 

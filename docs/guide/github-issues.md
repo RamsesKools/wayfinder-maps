@@ -166,6 +166,7 @@ The viewer shows the comments in the [ticket panel](../features/ticket-comments.
   `## Decisions so far`, `## Implemented so far` and `## Out of scope` are generated only when the map body carries no section of that name.
 
 The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true`; without it a ticket is HITL.
+`wayfinder:hitl` writes `afk: false`, which badges the ticket in the viewer, and wins over `wayfinder:afk`.
 For an implement issue `pull` reads its linked pull requests and writes `pr: <url>`, preferring a merged one; more than one linked PR prints a warning, since an implement ticket usually ships one PR.
 A closed implement issue gets `Shipped in <PR url>.` when a PR was found.
 Otherwise a closed issue gets `_Closed on GitHub; see its comments._` when it has comments, else `_Closed on GitHub with no answer comment._`.

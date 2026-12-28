@@ -13,6 +13,12 @@ export function isFinished(n) {
   return n.status === "resolved" || n.status === "out_of_scope";
 }
 
+// badgeOf names the icon a ticket carries on the map: "afk", "hitl" or null.
+export function badgeOf(n) {
+  if (isFinished(n)) return null;
+  return n.afk ? "afk" : n.hitlMarked ? "hitl" : null;
+}
+
 export function catKey(c) {
   return [c.kind || "", c.status || "", c.afk == null ? "" : String(c.afk)].join("|");
 }

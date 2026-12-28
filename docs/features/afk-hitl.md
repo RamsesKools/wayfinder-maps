@@ -6,6 +6,7 @@ A hub session can then hand the AFK ones to parallel workers while you grill thr
 - A ticket is AFK only with `afk: true`, or the `wayfinder:afk` label or tag on GitHub and Azure DevOps.
 - Every other ticket is HITL, whatever its type.
 - Grilling is always HITL.
+- To call a ticket out as yours, mark it `afk: false`, or label or tag it `wayfinder:hitl`. It wins over `wayfinder:afk`.
 
 The skill steers tickets towards AFK and marks one only when you agree.
 An AFK agent takes the work to completion, such as a PR ready to merge, and links it from the ticket, which stays AFK.
@@ -19,7 +20,8 @@ Frontier — ready to claim, first by number wins (1 AFK, 0 HITL):
   14  Add the empty-day card                          implement  AFK
 ```
 
-In the viewer, every AFK ticket carries an agent badge and HITL tickets carry none.
-The bottom bar legend counts how many agents can take (AFK, agent icon) and how many need you (HITL).
+In the viewer, open AFK tickets carry an agent badge and open tickets explicitly marked HITL carry a person badge.
+Other HITL tickets, and resolved or out of scope ones, carry none.
+The bottom bar legend counts how many agents can take (AFK, agent icon) and how many need you (HITL, person icon), marked or not.
 
-![The star-map with an agent badge on every AFK ticket](../images/demo.png)
+![The star-map with agent badges on open AFK tickets and person badges on marked HITL ones](../images/demo.png)

@@ -145,11 +145,11 @@ type labelled struct {
 }
 
 // hasWayfinderChild reports whether any child carries a wayfinder:<type> label
-// (wayfinder:afk is a modifier, not a type).
+// (wayfinder:afk and wayfinder:hitl are modifiers, not types).
 func hasWayfinderChild(children []labelled) bool {
 	for _, c := range children {
 		for _, l := range c.Labels.Nodes {
-			if rest, ok := strings.CutPrefix(l.Name, "wayfinder:"); ok && rest != "" && rest != "afk" {
+			if rest, ok := strings.CutPrefix(l.Name, "wayfinder:"); ok && rest != "" && rest != "afk" && rest != "hitl" {
 				return true
 			}
 		}

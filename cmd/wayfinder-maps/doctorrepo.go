@@ -144,7 +144,7 @@ func ignored(root string) bool {
 	return true
 }
 
-var ticketLabels = []string{"research", "prototype", "grilling", "task", "implement", "afk"}
+var ticketLabels = []string{"research", "prototype", "grilling", "task", "implement", "afk", "hitl"}
 
 func labelHint(r *report, repo string, b mirror.Backend) {
 	l, ok := b.(interface{ Labels() ([]string, error) })

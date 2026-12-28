@@ -244,10 +244,14 @@ func TestPullMirrorsTheChildrenOfTheMap(t *testing.T) {
 		mapItem("## Destination\n\nIt waters itself.\n", 4, 2, 3),
 		item{id: 2, title: "Pick a sensor", state: "Done", tags: "wayfinder:research", body: "## Question\n\nWhich?\n", format: "markdown"},
 		item{id: 3, title: "Order parts", state: "Doing", tags: "greenhouse; Wayfinder:Task; wayfinder:afk", assignee: "Pat Jones", blocks: []int{2}, related: []int{4}},
-		item{id: 4, title: "Sketch", state: "Fixed", children: []int{9}},
+		item{id: 4, title: "Sketch", state: "Fixed", tags: "wayfinder:afk; wayfinder:hitl", children: []int{9}},
 	)
 
 	r := pull(t, f)
+
+	if tk := r.effort.ByNum(4); tk.AFKFlag || !tk.HITLMarked() {
+		t.Error("with both marks, HITL does not win")
+	}
 
 	var got []string
 	for _, tk := range r.effort.Tickets {

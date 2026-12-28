@@ -401,6 +401,7 @@ type nodeDoc struct {
 	Kind         string       `json:"kind"` // decision|implement
 	PR           string       `json:"pr,omitempty"`
 	AFK          bool         `json:"afk"`
+	HITLMarked   bool         `json:"hitlMarked"`
 	Status       string       `json:"status"` // resolved|claimed|frontier|blocked|out_of_scope
 	Rank         int          `json:"rank"`
 	Created      int64        `json:"created,omitempty"` // unix seconds
@@ -538,6 +539,7 @@ func buildGraph(e *wayfinder.Effort) graphDoc {
 			Kind:         kindOf(t),
 			PR:           t.PR,
 			AFK:          t.AFK(),
+			HITLMarked:   t.HITLMarked(),
 			Status:       displayStatus(t, frontier),
 			Rank:         rank[t.Num],
 			Created:      at,

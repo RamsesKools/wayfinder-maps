@@ -4,7 +4,7 @@ Upstream ships a `wayfinder-pull` script that mirrors a map kept as GitHub issue
 Here it is a subcommand of the binary, with more on top:
 
 - an issue or repo [URL pasted from the browser](#paste-a-url) works;
-- the `wayfinder:implement` and `wayfinder:afk` labels and the linked PRs are imported;
+- the `wayfinder:implement`, `wayfinder:afk` and `wayfinder:hitl` labels and the linked PRs are imported;
 - the open map [refreshes itself](#auto-refresh) when it changes on GitHub or Azure DevOps;
 - `--account <gh-user>` pulls as another logged-in `gh` account, stored for later refreshes;
 - a progress bar on a terminal, plain `pulled N/M items` lines in CI;

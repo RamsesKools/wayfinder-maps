@@ -272,7 +272,7 @@ func (b *backend) complete(t *issue) error {
 	if err := drain(b, subject, t.ID, blockerConn, &t.BlockedBy); err != nil {
 		return err
 	}
-	if typ, _ := ticketType(*t); typ == "implement" {
+	if typ, _, _ := ticketType(*t); typ == "implement" {
 		if err := drain(b, subject, t.ID, prConn, &t.PRs); err != nil {
 			return err
 		}
@@ -353,7 +353,7 @@ func (b *backend) ticket(t issue) (mirror.Ticket, error) {
 		Created: t.CreatedAt, Updated: t.UpdatedAt, Comments: comments,
 		Closed: t.State == "closed", NotPlanned: t.StateReason == "not_planned",
 	}
-	out.Type, out.AFK = ticketType(t)
+	out.Type, out.AFK, out.HITL = ticketType(t)
 	if len(t.Assignees.Nodes) > 0 {
 		out.Assignee = t.Assignees.Nodes[0].Login
 	}
@@ -422,14 +422,18 @@ func (b *backend) fetchComments(num int) ([]wayfinder.Comment, error) {
 	return out, nil
 }
 
-// ticketType is the first wayfinder:<type> label other than afk; anything
-// unknown is a grilling ticket.
-func ticketType(t issue) (typ string, afk bool) {
+// ticketType is the first wayfinder:<type> label other than afk and hitl;
+// anything unknown is a grilling ticket.
+func ticketType(t issue) (typ string, afk, hitl bool) {
 	typ = "grilling"
 	found := false
 	for _, l := range t.Labels.Nodes {
-		if l.Name == "wayfinder:afk" {
+		switch l.Name {
+		case "wayfinder:afk":
 			afk = true
+			continue
+		case "wayfinder:hitl":
+			hitl = true
 			continue
 		}
 		if rest, ok := strings.CutPrefix(l.Name, "wayfinder:"); ok && !found {
@@ -441,5 +445,5 @@ func ticketType(t issue) (typ string, afk bool) {
 	default:
 		typ = "grilling"
 	}
-	return typ, afk
+	return typ, afk, hitl
 }

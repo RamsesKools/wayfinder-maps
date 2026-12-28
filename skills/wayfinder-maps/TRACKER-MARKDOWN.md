@@ -62,6 +62,7 @@ afk: true                            # optional: an agent can take it alone, not
 A closing section — `## Answer`, or `## Ruled out` — is appended on closure, not written up front. Assets are saved in the repo, linked from `assets:`, and not pasted in.
 
 A ticket is AFK only with `afk: true`, whatever its type; without it (or with `afk: false`) it is HITL. Grilling is always HITL.
+Write `afk: false` only when the user asks for the ticket to be called out as theirs: the viewer badges it.
 
 ### Implement tickets
 

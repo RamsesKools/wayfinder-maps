@@ -89,7 +89,7 @@ A resolved ticket sometimes rests on a premise that a later ticket destroys. Mar
 
 Every ticket is either **HITL** — human in the loop, worked *with* a human who speaks for themselves — or **AFK**, driven by the agent alone. A HITL ticket only resolves through that live exchange; the agent never stands in for the human's side of it (a grilling agent that answers its own questions has broken this).
 
-A ticket is AFK only when it is marked so (the adapter says how), whatever its type; every unmarked ticket is HITL. Grilling is always HITL. Steer tickets towards AFK: shape each one so an agent can finish it alone, propose the mark, and set it only once the user agrees.
+A ticket is AFK only when it is marked so (the adapter says how), whatever its type; every unmarked ticket is HITL. Grilling is always HITL. When the user specifically asks for a ticket to be theirs, also mark it HITL (the adapter says how), so the viewer badges it. Steer tickets towards AFK: shape each one so an agent can finish it alone, propose the mark, and set it only once the user agrees.
 
 AFK means the agent takes the work to completion, for example a PR ready to be merged, and links it from the ticket. The ticket stays AFK. Whether and when a PR is merged follows the project's own rules.
 

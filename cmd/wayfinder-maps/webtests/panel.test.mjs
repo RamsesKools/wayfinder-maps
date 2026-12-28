@@ -68,19 +68,24 @@ test("the PR chip draws the icon of where the PR lives, whatever the map's track
   }
 });
 
-test("the panel says AFK on every AFK ticket, and who can take a frontier one", () => {
-  const who = (status, afk) => {
+test("the panel says who can take a frontier ticket, and repeats the badge on other open ones", () => {
+  const who = (status, afk, hitlMarked) => {
     reset();
     S.nodes = [];
     S.graph = { name: "m", body: "" };
-    fillPanel({ num: 1, title: "t", status, afk, body: "" });
-    return all(panel.querySelector(".meta")).map((e) => e.textContent).filter((t) => ["AFK", "agent can take", "needs you"].includes(t));
+    fillPanel({ num: 1, title: "t", status, afk, hitlMarked, body: "" });
+    return all(panel.querySelector(".meta")).map((e) => e.textContent).filter((t) => ["AFK", "HITL", "agent can take", "needs you"].includes(t));
   };
   assert.deepEqual(who("frontier", true), ["agent can take"]);
   assert.deepEqual(who("frontier", false), ["needs you"]);
-  for (const status of ["blocked", "claimed", "resolved", "out_of_scope"]) {
+  for (const status of ["blocked", "claimed"]) {
     assert.deepEqual(who(status, true), ["AFK"], status);
+    assert.deepEqual(who(status, false, true), ["HITL"], status);
     assert.deepEqual(who(status, false), [], status);
+  }
+  for (const status of ["resolved", "out_of_scope"]) {
+    assert.deepEqual(who(status, true), [], status);
+    assert.deepEqual(who(status, false, true), [], status);
   }
 });
 

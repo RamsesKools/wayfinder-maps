@@ -70,6 +70,11 @@ func (t *Ticket) EmptyClosing() bool {
 	return (t.AnswerHeading && !t.HasAnswer) || (t.RuledOutHeading && !t.HasRuledOut)
 }
 
+// HITLMarked reports an explicit `afk: false`, which the viewer badges.
+func (t *Ticket) HITLMarked() bool {
+	return strings.EqualFold(t.AFKRaw, "false")
+}
+
 // AFK reports whether an agent can take the ticket alone. Grilling never is: it needs the human's answers.
 func (t *Ticket) AFK() bool {
 	return t.AFKFlag && t.Type != TypeGrilling

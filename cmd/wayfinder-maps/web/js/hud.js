@@ -183,13 +183,13 @@ function legendGlyph(group, path, color, txt, cat) {
   b.appendChild(s); b.appendChild(document.createTextNode(txt)); group.appendChild(b);
 }
 
-// frontierIcons adds the AFK and HITL counts to the legend, the AFK one with the agent glyph.
+// frontierIcons adds the AFK and HITL counts to the legend, with their map glyphs.
 function frontierIcons(lg, f) {
   var P = palette(S.light);
-  [[f.afk, GLYPH.afk, P.afk, true, f.afk === 1 ? "agent can take" : "agents can take", "AFK"], [f.hitl, null, null, false, "needs you", "HITL"]].forEach(function(p) {
+  [[f.afk, GLYPH.afk, P.afk, true, f.afk === 1 ? "agent can take" : "agents can take", "AFK"], [f.hitl, GLYPH.hitl, P.hitl, false, "needs you", "HITL"]].forEach(function(p) {
     if (!p[0]) return;
     var b = catEl("", {status: "frontier", afk: p[3]});
-    if (p[1]) b.appendChild(glyphSvg(p[1], p[2]));
+    b.appendChild(glyphSvg(p[1], p[2]));
     b.appendChild(document.createTextNode(p[5] + " " + p[0]));
     b.title = p[0] + " " + p[4]; b.setAttribute("aria-label", b.title);
     lg.appendChild(b);

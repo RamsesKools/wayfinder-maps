@@ -1,5 +1,6 @@
 ---
 type: prototype
+afk: false
 blocked_by: [16]
 ---
 
