@@ -20,30 +20,102 @@ export function applyZoomMode() {
 }
 
 // Auto-refresh makes the refresh button rarely needed, so it moves from the top bar into the popover.
-function placeRefresh() {
-  var ctl = document.getElementById("pullctl");
+// There it stays, greyed out, while there is nothing to refresh.
+export function placeRefresh() {
+  var ctl = document.getElementById("pullctl"), btn = document.getElementById("pullbtn");
   if (S.autoRefresh) document.getElementById("pullslot").appendChild(ctl);
   else document.getElementById("topbar").insertBefore(ctl, document.getElementById("pullstat"));
+  var none = !S.currentEffort || S.pullable !== S.currentEffort;
+  ctl.hidden = none && !S.autoRefresh;
+  if (!none) return;
+  btn.disabled = true; btn.textContent = "\u21bb Refresh"; btn.title = "The open map was not pulled from a tracker";
+  document.getElementById("pullsrc").textContent = "";
+  document.getElementById("pullacct").hidden = true;
 }
 
-var folderListeners = [];
+var savedListeners = [], fillers = [];
 
-// onFolderChange runs fn once a new Azure config folder is stored.
-export function onFolderChange(fn) { folderListeners.push(fn); }
+// onSaved runs fn with the key of each text setting once it is stored.
+export function onSaved(fn) { savedListeners.push(fn); }
 
-// mountFolder wires an input of the Azure config folder setting.
-export function mountFolder(input) {
-  function fill() { if (!input.classList.contains("bad")) input.value = S.azureConfigDir; }
-  onFolderChange(fill);
-  input.oninput = function() { input.classList.remove("bad"); };
-  input.onchange = function() {
-    save({azureConfigDir: input.value.trim()}).then(function(r) {
-      if (!r || !r.ok) { input.classList.add("bad"); return; }
-      S.azureConfigDir = input.value.trim();
-      folderListeners.forEach(function(fn) { fn(); });
+export function syncFields() { fillers.forEach(function(fill) { fill(); }); }
+
+function say(note, input, text, bad) {
+  note.textContent = text; note.hidden = !text;
+  note.classList.toggle("bad", !!bad); input.classList.toggle("bad", !!bad);
+}
+
+var APPLY_AFTER = 900, SAVED_FOR = 2000;
+
+// mountField wires a text input of the setting S[key]: it saves shortly after typing
+// stops, and the note says that it did, or why the value was refused.
+export function mountField(input, note, key) {
+  var timer = null, fade = null, seq = 0, sent = null;
+  function fill() {
+    if (!input.classList.contains("bad") && document.activeElement !== input) input.value = S[key];
+  }
+  function apply() {
+    clearTimeout(timer);
+    var v = input.value.trim(), mine;
+    if (v === (sent === null ? S[key] : sent)) return;
+    mine = ++seq; sent = v;
+    save({[key]: v}).then(function(r) {
+      var latest = mine === seq;
+      if (latest) sent = null;
+      if (r && r.ok) {
+        S[key] = v;
+        if (latest) {
+          say(note, input, "Saved");
+          fade = setTimeout(function() { say(note, input, ""); }, SAVED_FOR);
+        }
+        savedListeners.forEach(function(fn) { fn(key); });
+        return;
+      }
+      if (!latest) return;
+      if (!r) return say(note, input, "Could not save: no answer from wayfinder-maps", true);
+      return r.text().then(function(t) { say(note, input, t.trim(), true); });
     });
+  }
+  input.oninput = function() {
+    clearTimeout(timer); clearTimeout(fade); say(note, input, "");
+    timer = setTimeout(apply, APPLY_AFTER);
   };
-  return fill;
+  input.onchange = apply; // Enter or leaving the field applies at once
+  fillers.push(fill);
+  onSaved(function(saved) { if (saved === key) fill(); });
+}
+
+function folderInfo(id, text) {
+  var e = document.getElementById(id);
+  e.textContent = text; e.hidden = !text;
+}
+
+// showFolders says which az folders are in use where the fields alone do not.
+export function showFolders() {
+  if (S.static) return;
+  fetch("/api/azure/folders", {headers: {"X-Wayfinder": "1"}}).then(function(r) { return r.json(); }).then(function(f) {
+    var config = f.config.env ? "AZURE_CONFIG_DIR is set and overrides this setting. In use: " + f.config.inUse : "";
+    folderInfo("azuredirinfo", config);
+    folderInfo("splashazuredirinfo", config);
+    folderInfo("azureextinfo", f.extensions.env ? "AZURE_EXTENSION_DIR is set and overrides this setting. In use: " + f.extensions.inUse
+      : S.azureExtensionDir ? "" : "Empty, in use: " + f.extensions.inUse);
+  }).catch(function() {});
+}
+
+var GROUPS_KEY = "wayfinder.settingGroups";
+
+// The settings groups stay as the reader folded them.
+function mountGroups() {
+  var open = {};
+  try { open = JSON.parse(localStorage.getItem(GROUPS_KEY)) || {}; } catch (e) {}
+  document.querySelectorAll(".setgroup").forEach(function(g) {
+    var key = g.dataset.group;
+    if (typeof open[key] === "boolean") g.open = open[key];
+    g.addEventListener("toggle", function() {
+      open[key] = g.open;
+      try { localStorage.setItem(GROUPS_KEY, JSON.stringify(open)); } catch (e) {}
+    });
+  });
 }
 
 export function mountSettings(setStable, resetLayout) {
@@ -51,7 +123,7 @@ export function mountSettings(setStable, resetLayout) {
   var help = menu(document.getElementById("help"), document.getElementById("helpbtn"), document.getElementById("helppop"));
   document.getElementById("helpbtn").onclick = help.toggle;
   var m = menu(document.getElementById("settings"), document.getElementById("setbtn"), document.getElementById("setpop"));
-  document.getElementById("setbtn").onclick = m.toggle;
+  document.getElementById("setbtn").onclick = function() { m.toggle(); if (m.isOpen()) showFolders(); };
   var freeze = document.getElementById("freezenodes");
   freeze.onchange = function() { S.freeze = freeze.checked; save({freezeNodes: S.freeze}); };
   var zoom = document.getElementById("zoombuttons");
@@ -71,19 +143,17 @@ export function mountSettings(setStable, resetLayout) {
   now.onclick = function() { checkNow(now); };
   var install = document.getElementById("updinstall");
   install.onclick = function() { installNow(install, now); };
-  var acct = document.getElementById("ghaccount");
-  acct.oninput = function() { acct.classList.remove("bad"); };
-  acct.onchange = function() {
-    var v = acct.value.trim();
-    save({ghAccount: v}).then(function(r) {
-      if (r && r.ok) { S.ghAccount = v; acct.value = v; } else { acct.classList.add("bad"); }
-    });
-  };
-  var syncFolder = mountFolder(document.getElementById("azuredir"));
+  [["ghaccount", "ghAccount"], ["azuredir", "azureConfigDir"], ["azureext", "azureExtensionDir"], ["splashazuredir", "azureConfigDir"]].forEach(function(f) {
+    mountField(document.getElementById(f[0]), document.getElementById(f[0] + "note"), f[1]);
+  });
+  // The splash field explains itself as its settings row does.
+  document.getElementById("splashazuredirhelp").textContent = document.getElementById("azuredirhelp").textContent;
+  onSaved(function(key) { if (key !== "ghAccount") showFolders(); });
+  mountGroups();
   return function() {
-    syncFolder();
+    syncFields(); showFolders();
     zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
-    freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); acct.value = S.ghAccount; showUpdate();
+    freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); showUpdate();
   };
 }
 

@@ -1,13 +1,13 @@
 // The splash's map picker: a GitHub / Azure DevOps switch above a repo (or
 // project) combo box, map dropdown and the pull that mirrors the chosen map
 // into the user cache dir.
-import {el} from "./util.js";
+import {el, linkOut} from "./util.js";
 import {S} from "./state.js";
 import {gateFor, mapLabel, preselect, orgListed, filterRepos, stepIndex} from "./pick.js";
 import {menu} from "./menu.js";
 import {readEvents, progressText} from "./sse.js";
 import {tracker} from "./tracker.js";
-import {save, mountFolder, onFolderChange} from "./settings.js";
+import {save, onSaved} from "./settings.js";
 
 var H = {headers: {"X-Wayfinder": "1"}};
 
@@ -32,7 +32,7 @@ function newSide(key) {
 var sides = {github: newSide("github"), "azure-devops": newSide("azure-devops")};
 var side = sides.github, busy = false, hi = -1;
 var openMap = function() {};
-var repoMenu, mapMenu, fillFolder;
+var repoMenu, mapMenu;
 var $ = function(id) { return document.getElementById(id); };
 
 function getJSON(url) {
@@ -71,8 +71,7 @@ function sync() {
   var b = $("pickmapbtn");
   b.textContent = side.pick ? mapLabel(side.pick) : (side.maps.length ? "Choose a map…" : "No map to choose yet");
   b.classList.toggle("closed", !!(side.pick && side.pick.closed));
-  // The folder can be what stands between az and its login.
-  $("pickfolder").hidden = side.key !== "azure-devops" || !(S.azureConfigDir || (side.status !== undefined && !ok));
+  $("pickfolder").hidden = side.key !== "azure-devops";
 }
 
 function renderStatus() {
@@ -83,8 +82,7 @@ function renderStatus() {
     box.className = "hint";
     box.appendChild(document.createTextNode(gate.hint));
     if (gate.link) {
-      var a = el("a", null, gate.link); a.href = gate.link;
-      a.onclick = function(ev) { ev.preventDefault(); fetch("/api/open", {method: "POST", headers: H.headers, body: gate.link}).catch(function() {}); };
+      var a = el("a", null, gate.link); linkOut(a, gate.link);
       box.appendChild(document.createTextNode(" "));
       box.appendChild(a);
       box.appendChild(document.createTextNode(gate.then));
@@ -92,10 +90,41 @@ function renderStatus() {
     return;
   }
   box.className = "";
-  if (!s.account) { box.textContent = "Signed in."; return; }
+  if (!s.account) { box.textContent = "Signed in."; box.appendChild(accountHelp(side.key)); return; }
   box.appendChild(document.createTextNode("Signed in as "));
   if (side.key === "github" && s.accounts.length > 1) box.appendChild(accountMenu(side));
   else box.appendChild(el("b", null, (side.key === "github" ? "@" : "") + s.account));
+  box.appendChild(accountHelp(side.key));
+}
+
+// How to add or change an account; a string is prose, a list is a command to copy.
+var ACCOUNT_HELP = {
+  github: [
+    "Add an account:", ["gh auth login"],
+    "Change the active one:", ["gh auth switch"],
+    "With several accounts, click the name to pick one here, or set gh account in the settings."
+  ],
+  "azure-devops": [
+    "Change the account:", ["az login --allow-no-subscriptions"],
+    "Keep a second account apart by signing it in to its own config folder:", ["AZURE_CONFIG_DIR=~/.azure-work az login --allow-no-subscriptions"],
+    "Then enter ~/.azure-work as the az config folder below."
+  ]
+};
+
+function accountHelp(key) {
+  var wrap = el("span", "accthelp");
+  var btn = el("button", "help"); btn.type = "button";
+  btn.setAttribute("aria-label", "How to add or change the account"); btn.title = btn.getAttribute("aria-label");
+  btn.setAttribute("aria-expanded", "false");
+  btn.innerHTML = document.querySelector(".help").innerHTML;
+  var pop = el("div", "acctpop"); pop.hidden = true;
+  ACCOUNT_HELP[key].forEach(function(part) {
+    pop.appendChild(typeof part === "string" ? el("p", null, part) : el("code", null, part[0]));
+  });
+  var m = menu(wrap, btn, pop);
+  btn.onclick = m.toggle;
+  wrap.appendChild(btn); wrap.appendChild(pop);
+  return wrap;
 }
 
 function accountMenu(of) {
@@ -239,7 +268,6 @@ function show() {
 
 export function refreshPicker() {
   side = sides[S.splashTracker] || sides.github;
-  fillFolder();
   if (!busy) setStat(side, "", "");
   show();
 }
@@ -256,9 +284,9 @@ export function mountPicker(onOpen) {
   var repo = $("pickrepo"), timer = null;
   repoMenu = menu($("pickrepobox"), $("pickrepobtn"), $("pickrepolist"));
   mapMenu = menu($("pickmap"), $("pickmapbtn"), $("pickmaplist"));
-  fillFolder = mountFolder($("splashazuredir"));
-  // Whatever was found belongs to the old login.
-  onFolderChange(function() {
+  // Whatever was found belongs to the old login or extensions.
+  onSaved(function(saved) {
+    if (saved === "ghAccount") return;
     var az = sides["azure-devops"];
     clearMaps(az); az.repos = []; az.status = undefined; az.gate = {ok: false}; az.check++; az.listing++;
     if (side === az && S.screen === "splash") show();

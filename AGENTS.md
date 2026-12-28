@@ -25,7 +25,8 @@ To add a setting to the gear popover:
 
 - `settings.go`: add the field to `settings` and `settingsPatch`, merge it in `apply`, and copy it in `loadSettings`.
 - `server_test.go`: extend `TestSettingsEndpoint` (default, round-trip, restart, partial update, invalid body).
-- `index.html`: copy the `.setrow` in `#setpop` (name, `?` button, `.tip` note, switch) with new ids.
+- `index.html`: copy a `.setrow` into its `.setgroup` in `#setpop` (name, `?` button, `.tip` note, switch) with new ids.
+- A text setting saves through `mountField` in `js/settings.js`, and `apply` returns why a value is refused.
 - `js/state.js`, `js/settings.js`, `js/main.js`: add the `S` field, save it with a partial `POST /api/settings`, and apply it from the boot read.
 - Docs: add a section for it to `docs/features/settings.md`.
 

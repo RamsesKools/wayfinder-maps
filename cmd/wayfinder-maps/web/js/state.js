@@ -66,6 +66,8 @@ export const S = {
   ghAccount: "",
   // Where az keeps its login; "" means its default folder.
   azureConfigDir: "",
+  // Where az keeps its extensions; "" means where az looks by itself.
+  azureExtensionDir: "",
   // The tracker chosen on the splash.
   splashTracker: "github",
 

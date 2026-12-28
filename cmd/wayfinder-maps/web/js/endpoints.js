@@ -17,7 +17,7 @@ export function setupEndpoints() {
   S.startPt = e.start; S.goalPt = e.goal;
 }
 
-export var TITLE_ZOOM = 0.42; // below this the star map drops titles
+export var TITLE_ZOOM = 0.3; // below this the star map drops titles
 
 // startLabel is what both styles write on the start: a mirrored map adds its number.
 export function startLabel() {

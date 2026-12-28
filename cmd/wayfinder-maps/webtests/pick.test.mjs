@@ -88,5 +88,8 @@ test("stepIndex walks the rows and wraps around", () => {
 
 test("gateFor prefixes az commands with the folders in use", () => {
   const g = az({installed: true, extension: true, loggedIn: false, configDir: "/c", extensionDir: "/e"});
-  assert.match(g.hint, /`AZURE_CONFIG_DIR="\/c" AZURE_EXTENSION_DIR="\/e" az login/);
+  assert.match(g.hint, /`AZURE_CONFIG_DIR="\/c" az login/);
+  assert.doesNotMatch(g.hint, /AZURE_EXTENSION_DIR/);
+  const e = az({installed: true, extension: false, loggedIn: false, configDir: "/c", extensionDir: "/e"});
+  assert.match(e.hint, /`AZURE_CONFIG_DIR="\/c" AZURE_EXTENSION_DIR="\/e" az extension add/);
 });

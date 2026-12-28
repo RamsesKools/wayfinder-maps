@@ -180,7 +180,7 @@ test("starmap: light draws a paper halo under its labels, dark a shadow", () => 
 test("starmap: the start title drops out with the ticket titles", () => {
   const p = load("starmap");
   const n = S.nodes[0], title = n.title.slice(0, 10);
-  for (const [zoom, shown] of [[0.43, true], [0.41, false]]) {
+  for (const [zoom, shown] of [[0.31, true], [0.29, false]]) {
     S.cam.s = S.ec.s = zoom;
     calls.length = 0;
     p.labels(1);

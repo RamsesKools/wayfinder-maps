@@ -5,6 +5,7 @@ It needs the [GitHub CLI](https://cli.github.com), logged in.
 
 1. The splash has a `GitHub | Azure DevOps` switch ([the other side](open-from-azure-devops.md)) and remembers the last choice.
    On `GitHub` it shows the `gh` account in use, with a dropdown (the viewer's own, so it looks the same everywhere) to switch when several are logged in.
+   The `?` next to it shows how to add or change an account.
    Without `gh`, or without a login, it shows a hint (install it, or run `gh auth login`) and dims and disables the controls.
 2. Paste `owner/repo` or a GitHub URL into the repo box (a map's issue URL preselects that map), or pick from its dropdown: the 10 repos you were most recently active in (pushes, PRs, issues, comments; stars do not count), plus repos you opened from GitHub before.
 3. The repo is scanned for maps, which are issues with sub-issues where the issue or a child is [marked](label-free.md#marking-a-map), by label or line.

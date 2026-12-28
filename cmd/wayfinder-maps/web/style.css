@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-/* The map screen's colours. :root.light is the light map (see theme.js); splash and map list stay dark. */
+/* The viewer's colours; :root.light is the light theme (see theme.js). */
 :root{color-scheme:dark;
   --c-bg:#05070d;
   --c-text:#e6e9ef;
@@ -64,6 +64,13 @@
   --c-on-glow:#ffd36e;
   --c-on-glow-2:rgba(255,211,110,.6);
   --c-hi:#fff;
+  --c-veil-a:rgba(8,11,18,.6);
+  --c-veil-b:rgba(5,7,13,.92);
+  --c-card:rgba(23,26,33,.8);
+  --c-card-hover:rgba(30,35,44,.9);
+  --c-seg-on:#2a3140;
+  --c-label:#6b7280;
+  --c-hint:#d9a45b;
 }
 :root.light{color-scheme:light;
   --c-bg:#f8f7f6;
@@ -129,6 +136,13 @@
   --c-on-glow:#e8a81a;
   --c-on-glow-2:rgba(232,168,26,.45);
   --c-hi:#000;
+  --c-veil-a:rgba(248,247,246,.55);
+  --c-veil-b:rgba(248,247,246,.92);
+  --c-card:rgba(255,255,255,.9);
+  --c-card-hover:#fff;
+  --c-seg-on:#e4e9f2;
+  --c-label:#5f757e;
+  --c-hint:#9a6200;
 }
 :root.light #hud .catbtn:not(:disabled):hover{filter:brightness(.85)}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--c-bg);
@@ -357,6 +371,22 @@ a.c.pr[href]:hover{background:var(--c-impl-wash);border-color:var(--c-impl-accen
 .setinput::placeholder{color:var(--c-placeholder)}
 .setinput:focus{outline:none;border-color:var(--c-accent)}
 .setinput.bad{border-color:var(--c-bad)}
+.setrow.field{flex-wrap:wrap}
+#azuredirrow .setinput,#azureextrow .setinput{width:0;min-width:100%}
+/* A note takes its own line without widening the popover. */
+.setnote{width:0;min-width:100%;font-size:12px;line-height:1.4;color:var(--c-ok);overflow-wrap:anywhere}
+.setnote.info{color:var(--c-muted)}
+.setnote.bad{color:var(--c-err)}
+.setnote[hidden]{display:none}
+.setgroup+.setgroup{border-top:1px solid var(--c-line)}
+.setgroup>summary{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--c-muted)}
+.setgroup>summary::-webkit-details-marker{display:none}
+.setgroup>summary::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .12s}
+.setgroup[open]>summary::before{transform:rotate(45deg)}
+.setgroup>summary:hover{color:var(--c-text)}
+.rowbtn:disabled{opacity:.5;cursor:default}
+/* A short window scrolls the settings instead of cutting them off. */
+@media (max-height:760px){#setpop{max-height:calc(100vh - 32px);overflow-y:auto}}
 .setselect{flex:none;margin-left:auto;box-sizing:border-box;height:26px;padding:0 6px;font:inherit;font-size:12px;color:var(--c-text);background:var(--c-field);border:1px solid var(--c-line-hover);border-radius:6px}
 .setselect:focus{outline:none;border-color:var(--c-accent)}
 #exptitle{position:absolute;left:14px;top:11px;color:var(--c-text);font-size:13px;font-weight:600}
@@ -448,11 +478,12 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 #projtag{font-size:12px;color:var(--c-muted);max-width:100%;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* splash + map list overlays, floating over the live starfield */
+.screenctls{position:absolute;top:16px;right:16px;z-index:5;display:flex;align-items:center;gap:8px}
 #splash,#maplist{position:fixed;inset:0;z-index:10;display:none;
-  background:radial-gradient(80% 80% at 50% 30%,rgba(8,11,18,.6),rgba(5,7,13,.92))}
+  background:radial-gradient(80% 80% at 50% 30%,var(--c-veil-a),var(--c-veil-b))}
 #splash{align-items:center;justify-content:center;overflow-y:auto}
 .splashcard{width:min(420px,90vw);text-align:center;padding:8px}
-.logo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:30px;font-weight:600;letter-spacing:.02em;color:#e6e9ef;margin-bottom:26px}
+.logo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:30px;font-weight:600;letter-spacing:.02em;color:var(--c-text);margin-bottom:26px}
 .logo img{height:1.7em;width:1.7em}
 #openfolder{display:inline-block;background:#2b62d6;border:none;color:#fff;font-size:14px;
   padding:11px 22px;border-radius:10px;cursor:pointer;box-shadow:0 4px 20px rgba(43,98,214,.35)}
@@ -460,11 +491,11 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 .recent-hrow{position:relative;display:flex;align-items:center;gap:8px;margin:30px 0 10px}
 .recent-hrow .recent-h{margin:0}
 .recent-hrow .tip{left:0;right:auto;text-align:left}
-.recent-h{margin:30px 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280;text-align:left}
+.recent-h{margin:30px 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--c-label);text-align:left}
 #recents{display:flex;flex-direction:column;gap:8px;max-height:min(264px,26vh);overflow-y:auto;padding-right:2px}
 .recent{position:relative;display:flex;align-items:center;gap:10px;text-align:left;
-  background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px;padding:11px 14px;cursor:pointer;color:#e6e9ef}
-.recent:hover{border-color:#3a4356;background:rgba(30,35,44,.9)}
+  background:var(--c-card);border:1px solid var(--c-line);border-radius:10px;padding:11px 14px;cursor:pointer;color:var(--c-text)}
+.recent:hover{border-color:var(--c-line-hover);background:var(--c-card-hover)}
 .recent .rname{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:margin-right .14s cubic-bezier(.2,.7,.2,1)}
 .recent:hover .rname{margin-right:22px}
 .recent.cached:hover .rname{margin-right:82px}
@@ -473,79 +504,87 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
 /* At rest the count sits flush against the right edge; on hover it slides aside
    and the dismiss moves into the space it vacates. The dismiss is taken out of
    flow so that while hidden it costs no layout and cannot hold that space open. */
-.recent .rmeta{font-size:11px;color:#8b93a3;transition:transform .14s cubic-bezier(.2,.7,.2,1)}
+.recent .rmeta{font-size:11px;color:var(--c-muted);transition:transform .14s cubic-bezier(.2,.7,.2,1)}
 .recent:hover .rmeta{transform:translateX(-22px)}
 .recent .rx{position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;
   padding:0 4px;opacity:0;transition:opacity .14s,color .12s;
-  color:#6b7280;font-size:16px;line-height:1}
+  color:var(--c-label);font-size:16px;line-height:1}
 .recent:hover .rx{opacity:1}
-.recent .rx:hover{color:#e6e9ef}
+.recent .rx:hover{color:var(--c-text)}
 /* A cached GitHub mirror has a second control: clean up sits left of the dismiss. */
 .recent.cached:hover .rmeta{transform:translateX(-82px)}
 .recent .rclean{position:absolute;right:34px;top:0;bottom:0;display:flex;align-items:center;padding:0 6px;
-  opacity:0;transition:opacity .14s,color .12s;color:#8b93a3;font-size:11px}
+  opacity:0;transition:opacity .14s,color .12s;color:var(--c-muted);font-size:11px}
 .recent:hover .rclean{opacity:1}
-.recent .rclean:hover{color:#ff8a8a}
+.recent .rclean:hover{color:var(--c-err)}
 /* The map picker: tracker switch, account line, repo combo box, map dropdown, open button. */
 #pick{margin-top:26px;text-align:left}
-#picktabs{display:flex;gap:3px;margin-bottom:10px;padding:3px;background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px}
-#picktabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;border-radius:7px;color:#8b93a3;font:inherit;font-size:12px;padding:6px 10px;cursor:pointer}
+#picktabs{display:flex;gap:3px;margin-bottom:10px;padding:3px;background:var(--c-card);border:1px solid var(--c-line);border-radius:10px}
+#picktabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;border-radius:7px;color:var(--c-muted);font:inherit;font-size:12px;padding:6px 10px;cursor:pointer}
 #picktabs svg{width:13px;height:13px;fill:currentColor}
-#picktabs button:hover:not(:disabled){color:#e6e9ef}
-#picktabs button[aria-pressed=true]{background:#2a3140;color:#e6e9ef}
+#picktabs button:hover:not(:disabled){color:var(--c-text)}
+#picktabs button[aria-pressed=true]{background:var(--c-seg-on);color:var(--c-text)}
 #picktabs button:disabled{cursor:default}
-#pickfolder{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;color:#8b93a3}
+#pickfolder{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:8px;font-size:12px;color:var(--c-muted)}
+#pickfolder .tip{left:0;right:auto;top:30px}
 #pickfolder[hidden]{display:none}
 #pickfolder .setinput{flex:1;min-width:0}
-#pickstatus{font-size:12px;color:#8b93a3;margin-bottom:8px}
-#pickstatus b{color:#b7bdc9;font-weight:600}
-#pickstatus.hint{color:#d9a45b;line-height:1.5}
-#pickstatus a{color:#8ab4ff;cursor:pointer;text-decoration:underline}
+#pickstatus{font-size:12px;color:var(--c-muted);margin-bottom:8px}
+.accthelp{position:relative;display:inline-block;margin-left:8px;vertical-align:-3px}
+.acctpop{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);z-index:4;width:min(340px,80vw);box-sizing:border-box;padding:10px 12px;
+  background:var(--c-pop);border:1px solid var(--c-line-hover);border-radius:8px;color:var(--c-text-2);font-size:12px;line-height:1.4;text-align:left}
+.acctpop[hidden]{display:none}
+.acctpop p{margin:8px 0 4px}
+.acctpop p:first-child{margin-top:0}
+.acctpop code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--c-code-inline);overflow-wrap:anywhere;user-select:all}
+#pickstatus b{color:var(--c-text-2);font-weight:600}
+#pickstatus.hint{color:var(--c-hint);line-height:1.5}
+#pickstatus a{color:var(--c-link);cursor:pointer;text-decoration:underline}
 #ghacctbox{position:relative;display:inline-block}
-#ghacct{background:rgba(23,26,33,.9);color:#e6e9ef;border:1px solid #262b36;border-radius:6px;padding:2px 24px 2px 8px;font-size:12px;font-family:inherit;cursor:pointer;position:relative}
+#ghacct{background:var(--c-card);color:var(--c-text);border:1px solid var(--c-line);border-radius:6px;padding:2px 24px 2px 8px;font-size:12px;font-family:inherit;cursor:pointer;position:relative}
 #ghacctlist{min-width:100%;right:auto;white-space:nowrap}
 #pickrepobox{position:relative}
 #pickrepo{padding-right:36px}
 #pickrepobtn{position:absolute;right:0;top:0;bottom:0;width:36px;background:none;border:none;cursor:pointer;padding:0}
 #pickrepobtn:disabled{cursor:default}
-#pickrepo,#pickmapbtn{width:100%;box-sizing:border-box;background:rgba(23,26,33,.8);border:1px solid #262b36;border-radius:10px;
-  padding:10px 14px;color:#e6e9ef;font-size:13px;text-align:left;font-family:inherit}
-#pickrepo:focus,#pickmapbtn:focus{outline:none;border-color:#4f8cff}
+#pickrepo,#pickmapbtn{width:100%;box-sizing:border-box;background:var(--c-card);border:1px solid var(--c-line);border-radius:10px;
+  padding:10px 14px;color:var(--c-text);font-size:13px;text-align:left;font-family:inherit}
+#pickrepo:focus,#pickmapbtn:focus{outline:none;border-color:var(--c-accent)}
 #pickmap{position:relative;margin-top:8px}
 #pickmapbtn{cursor:pointer;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px;position:relative}
 #pickmapbtn::after,#pickrepobtn::after,#ghacct::after{content:"";position:absolute;right:15px;top:50%;width:6px;height:6px;margin-top:-5px;
-  border:solid #8b93a3;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .12s}
+  border:solid var(--c-muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .12s}
 #ghacct::after{right:9px;width:5px;height:5px;margin-top:-4px;border-width:0 1.5px 1.5px 0}
 #pickrepobtn::after{right:15px}
 #pickmapbtn[aria-expanded=true]::after,#pickrepobtn[aria-expanded=true]::after,#ghacct[aria-expanded=true]::after{transform:rotate(225deg);margin-top:-2px}
-#pickmapbtn:hover:not(:disabled)::after,#pickrepobtn:hover:not(:disabled)::after,#ghacct:hover::after{border-color:#e6e9ef}
-#pickmapbtn.closed{color:#8b93a3}
+#pickmapbtn:hover:not(:disabled)::after,#pickrepobtn:hover:not(:disabled)::after,#ghacct:hover::after{border-color:var(--c-text)}
+#pickmapbtn.closed{color:var(--c-muted)}
 .picklist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:3;max-height:min(220px,30vh);overflow-y:auto;
-  background:rgba(16,19,27,.98);border:1px solid #3a4356;border-radius:10px;padding:4px}
+  background:var(--c-pop);border:1px solid var(--c-line-hover);border-radius:10px;padding:4px}
 .picklist[hidden]{display:none}
 .pickm,.pickopt{position:relative;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;background:none;border:none;border-radius:7px;
-  padding:8px 10px 11px;color:#e6e9ef;font-size:13px;text-align:left;cursor:pointer;font-family:inherit}
-.pickm:hover,.pickopt:hover,.pickopt.on{background:rgba(255,255,255,.06)}
+  padding:8px 10px 11px;color:var(--c-text);font-size:13px;text-align:left;cursor:pointer;font-family:inherit}
+.pickm:hover,.pickopt:hover,.pickopt.on{background:var(--c-wash-2)}
 .pickopt{padding:7px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.pickopt.cur{color:#9db4ff}
-.pickopt.none{color:#8b93a3;cursor:default}
+.pickopt.cur{color:var(--c-spin)}
+.pickopt.none{color:var(--c-muted);cursor:default}
 .pickopt.none:hover{background:none}
 .pickm.closed{opacity:.45}
 .pickmn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pickmp{font-size:11px;color:#8b93a3;white-space:nowrap}
-.pickmb{position:absolute;left:10px;right:10px;bottom:4px;height:3px;background:#20242e;border-radius:999px;overflow:hidden}
+.pickmp{font-size:11px;color:var(--c-muted);white-space:nowrap}
+.pickmb{position:absolute;left:10px;right:10px;bottom:4px;height:3px;background:var(--c-line-2);border-radius:999px;overflow:hidden}
 .pickmb>i{display:block;height:100%;background:linear-gradient(90deg,#6d86ad,#b9c9e0)}
 .pickrow{display:flex;align-items:center;gap:12px;margin-top:10px}
 #pickopen{background:#2b62d6;border:none;color:#fff;font-size:13px;padding:9px 18px;border-radius:10px;cursor:pointer;white-space:nowrap}
 #pickopen:hover:not(:disabled){background:#356fe6}
 #pickopen:disabled,#pickmapbtn:disabled,#pickrepo:disabled,#pickrepobtn:disabled{opacity:.4;cursor:default}
 #pick.off #pickrepobox,#pick.off #pickmap,#pick.off #pickopen{opacity:.35}
-#pickstat{display:flex;align-items:center;gap:7px;font-size:12px;color:#8a92a3;min-width:0}
+#pickstat{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--c-muted-2);min-width:0}
 #pickstat[hidden]{display:none}
 #pickstat .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pickstat .spin{display:none;flex:none;width:11px;height:11px;border:2px solid #3a4356;border-top-color:#9db4ff;border-radius:50%;animation:pullspin .8s linear infinite}
+#pickstat .spin{display:none;flex:none;width:11px;height:11px;border:2px solid var(--c-line-hover);border-top-color:var(--c-spin);border-radius:50%;animation:pullspin .8s linear infinite}
 #pickstat.run .spin{display:block}
-#pickstat.err{color:#ff8a8a}
+#pickstat.err{color:var(--c-err)}
 #pickstat.err .txt{white-space:normal}
 /* Wide splash: Open Folder and the picker on the left, Recent on the right. margin:auto keeps a card taller than the window scrollable to its top. */
 @media (min-width:900px) and (min-aspect-ratio:1/1){
@@ -559,19 +598,19 @@ body.panelopen #zoombtns{right:calc(min(420px,86vw) + 12px)}
    reads as attached to the project rather than floating in the corner. */
 .listtop{display:flex;align-items:center;gap:14px;
   max-width:1000px;margin:0 auto 26px;width:100%}
-#projname{font-size:22px;font-weight:600;color:#e6e9ef}
-#openanother{background:none;border:1px solid #262b36;color:#b7bdc9;border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer}
-#openanother:hover{color:#e6e9ef;border-color:#3a4356}
+#projname{font-size:22px;font-weight:600;color:var(--c-text)}
+#openanother{background:none;border:1px solid var(--c-line);color:var(--c-text-2);border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer}
+#openanother:hover{color:var(--c-text);border-color:var(--c-line-hover)}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;
   max-width:1000px;margin:0 auto;width:100%}
-.card{text-align:left;background:rgba(23,26,33,.82);border:1px solid #262b36;border-radius:14px;
+.card{text-align:left;background:var(--c-card);border:1px solid var(--c-line);border-radius:14px;
   padding:18px;cursor:pointer;transition:transform .08s,border-color .08s}
-.card:hover{transform:translateY(-2px);border-color:#4f8cff}
-.card .cname{font-size:15px;font-weight:600;color:#e6e9ef;line-height:1.35;margin-bottom:10px;
+.card:hover{transform:translateY(-2px);border-color:var(--c-accent)}
+.card .cname{font-size:15px;font-weight:600;color:var(--c-text);line-height:1.35;margin-bottom:10px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card .cmeta{display:flex;gap:10px;font-size:12px;color:#8b93a3;margin-bottom:10px}
-.card .cfront{color:#8ad8ff}
-.card .cbar{height:5px;background:#20242e;border-radius:999px;overflow:hidden}
+.card .cmeta{display:flex;gap:10px;font-size:12px;color:var(--c-muted);margin-bottom:10px}
+.card .cfront{color:var(--c-st-frontier)}
+.card .cbar{height:5px;background:var(--c-line-2);border-radius:999px;overflow:hidden}
 .card .cbar>span{display:block;height:100%;background:linear-gradient(90deg,#6d86ad,#b9c9e0)}
 
 /* Exported static site: no server, so nothing marked as needing one. !important beats the id and inline display rules. */

@@ -15,14 +15,14 @@ export function gateFor(tracker, st) {
     return blocked("The " + cli + " CLI is not installed. Install it from", az ? AZ_INSTALL_URL : GH_INSTALL_URL,
       az ? ", then run `" + AZ_EXTENSION + "` and `" + AZ_LOGIN + "`." : ", then run `gh auth login`.");
   }
-  if (az && !st.extension) return blocked("az has no azure-devops extension. Run `" + inFolders(st) + AZ_EXTENSION + "` in a terminal.");
-  if (!st.loggedIn) return blocked(cli + " is not logged in. Run `" + (az ? inFolders(st) + AZ_LOGIN : "gh auth login") + "` in a terminal.");
+  if (az && !st.extension) return blocked("az has no azure-devops extension. Run `" + inFolders(st.configDir, st.extensionDir) + AZ_EXTENSION + "` in a terminal.");
+  if (!st.loggedIn) return blocked(cli + " is not logged in. Run `" + (az ? inFolders(st.configDir) + AZ_LOGIN : "gh auth login") + "` in a terminal.");
   return {ok: true, hint: ""};
 }
 
 // inFolders prefixes a command with the az folders the viewer uses.
-function inFolders(st) {
-  return [["AZURE_CONFIG_DIR", st.configDir], ["AZURE_EXTENSION_DIR", st.extensionDir]]
+function inFolders(configDir, extensionDir) {
+  return [["AZURE_CONFIG_DIR", configDir], ["AZURE_EXTENSION_DIR", extensionDir]]
     .map(function(v) { return v[1] ? v[0] + "=\"" + v[1] + "\" " : ""; }).join("");
 }
 

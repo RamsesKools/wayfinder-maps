@@ -1,11 +1,14 @@
 package main
 
 import (
+	"io/fs"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
+	"github.com/RamsesKools/wayfinder-maps/skills"
 )
 
 // styledGH is a readingGH whose map item has the given body.
@@ -78,5 +81,26 @@ func TestDoctorHintsAMapThatDiffersFromTheRepo(t *testing.T) {
 	want(t, out, "hint  this map is labels, new maps in this repo are no-labels", `gh label create "wayfinder:$t"`, "implement afk hitl map;", "0 failures, 0 warnings")
 	if code != 0 {
 		t.Errorf("code %d", code)
+	}
+}
+
+// The adapter lists what its sourced file defines.
+func TestAzureAdapterFunctionsAreInTheFile(t *testing.T) {
+	read := func(name string) string {
+		b, err := fs.ReadFile(skills.FS, "wayfinder-maps/"+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	defined := regexp.MustCompile(`(?m)^(\w+)\(\)`).FindAllStringSubmatch(read("azure-devops.sh"), -1)
+	listed := regexp.MustCompile("(?m)^\\| `(\\w+) <").FindAllStringSubmatch(read("TRACKER-AZURE-DEVOPS.md"), -1)
+	if len(defined) == 0 || len(defined) != len(listed) {
+		t.Fatalf("%d functions defined, %d listed", len(defined), len(listed))
+	}
+	for i := range defined {
+		if defined[i][1] != listed[i][1] {
+			t.Errorf("defined %s, listed %s", defined[i][1], listed[i][1])
+		}
 	}
 }

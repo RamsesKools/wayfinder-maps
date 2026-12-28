@@ -21,30 +21,76 @@ func azureGetenv(name string) string {
 	return azureSetting(name)
 }
 
-// azureSetting is what the "Azure config folder" setting gives a variable;
-// AZURE_CONFIG_DIR switches the setting off.
+// azureSetting is what the Azure folder settings give a variable. Each variable
+// set in the environment switches its own setting off.
 func azureSetting(name string) string {
-	if os.Getenv(azpull.ConfigDirVar) != "" {
-		return ""
+	s := loadSettings()
+	config := ""
+	if os.Getenv(azpull.ConfigDirVar) == "" && s.AzureConfigDir != "" {
+		config = expandHome(s.AzureConfigDir)
 	}
-	dir := loadSettings().AzureConfigDir
-	if dir == "" {
-		return ""
-	}
-	dir = expandHome(dir)
 	switch name {
 	case azpull.ConfigDirVar:
-		return dir
+		return config
 	case azpull.ExtensionDirVar:
+		if os.Getenv(name) != "" {
+			return ""
+		}
+		if s.AzureExtensionDir != "" {
+			return expandHome(s.AzureExtensionDir)
+		}
 		// az looks for extensions in the config folder; a folder made only for a
 		// login has none, so the default folder's are used.
-		if home, err := os.UserHomeDir(); err == nil && !isDir(filepath.Join(dir, "cliextensions")) {
-			if def := filepath.Join(home, ".azure", "cliextensions"); isDir(def) {
+		if config != "" && !isDir(filepath.Join(config, "cliextensions")) {
+			if def := defaultExtensionDir(); isDir(def) {
 				return def
 			}
 		}
 	}
 	return ""
+}
+
+func defaultExtensionDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".azure", "cliextensions")
+}
+
+// azureFolder is one az folder for the viewer: the variable overriding its
+// setting ("" for none) and the folder az gets.
+type azureFolder struct {
+	Env   string `json:"env"`
+	InUse string `json:"inUse"`
+}
+
+func azureFolders() map[string]azureFolder {
+	config := azureGetenv(azpull.ConfigDirVar)
+	extensions := azureGetenv(azpull.ExtensionDirVar)
+	// Unset, az takes the config folder's extensions.
+	if extensions == "" && config != "" {
+		extensions = filepath.Join(config, "cliextensions")
+	}
+	if extensions == "" {
+		extensions = defaultExtensionDir()
+	}
+	if config == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			config = filepath.Join(home, ".azure")
+		}
+	}
+	return map[string]azureFolder{
+		"config":     {os.Getenv(azpull.ConfigDirVar), tildePath(config)},
+		"extensions": {os.Getenv(azpull.ExtensionDirVar), tildePath(extensions)},
+	}
+}
+
+func tildePath(p string) string {
+	if home, err := os.UserHomeDir(); err == nil {
+		return tilde(p, home)
+	}
+	return p
 }
 
 func isDir(path string) bool {
@@ -123,6 +169,14 @@ func registerAzure(mux *http.ServeMux, writeJSON func(http.ResponseWriter, any))
 			return
 		}
 		writeJSON(w, azpull.GetStatus(azRunner, azureEnv(), os.Getenv))
+	})
+
+	// The az folders in use, without running az.
+	mux.HandleFunc("/api/azure/folders", func(w http.ResponseWriter, r *http.Request) {
+		if !needsHeader(w, r, http.MethodGet) {
+			return
+		}
+		writeJSON(w, azureFolders())
 	})
 
 	mux.HandleFunc("/api/azure/repos", func(w http.ResponseWriter, r *http.Request) {

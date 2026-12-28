@@ -4,8 +4,11 @@ package skillinstall
 import (
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -141,6 +144,26 @@ func Select(cat []Skill, only []string, withOptional bool) ([]Skill, error) {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].InstallName < out[j].InstallName })
+	return dedupe(out), nil
+}
+
+// WithInstalled adds the optional skills dir already holds as managed ones, so an
+// update brings them along.
+func WithInstalled(cat, selected []Skill, dir string) ([]Skill, error) {
+	lock, err := ReadLock(dir)
+	if err != nil {
+		return nil, err
+	}
+	out := slices.Clone(selected)
+	for _, s := range cat {
+		if _, locked := lock.Skills[s.InstallName]; !locked || !s.Optional {
+			continue
+		}
+		if _, err := os.Lstat(filepath.Join(dir, s.InstallName)); err == nil {
+			out = append(out, s)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].InstallName < out[j].InstallName })
 	return dedupe(out), nil
 }
 

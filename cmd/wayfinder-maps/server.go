@@ -68,12 +68,12 @@ func listenAndRecord(addr, dir string) (net.Listener, error) {
 	return ln, nil
 }
 
-// serveBootLook serves index.html marked with a flowchart's or a light look, so a
-// map opened at start never paints another one first. It reports whether it did.
-func serveBootLook(w http.ResponseWriter) bool {
+// serveBootLook serves index.html marked with a light look, or a flowchart's for a
+// map opened at start, so no other one is painted first. It reports whether it did.
+func serveBootLook(w http.ResponseWriter, toMap bool) bool {
 	s := loadSettings()
 	attrs := ""
-	if s.Style == "flowchart" {
+	if toMap && s.Style == "flowchart" {
 		attrs = ` data-boot="flowchart"`
 	}
 	if s.Theme == "light" {
@@ -121,7 +121,7 @@ func newServer(initial string) http.Handler {
 		if dev {
 			w.Header().Set("Cache-Control", "no-store")
 		}
-		if effort, _ := initialKind(initial); r.URL.Path == "/" && effort != "" && serveBootLook(w) {
+		if effort, _ := initialKind(initial); r.URL.Path == "/" && serveBootLook(w, effort != "") {
 			return
 		}
 		files.ServeHTTP(w, r)
@@ -193,18 +193,22 @@ func newServer(initial string) http.Handler {
 		settingsMu.Lock()
 		defer settingsMu.Unlock()
 		s := loadSettings()
-		oldAzureDir := s.AzureConfigDir
-		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p); err != nil || !p.apply(&s) {
-			if p.ExportDir != nil || p.AzureConfigDir != nil {
-				http.Error(w, "No such folder. Use a full path or one starting with ~/", http.StatusBadRequest)
-				return
-			}
-			http.Error(w, "a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout, style or splashTracker is required", http.StatusBadRequest)
+		old := s
+		err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&p)
+		if err != nil {
+			err = errInvalidSetting
+		} else {
+			err = p.apply(&s)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		// az runs code from this folder, so a DNS-rebound page must not name it.
-		if s.AzureConfigDir != "" && s.AzureConfigDir != oldAzureDir && !localHost(r.Host) {
-			http.Error(w, "only requests addressed to localhost may set the Azure config folder", http.StatusForbidden)
+		// az runs code from these folders, so a DNS-rebound page must not name one.
+		newFolder := s.AzureConfigDir != "" && s.AzureConfigDir != old.AzureConfigDir ||
+			s.AzureExtensionDir != "" && s.AzureExtensionDir != old.AzureExtensionDir
+		if newFolder && !localHost(r.Host) {
+			http.Error(w, "only requests addressed to localhost may set an Azure folder", http.StatusForbidden)
 			return
 		}
 		if err := saveSettings(s); err != nil {

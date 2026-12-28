@@ -6,7 +6,29 @@ Click outside it or press Escape to close it.
 
 ![The gear button at the right end of the top bar](../images/freeze-gear.png)
 
-![The settings popover with the Freeze nodes switch off](../images/freeze-popover.png)
+![The View group of the settings popover](../images/freeze-popover.png)
+
+## On the splash too
+
+The splash and the map list have the gear in their top right corner, next to the [style](#style) and [theme](#theme) buttons.
+Controls that need an open map (Refresh, Export image) are greyed out there.
+
+![The splash with the settings popover open](../images/splash-settings.png)
+
+## Groups
+
+Settings are grouped as View, Map, GitHub, Azure DevOps and Updates.
+Click a heading to fold or unfold its group; the browser remembers it.
+Azure DevOps starts folded, and every group is there on any map.
+
+![The Azure DevOps group unfolded](../images/settings-groups.png){ width="420" }
+
+## Text fields
+
+A text field saves by itself shortly after you stop typing, and says `Saved`.
+A refused value says why, and how to fix it.
+
+![A folder that does not exist, refused under the field](../images/settings-refused.png){ width="420" }
 
 Each setting has a small `?` next to its name.
 Hover or focus it for a note on what the setting does.
@@ -95,21 +117,21 @@ The default is the star map.
 
 ## Theme
 
-Dark or light map, for both the star map and the [flowchart](flowchart.md#dark-or-light), picked with the sun and moon button on the map instead of from this menu.
+Dark or light viewer: the star map, the [flowchart](flowchart.md#dark-or-light), the splash and the map list, picked with the sun and moon button instead of from this menu.
 The default is dark.
 Light turns the night sky into a printed star chart, on the same stone-white as the light flowchart and this site.
 
 ![The star map in the light theme: a printed star chart with status-coloured symbols on a stone-white page](../images/starmap-light.png)
 
+![The splash in the light theme](../images/splash-light.png)
+
 ## gh account
 
 The default `gh` account for [`pull`](pull.md) and [Open from GitHub](open-from-github.md).
 Leave it empty to use the active `gh` account.
-An open Azure DevOps map hides this setting, since `gh` never reads it.
-
 ![The gh account field filled in](../images/settings-account.png)
 
-It is saved when you leave the field or press Enter, and a name that is not a GitHub login turns the field red and is not saved.
+A name that is not a GitHub login is [refused](#text-fields).
 `--account`, the account stored in a pulled map and the `WAYFINDER_GH_ACCOUNT` environment variable all beat it, see [Configuration](../configuration.md).
 
 ## Azure config folder
@@ -117,10 +139,18 @@ It is saved when you leave the field or press Enter, and a name that is not a Gi
 Where `az` keeps its login, when not in its default folder, as a full path or one starting with `~/`.
 It is empty by default.
 A map pulled with `AZURE_CONFIG_DIR` set keeps that folder, then the variable counts, then this setting.
-[Open from Azure DevOps](open-from-azure-devops.md) and [`pull`](pull.md#azure-devops) use it, and a GitHub map hides it.
-If that folder holds no extensions, those of `~/.azure` are used.
+[Open from Azure DevOps](open-from-azure-devops.md) and [`pull`](pull.md#azure-devops) use it.
+When `AZURE_CONFIG_DIR` overrides it, the menu and the splash say so.
+The folder must exist, and a network share is refused, since `az` runs code from it.
 
-![The Azure config folder row in the settings popover](../images/azure-config-setting.png)
+![The config folder setting overridden by AZURE_CONFIG_DIR, and a saved extensions folder](../images/azure-config-setting.png){ width="420" }
+
+## Azure extensions folder
+
+Where `az` keeps its extensions, such as `azure-devops`.
+`AZURE_EXTENSION_DIR` overrides it, and it is guarded like the config folder.
+Left empty, `az` looks in the config folder, or in `~/.azure/cliextensions` when a folder set above holds none.
+The line under the field shows which folder that is.
 
 ## Auto-refresh
 
@@ -250,6 +280,7 @@ In a static [export](export.md) there is no server, so Zoom with buttons, Freeze
   "flowDir": "E",
   "exportDir": "",
   "azureConfigDir": "",
+  "azureExtensionDir": "",
   "splashTracker": "github"
 }
 ```

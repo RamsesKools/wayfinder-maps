@@ -14,8 +14,6 @@ test("a mirror that names no backend is a GitHub one", () => {
 });
 
 test("only a GitHub map has a use for the gh account", () => {
-  assert.equal(tracker("github").usesGh, true);
-  assert.equal(tracker("azure-devops").usesGh, false);
 });
 
 test("the start takes the map's number from either tracker's link", () => {

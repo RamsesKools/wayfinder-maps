@@ -14,7 +14,7 @@ function element(tag) {
   };
 }
 const all = (e) => [e, ...e.children.flatMap(all)];
-const panel = element("div"), opened = [];
+const panel = element("div");
 globalThis.document = {
   body: element("body"),
   getElementById: (id) => (id === "panel" ? panel : element(id)),
@@ -23,11 +23,12 @@ globalThis.document = {
   createElementNS: (ns, tag) => element(tag),
   createTextNode: (text) => element(text),
 };
-globalThis.window = { open: (url) => { opened.push(url); return {}; } };
+
+globalThis.window = {};
 
 const { tracker } = await import("../web/js/tracker.js");
 const { S } = await import("../web/js/state.js");
-const { fillPanel, fillMapPanel, openExternal } = await import("../web/js/panel.js");
+const { fillPanel, fillMapPanel } = await import("../web/js/panel.js");
 
 const hrefs = () => all(panel.querySelector(".meta")).concat(all(panel.querySelector(".md")))
   .filter((e) => e.tag === "a").map((e) => e.href);
@@ -94,10 +95,4 @@ test("the panel says who can take a frontier ticket, and repeats the badge on ot
     assert.deepEqual(who(status, true), [], status);
     assert.deepEqual(who(status, false, true), [], status);
   }
-});
-
-test("openExternal opens web URLs only", () => {
-  openExternal("javascript:alert(1)");
-  openExternal("https://a.test/1");
-  assert.deepEqual(opened, ["https://a.test/1"]);
 });
