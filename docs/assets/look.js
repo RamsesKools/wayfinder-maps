@@ -43,6 +43,17 @@
   document.querySelectorAll("[data-look-style]").forEach((b) => { b.onclick = () => pick(b.dataset.lookStyle === "flowchart"); });
   document.querySelectorAll("[data-look-theme]").forEach((b) => { b.onclick = () => scheme(b.dataset.lookTheme); });
 
+  // The hidden looks' screenshots are lazy, so a switch would flash while fetching them.
+  const preload = () => {
+    if (navigator.connection?.saveData) return;
+    document.querySelectorAll("img.look").forEach((img) => {
+      img.fetchPriority = "low";
+      img.decoding = "sync";
+      img.loading = "eager";
+    });
+  };
+  addEventListener("load", () => (window.requestIdleCallback || setTimeout)(preload));
+
   show(root.dataset.wfStyle === "flowchart");
   if (btn) {
     btn.hidden = false;
