@@ -21,12 +21,19 @@ export function gateFor(tracker, st) {
 }
 
 // inFolders prefixes a command with the az folders the viewer uses.
-function inFolders(configDir, extensionDir) {
+export function inFolders(configDir, extensionDir) {
   return [["AZURE_CONFIG_DIR", configDir], ["AZURE_EXTENSION_DIR", extensionDir]]
     .map(function(v) { return v[1] ? v[0] + "=\"" + v[1] + "\" " : ""; }).join("");
 }
 
 function blocked(hint, link, then) { return {ok: false, hint: hint, link: link, then: then}; }
+
+// pickAccount is the gh account the splash acts as: the one picked there,
+// else the gh account setting, else the active one.
+export function pickAccount(accounts, picked, setting, active) {
+  function listed(a) { return a && accounts.find(function(b) { return b.toLowerCase() === a.toLowerCase(); }); }
+  return listed(picked) || listed(setting) || active;
+}
 
 // mapLabel is a map's dropdown text: name and percent completed.
 export function mapLabel(m) {

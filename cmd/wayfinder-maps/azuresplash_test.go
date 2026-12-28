@@ -176,6 +176,8 @@ func TestSettingsSayWhyATextIsRefused(t *testing.T) {
 	for body, want := range map[string]string{
 		`{"ghAccount":"@me"}`:                                   "Not a GitHub login",
 		`{"azureConfigDir":"relative"}`:                         "Use a full path",
+		`{"azureConfigDir":"~"}`:                                "a folder of its own",
+		`{"azureExtensionDir":"/"}`:                             "a folder of its own",
 		`{"azureExtensionDir":"//host/share"}`:                  "Network shares",
 		`{"azureExtensionDir":"` + file + `"}`:                  "is a file",
 		`{"azureConfigDir":"` + filepath.ToSlash(file) + `x"}`:  "does not exist, create it first",

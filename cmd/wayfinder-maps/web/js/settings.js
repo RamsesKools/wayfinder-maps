@@ -60,8 +60,9 @@ export function mountField(input, note, key) {
     if (v === (sent === null ? S[key] : sent)) return;
     mine = ++seq; sent = v;
     save({[key]: v}).then(function(r) {
-      var latest = mine === seq;
-      if (latest) sent = null;
+      if (mine === seq) sent = null;
+      // An answer about text that has since changed says nothing about the field.
+      var latest = mine === seq && input.value.trim() === v;
       if (r && r.ok) {
         S[key] = v;
         if (latest) {
@@ -73,16 +74,22 @@ export function mountField(input, note, key) {
       }
       if (!latest) return;
       if (!r) return say(note, input, "Could not save: no answer from wayfinder-maps", true);
-      return r.text().then(function(t) { say(note, input, t.trim(), true); });
+      return r.text().then(function(t) { if (input.value.trim() === v) say(note, input, t.trim(), true); });
     });
   }
   input.oninput = function() {
     clearTimeout(timer); clearTimeout(fade); say(note, input, "");
-    timer = setTimeout(apply, APPLY_AFTER);
+    // A trailing slash is a path still being typed; Enter or leaving applies it.
+    if (!input.value.trim().endsWith("/")) timer = setTimeout(apply, APPLY_AFTER);
   };
   input.onchange = apply; // Enter or leaving the field applies at once
   fillers.push(fill);
-  onSaved(function(saved) { if (saved === key) fill(); });
+  onSaved(function(saved) {
+    if (saved !== key) return;
+    // A value saved through another field replaces one refused here.
+    if (input.classList.contains("bad")) say(note, input, "");
+    fill();
+  });
 }
 
 function folderInfo(id, text) {
@@ -104,6 +111,23 @@ export function showFolders() {
 
 var GROUPS_KEY = "wayfinder.settingGroups";
 
+// A popover taller than the window scrolls below the gear. Otherwise it stays unclipped,
+// so a row's tip can hang below it.
+function mountScroll() {
+  var body = document.getElementById("setbody");
+  function fit() {
+    if (document.getElementById("setpop").hidden) return;
+    var room = innerHeight - body.getBoundingClientRect().top - 12;
+    var height = Array.from(body.children).reduce(function(sum, c) { return sum + c.offsetHeight; }, 0);
+    body.classList.toggle("scroll", height > room);
+    body.style.maxHeight = height > room ? room + "px" : "";
+  }
+  // Deferred, as a scrollbar resizes the groups being observed.
+  var sizes = new ResizeObserver(function() { requestAnimationFrame(fit); });
+  Array.from(body.children).forEach(function(c) { sizes.observe(c); });
+  addEventListener("resize", fit);
+}
+
 // The settings groups stay as the reader folded them.
 function mountGroups() {
   var open = {};
@@ -120,6 +144,7 @@ function mountGroups() {
 
 export function mountSettings(setStable, resetLayout) {
   placeRefresh();
+  mountScroll();
   var help = menu(document.getElementById("help"), document.getElementById("helpbtn"), document.getElementById("helppop"));
   document.getElementById("helpbtn").onclick = help.toggle;
   var m = menu(document.getElementById("settings"), document.getElementById("setbtn"), document.getElementById("setpop"));

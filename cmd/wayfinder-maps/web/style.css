@@ -385,8 +385,7 @@ a.c.pr[href]:hover{background:var(--c-impl-wash);border-color:var(--c-impl-accen
 .setgroup[open]>summary::before{transform:rotate(45deg)}
 .setgroup>summary:hover{color:var(--c-text)}
 .rowbtn:disabled{opacity:.5;cursor:default}
-/* A short window scrolls the settings instead of cutting them off. */
-@media (max-height:760px){#setpop{max-height:calc(100vh - 32px);overflow-y:auto}}
+#setbody.scroll{overflow-y:auto}
 .setselect{flex:none;margin-left:auto;box-sizing:border-box;height:26px;padding:0 6px;font:inherit;font-size:12px;color:var(--c-text);background:var(--c-field);border:1px solid var(--c-line-hover);border-radius:6px}
 .setselect:focus{outline:none;border-color:var(--c-accent)}
 #exptitle{position:absolute;left:14px;top:11px;color:var(--c-text);font-size:13px;font-weight:600}

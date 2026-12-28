@@ -149,6 +149,9 @@ func (p settingsPatch) apply(s *settings) error {
 		if err := checkFolder(d); err != nil {
 			return err
 		}
+		if isHomeOrRoot(d) {
+			return errors.New("az writes its files into this folder, pick a folder of its own")
+		}
 		*f.to = d
 	}
 	if p.SplashTracker != nil {
@@ -166,6 +169,16 @@ func validFolder(d string) bool {
 }
 
 func isNetworkShare(d string) bool { return strings.HasPrefix(d, `\\`) || strings.HasPrefix(d, "//") }
+
+// isHomeOrRoot reports whether d is the home folder or a filesystem root.
+func isHomeOrRoot(d string) bool {
+	if d == "" {
+		return false
+	}
+	c := filepath.Clean(expandHome(d))
+	home, err := os.UserHomeDir()
+	return filepath.Dir(c) == c || (err == nil && c == filepath.Clean(home))
+}
 
 // validAzureDir also refuses a network share, from which az would run code.
 func validAzureDir(d string) bool { return validFolder(d) && !isNetworkShare(d) }

@@ -176,7 +176,7 @@ var pulls = createPulls({
 // streams progress as SSE (POST, so fetch rather than EventSource), then shows
 // the result.
 export function pullMap() {
-  if (!S.currentEffort || document.getElementById("pullbtn").disabled) return;
+  if (!S.currentEffort || pulls.pulling(S.currentEffort)) return;
   pulls.run(S.currentEffort, false);
 }
 
@@ -205,7 +205,7 @@ function showPullButton(eff) {
     if (!document.getElementById("projtag").textContent) document.getElementById("projtag").textContent = s.repo;
     var from = s.repo + "#" + s.map;
     ctl.hidden = false;
-    document.getElementById("pullbtn").disabled = false;
+    document.getElementById("pullbtn").disabled = pulls.pulling(eff);
     document.getElementById("pullbtn").textContent = "\u21bb Refresh from " + tracker(s.backend).name;
     document.getElementById("pullsrc").textContent = from;
     document.getElementById("pullbtn").title = "Refresh " + from + (s.account ? " as " + s.account : "");

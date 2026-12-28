@@ -3,7 +3,7 @@
 // into the user cache dir.
 import {el, linkOut} from "./util.js";
 import {S} from "./state.js";
-import {gateFor, mapLabel, preselect, orgListed, filterRepos, stepIndex} from "./pick.js";
+import {gateFor, mapLabel, preselect, orgListed, filterRepos, stepIndex, pickAccount, inFolders} from "./pick.js";
 import {menu} from "./menu.js";
 import {readEvents, progressText} from "./sse.js";
 import {tracker} from "./tracker.js";
@@ -27,7 +27,7 @@ var TRACKERS = {
 
 // Each tracker keeps what was typed and found, so switching back and forth loses nothing.
 function newSide(key) {
-  return {key: key, input: "", status: undefined, gate: {ok: false}, account: "", maps: [], repos: [], pick: null, repo: "", typed: null, scan: 0, check: 0, listing: 0, stat: ["", ""]};
+  return {key: key, input: "", status: undefined, gate: {ok: false}, account: "", picked: "", maps: [], repos: [], pick: null, repo: "", typed: null, scan: 0, check: 0, listing: 0, stat: ["", ""]};
 }
 var sides = {github: newSide("github"), "azure-devops": newSide("azure-devops")};
 var side = sides.github, busy = false, hi = -1;
@@ -90,11 +90,11 @@ function renderStatus() {
     return;
   }
   box.className = "";
-  if (!s.account) { box.textContent = "Signed in."; box.appendChild(accountHelp(side.key)); return; }
+  if (!s.account) { box.textContent = "Signed in."; box.appendChild(accountHelp(side.key, s.configDir)); return; }
   box.appendChild(document.createTextNode("Signed in as "));
   if (side.key === "github" && s.accounts.length > 1) box.appendChild(accountMenu(side));
   else box.appendChild(el("b", null, (side.key === "github" ? "@" : "") + s.account));
-  box.appendChild(accountHelp(side.key));
+  box.appendChild(accountHelp(side.key, s.configDir));
 }
 
 // How to add or change an account; a string is prose, a list is a command to copy.
@@ -111,15 +111,17 @@ var ACCOUNT_HELP = {
   ]
 };
 
-function accountHelp(key) {
+function accountHelp(key, configDir) {
   var wrap = el("span", "accthelp");
   var btn = el("button", "help"); btn.type = "button";
   btn.setAttribute("aria-label", "How to add or change the account"); btn.title = btn.getAttribute("aria-label");
   btn.setAttribute("aria-expanded", "false");
   btn.innerHTML = document.querySelector(".help").innerHTML;
   var pop = el("div", "acctpop"); pop.hidden = true;
-  ACCOUNT_HELP[key].forEach(function(part) {
-    pop.appendChild(typeof part === "string" ? el("p", null, part) : el("code", null, part[0]));
+  ACCOUNT_HELP[key].forEach(function(part, i) {
+    // The first az command changes the account of the folder in use.
+    var prefix = key === "azure-devops" && i === 1 ? inFolders(configDir) : "";
+    pop.appendChild(typeof part === "string" ? el("p", null, part) : el("code", null, prefix + part[0]));
   });
   var m = menu(wrap, btn, pop);
   btn.onclick = m.toggle;
@@ -138,7 +140,7 @@ function accountMenu(of) {
     row.onclick = function() {
       m.close();
       if (a === of.account) return;
-      of.account = a; btn.textContent = "@" + a;
+      of.account = of.picked = a; btn.textContent = "@" + a;
       list.querySelectorAll(".pickopt").forEach(function(r) { r.classList.toggle("cur", r === row); });
       of.repos = []; clearMaps(of); loadRepos(of); if (of.input.trim()) scan(true);
     };
@@ -258,7 +260,10 @@ function show() {
   getJSON(TRACKERS[of.key].api + "/status").catch(function() { return null; }).then(function(s) {
     if (n !== of.check) return;
     of.status = s; of.gate = gateFor(of.key, s);
-    if (of.key === "github" && s && s.loggedIn && !s.accounts.includes(of.account)) of.account = s.account;
+    if (of.key === "github" && s && s.loggedIn) {
+      var account = pickAccount(s.accounts, of.picked, S.ghAccount, s.account);
+      if (account !== of.account) { of.account = account; of.repos = []; clearMaps(of); }
+    }
     loadRepos(of);
     if (of !== side) return;
     renderStatus(); sync();
@@ -286,7 +291,11 @@ export function mountPicker(onOpen) {
   mapMenu = menu($("pickmap"), $("pickmapbtn"), $("pickmaplist"));
   // Whatever was found belongs to the old login or extensions.
   onSaved(function(saved) {
-    if (saved === "ghAccount") return;
+    if (saved === "ghAccount") {
+      sides.github.picked = "";
+      if (side === sides.github && S.screen === "splash") show();
+      return;
+    }
     var az = sides["azure-devops"];
     clearMaps(az); az.repos = []; az.status = undefined; az.gate = {ok: false}; az.check++; az.listing++;
     if (side === az && S.screen === "splash") show();

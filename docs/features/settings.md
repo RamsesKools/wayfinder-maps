@@ -129,6 +129,7 @@ Light turns the night sky into a printed star chart, on the same stone-white as 
 
 The default `gh` account for [`pull`](pull.md) and [Open from GitHub](open-from-github.md).
 Leave it empty to use the active `gh` account.
+
 ![The gh account field filled in](../images/settings-account.png)
 
 A name that is not a GitHub login is [refused](#text-fields).
@@ -142,6 +143,8 @@ A map pulled with `AZURE_CONFIG_DIR` set keeps that folder, then the variable co
 [Open from Azure DevOps](open-from-azure-devops.md) and [`pull`](pull.md#azure-devops) use it.
 When `AZURE_CONFIG_DIR` overrides it, the menu and the splash say so.
 The folder must exist, and a network share is refused, since `az` runs code from it.
+Your home folder itself is refused too, since `az` writes its files into the folder.
+A value ending in `/` waits for Enter or for you to leave the field.
 
 ![The config folder setting overridden by AZURE_CONFIG_DIR, and a saved extensions folder](../images/azure-config-setting.png){ width="420" }
 
@@ -263,7 +266,7 @@ They work in the app, `serve` and every [export](export.md), and combine with `&
 Settings live in `settings.json` in the `wayfinder-maps` folder of your user config directory (on macOS, `~/Library/Application Support/wayfinder-maps/`), next to `recents.json`.
 They are kept in a file rather than the browser because app mode picks a random port, which would look like a new site every time.
 A missing or invalid file falls back to the defaults.
-The [compass](compass.md) direction, the [flowchart direction](flowchart.md#directions), the [style](#style) and the [theme](#theme) are saved there too, but are set on the map, not from this menu.
+The [compass](compass.md) direction, the [flowchart direction](flowchart.md#directions), the [style](#style) and the [theme](#theme) are saved there too, but have their own controls, not rows in this menu.
 In a static [export](export.md) there is no server, so Zoom with buttons, Freeze nodes, the compass and flowchart directions, the style and the theme are kept in the browser's `localStorage` instead.
 
 ```json
