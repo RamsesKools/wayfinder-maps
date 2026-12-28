@@ -83,7 +83,7 @@ Fog patches in the map's `## Not yet specified` are bullets with a bolded lead t
 
 ## Checks
 
-`lint` reports errors and warnings, and exits `0` clean, `1` errors found, `2` no map at that path.
+`lint` reports errors, warnings and [hints](../features/label-free.md#lint), and exits `0` clean, `1` errors found, `2` no map at that path.
 
 Errors:
 
@@ -104,7 +104,8 @@ Warnings:
 - a claim with no owner or older than 72h, or a claim left on a closed ticket;
 - a ticket blocked by something out of scope, which can never unblock;
 - `pr` on a non-implement ticket, `afk: true` on grilling, or an `afk` that is not `true` or `false`;
-- an implement ticket in Decisions-so-far, or any other ticket in Implemented-so-far.
+- an implement ticket in Decisions-so-far, or any other ticket in Implemented-so-far;
+- on a marked tracker map, a ticket that is unmarked, names no type, or whose labels and [`Wayfinder:` line](../features/label-free.md#lint) disagree or break the map's style.
 
 Checks that need judgment (does a gist say what its answer says, does a fog title duplicate a live ticket _in substance_) stay with the skill; no parser can make them.
 

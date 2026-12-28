@@ -3,21 +3,29 @@ package wayfinder
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
 )
 
 type Level int
 
+// Hint is an optional improvement, which never affects the exit code.
 const (
-	Warn Level = iota
+	Hint Level = iota - 1
+	Warn
 	Error
 )
 
 func (l Level) String() string {
-	if l == Error {
+	switch l {
+	case Error:
 		return "error"
+	case Hint:
+		return "hint"
 	}
 	return "warn"
 }
@@ -32,6 +40,8 @@ type Diagnostic struct {
 type Options struct {
 	StaleClaimAfter time.Duration
 	Now             time.Time
+	// Hints lists every possible improvement.
+	Hints bool
 }
 
 func DefaultOptions() Options {
@@ -143,6 +153,7 @@ func Lint(e *Effort, opt Options) []Diagnostic {
 	}
 
 	lintMap(e, add)
+	lintMarks(e, opt.Hints, add)
 	return d
 }
 
@@ -306,4 +317,65 @@ func findCycles(e *Effort) []string {
 		}
 	}
 	return found
+}
+
+// lintMarks checks where a mirrored map's types and AFK marks come from. A local
+// map, or a mirror pulled by an older version, records no source and is left alone.
+func lintMarks(e *Effort, hints bool, add func(Level, string, int, string, ...any)) {
+	if !slices.ContainsFunc(e.Tickets, func(t *Ticket) bool { return t.Info != "" }) {
+		return
+	}
+	style, mp := e.Map.Style, e.Map.Path
+	const words = "research, prototype, grilling, task, implement, afk, hitl, out-of-scope, map or no-labels"
+	const broken = "the description ends in a Wayfinder line with no or an unknown word, so it reads as prose: use " + words
+	if e.Map.BrokenLine {
+		add(Hint, mp, 0, broken)
+	}
+	for _, t := range e.Tickets {
+		if t.BrokenLine {
+			add(Hint, t.Path, 0, broken)
+		}
+	}
+
+	// An unmarked map gets one summary hint; its details are all hints.
+	level := Warn
+	if style == "" {
+		add(Hint, mp, 0, "this map is not marked: add the wayfinder:map label (tag) to the map item, or end its description with `Wayfinder: map, no-labels`; `lint --hints` lists more")
+		if !hints {
+			return
+		}
+		level = Hint
+	}
+	if e.Map.Info == marks.Conflict {
+		add(level, mp, 0, "the map's labels and Wayfinder line disagree, and the labels win: fix or remove the line")
+	}
+	for _, t := range e.Tickets {
+		if t.Untyped {
+			add(level, t.Path, 0, "the marks name no type, read as a task: add the type")
+		}
+		if t.Info == marks.Conflict {
+			fix := "fix or remove the line"
+			if style == marks.NoLabels {
+				fix = "put the right words in the line and remove the labels"
+			}
+			add(level, t.Path, 0, "labels and Wayfinder line disagree, and the labels win: %s", fix)
+		}
+		switch {
+		case t.Info == marks.None:
+			how := "add a wayfinder:<type> label (tag) or end the description with `Wayfinder: <type>`"
+			switch style {
+			case marks.Labels:
+				how = "add a wayfinder:<type> label (tag)"
+			case marks.NoLabels:
+				how = "end the description with `Wayfinder: <type>`"
+			}
+			add(level, t.Path, 0, "unmarked ticket, read as a task: %s", how)
+		case style == marks.Labels && t.Info == marks.Line:
+			add(Warn, t.Path, 0, "has no wayfinder label (tag) on a labels map: add the ones its line names")
+		case style == marks.NoLabels && (t.Info == marks.Label || t.Info == marks.Both):
+			add(Warn, t.Path, 0, "has a wayfinder label (tag) on a label-free map: move it to the Wayfinder line and remove it")
+		case style == marks.Labels && t.Info == marks.Both && hints:
+			add(Hint, t.Path, 0, "the Wayfinder line repeats the labels: it can be removed")
+		}
+	}
 }

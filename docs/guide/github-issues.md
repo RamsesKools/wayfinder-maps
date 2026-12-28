@@ -165,9 +165,10 @@ The viewer shows the comments in the [ticket panel](../features/ticket-comments.
 - The map body's ticket references (issue URLs) are rewritten to `./tickets/NN-<slug>.md`, which is the only form Decisions-so-far is scanned for.
   `## Decisions so far`, `## Implemented so far` and `## Out of scope` are generated only when the map body carries no section of that name.
 
+Without labels, a [`Wayfinder:` line](../features/label-free.md) ending the description says the same, and a ticket with neither is a task.
 The label `wayfinder:implement` makes a ticket `type: implement`, and `wayfinder:afk` writes `afk: true`; without it a ticket is HITL.
 `wayfinder:hitl` writes `afk: false`, which badges the ticket in the viewer while it is open, and wins over `wayfinder:afk`.
-A ticket with no type label is read as grilling, which is always HITL, so give an AFK ticket its type label too.
+A ticket with no type is read as a task, so an AFK mark on it counts.
 For an implement issue `pull` reads its linked pull requests and writes `pr: <url>`, preferring a merged one; more than one linked PR prints a warning, since an implement ticket usually ships one PR.
 A closed implement issue gets `Shipped in <PR url>.` when a PR was found.
 Otherwise a closed issue gets `_Closed on GitHub; see its comments._` when it has comments, else `_Closed on GitHub with no answer comment._`.

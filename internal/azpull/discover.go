@@ -108,19 +108,41 @@ func ListProjects(az Runner, env []string, org string) ([]string, error) {
 	return repos, nil
 }
 
-// mapsWIQL selects the parent links whose child has a wayfinder ticket type tag.
-func mapsWIQL() string {
+// mapsWIQL selects the parent links that may be of a map: by the child's marks,
+// then by the parent's. A link query cannot OR source and target fields. A line
+// is only prefiltered here; marked checks it.
+func mapsWIQL() [2]string {
 	var tags []string
 	for _, t := range []wayfinder.Type{wayfinder.TypeResearch, wayfinder.TypePrototype, wayfinder.TypeGrilling, wayfinder.TypeTask, wayfinder.TypeImplement} {
 		tags = append(tags, fmt.Sprintf("[Target].[System.Tags] CONTAINS 'wayfinder:%s'", t))
 	}
-	return "SELECT [System.Id] FROM WorkItemLinks WHERE [Source].[System.TeamProject] = @project" +
-		" AND [System.Links.LinkType] = '" + childLink + "' AND (" + strings.Join(tags, " OR ") + ") MODE (MustContain)"
+	query := func(clauses ...string) string {
+		return "SELECT [System.Id] FROM WorkItemLinks WHERE [Source].[System.TeamProject] = @project" +
+			" AND [System.Links.LinkType] = '" + childLink + "' AND (" + strings.Join(clauses, " OR ") + ") MODE (MustContain)"
+	}
+	const line = "[System.Description] CONTAINS WORDS 'Wayfinder'"
+	return [2]string{
+		query(append(tags, "[Target]."+line)...),
+		query("[Source].[System.Tags] CONTAINS 'wayfinder:map'", "[Source]."+line),
+	}
 }
 
-// mapParents are the ids of the project's items that have a tagged child.
+// mapParents are the ids of the project's items that may be maps.
 func (b *backend) mapParents(project string) ([]int, error) {
-	body, err := json.Marshal(map[string]string{"query": mapsWIQL()})
+	var ids []int
+	for _, query := range mapsWIQL() {
+		found, err := b.linkSources(project, query)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, found...)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids), nil
+}
+
+func (b *backend) linkSources(project, query string) ([]int, error) {
+	body, err := json.Marshal(map[string]string{"query": query})
 	if err != nil {
 		return nil, err
 	}
@@ -145,20 +167,31 @@ func (b *backend) mapParents(project string) ([]int, error) {
 			ids = append(ids, r.Source.ID)
 		}
 	}
-	slices.Sort(ids)
-	return slices.Compact(ids), nil
+	return ids, nil
+}
+
+// marked reports whether m is a marked map item or has a marked child.
+func marked(m workItem, children map[int]*workItem) (bool, error) {
+	mark, err := read(m)
+	if err != nil || mark.Map {
+		return mark.Map, err
+	}
+	for _, id := range m.linked(childLink) {
+		if it, ok := children[id]; ok {
+			if mark, err = read(*it); err != nil || mark.Type != "" {
+				return err == nil, err
+			}
+		}
+	}
+	return false, nil
 }
 
 // readAll reads the items in batches, leaving out those that cannot be read.
-// Without fields it reads all of them, and the relations.
-func (b *backend) readAll(ids []int, fields ...string) (map[int]*workItem, error) {
+// It reads all fields: a fields list would drop the description's format.
+func (b *backend) readAll(ids []int) (map[int]*workItem, error) {
 	items := map[int]*workItem{}
 	for want := range slices.Chunk(ids, batchSize) {
-		query := map[string]any{"ids": want, "$expand": "relations"}
-		if len(fields) > 0 {
-			query = map[string]any{"ids": want, "fields": fields}
-		}
-		got, err := b.request(query)
+		got, err := b.read(want)
 		if err != nil {
 			return nil, err
 		}
@@ -202,7 +235,7 @@ func ListMaps(az Runner, env []string, repo string) ([]mirror.MapInfo, error) {
 		all = append(all, m.linked(childLink)...)
 	}
 	slices.Sort(all)
-	children, err := b.readAll(slices.Compact(all), "System.State", "System.WorkItemType", "System.TeamProject")
+	children, err := b.readAll(slices.Compact(all))
 	if err != nil {
 		return nil, err
 	}
@@ -218,6 +251,11 @@ func ListMaps(az Runner, env []string, repo string) ([]mirror.MapInfo, error) {
 	})
 	open, done := []mirror.MapInfo{}, []mirror.MapInfo{}
 	for _, m := range sorted {
+		if ok, err := marked(*m, children); err != nil {
+			return nil, err
+		} else if !ok {
+			continue
+		}
 		info := mirror.MapInfo{Number: m.ID, Title: m.Fields.Title}
 		for _, id := range m.linked(childLink) {
 			it, ok := children[id]

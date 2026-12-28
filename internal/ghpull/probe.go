@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
 )
 
 // The probe reads what moves when a mirror goes stale, and no bodies. Links and
@@ -67,6 +69,22 @@ func (b *backend) probe() (string, error) {
 		}
 		after = m.SubIssues.PageInfo.EndCursor
 	}
+}
+
+// Style is the map style the map issue declares, "" when it is unmarked.
+func (b *backend) Style() (string, error) {
+	out, err := b.GH(b.token, "api", fmt.Sprintf("repos/%s/issues/%d", b.src.Repo, b.src.Map))
+	if err != nil {
+		return "", b.explain(err)
+	}
+	var m struct {
+		Body   string  `json:"body"`
+		Labels []label `json:"labels"`
+	}
+	if err := json.Unmarshal(out, &m); err != nil {
+		return "", fmt.Errorf("gh %s#%d: bad JSON: %v", b.src.Repo, b.src.Map, err)
+	}
+	return marks.Read(names(m.Labels), m.Body).Style(), nil
 }
 
 // Labels are the names of the repo's labels.

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -52,6 +53,14 @@ const mapsJSON = `{"data":{"repository":{"issues":{"nodes":[
   "subIssues":{"nodes":[]}},
  {"number":3,"title":"Only a modifier label","state":"OPEN","subIssuesSummary":{"total":1,"completed":0,"percentCompleted":0},
   "subIssues":{"nodes":[{"labels":{"nodes":[{"name":"wayfinder:afk"}]}}]}},
+ {"number":10,"title":"Marked by label","state":"OPEN","labels":{"nodes":[{"name":"wayfinder:map"}]},"subIssuesSummary":{"total":1},
+  "subIssues":{"nodes":[{}]}},
+ {"number":9,"title":"Marked by line","state":"OPEN","body":"Goal\n\nWayfinder: map, no-labels","subIssuesSummary":{"total":1},
+  "subIssues":{"nodes":[{}]}},
+ {"number":8,"title":"A child with a line","state":"OPEN","subIssuesSummary":{"total":1},
+  "subIssues":{"nodes":[{"body":"Q\r\n\r\n**Wayfinder: task**"}]}},
+ {"number":6,"title":"Only talks about it","state":"OPEN","body":"Wayfinder: what a nice tool","subIssuesSummary":{"total":1},
+  "subIssues":{"nodes":[{"body":"Wayfinder: map is a word\nmore"}]}},
  {"number":2,"title":"Live map","state":"OPEN","subIssuesSummary":{"total":4,"completed":3,"percentCompleted":75},
   "subIssues":{"nodes":[{"labels":{"nodes":[]}},{"labels":{"nodes":[{"name":"wayfinder:research"},{"name":"wayfinder:afk"}]}}]}}
 ]}}}}`
@@ -69,10 +78,13 @@ func TestListMapsKeepsIssuesWhoseChildCarriesAWayfinderLabel(t *testing.T) {
 	}
 
 	want := []mirror.MapInfo{
+		{Number: 10, Title: "Marked by label", Total: 1},
+		{Number: 9, Title: "Marked by line", Total: 1},
+		{Number: 8, Title: "A child with a line", Total: 1},
 		{Number: 2, Title: "Live map", Closed: false, Completed: 3, Total: 4, Percent: 75},
 		{Number: 7, Title: "Old closed map", Closed: true, Completed: 2, Total: 2, Percent: 100},
 	}
-	if len(maps) != len(want) || maps[0] != want[0] || maps[1] != want[1] {
+	if !slices.Equal(maps, want) {
 		t.Errorf("maps = %+v, want %+v (open first, closed after)", maps, want)
 	}
 	if !strings.Contains(strings.Join(gotArgs, " "), "owner=acme") || !strings.Contains(strings.Join(gotArgs, " "), "name=widgets") {

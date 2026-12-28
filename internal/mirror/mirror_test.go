@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
+	"github.com/RamsesKools/wayfinder-maps/internal/version"
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
@@ -195,7 +196,7 @@ func TestPullRecordsTheSourceAndStamp(t *testing.T) {
 	out := pull(t, f)
 
 	want := f.src
-	want.Stamp = "s1"
+	want.Stamp, want.Version = "s1", version.Build()
 	if got, ok := mirror.ReadSource(out); !ok || got != want {
 		t.Errorf("source = %+v, %v; want %+v", got, ok, want)
 	}

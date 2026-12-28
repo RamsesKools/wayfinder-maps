@@ -85,10 +85,14 @@ func TestListMaps(t *testing.T) {
 	fake := newFake(
 		item{id: 1, title: "Old", state: "Done", children: []int{10, 11}},
 		item{id: 2, title: "Live", state: "To Do", children: []int{20, 21, 22, 99}},
-		item{id: 10, state: "Done"}, item{id: 11, state: "Cut"},
-		item{id: 20, state: "Done"}, item{id: 21, state: "Doing"}, item{id: 22, state: "To Do"},
+		item{id: 3, title: "Marked by tag", state: "To Do", tags: "wayfinder:map", children: []int{30}},
+		item{id: 4, title: "Marked by line", state: "To Do", body: "<div>Goal</div><div>Wayfinder: map, no-labels</div>", children: []int{30}},
+		item{id: 5, title: "Only talks about it", state: "To Do", format: "markdown", body: "Wayfinder is nice", children: []int{30}},
+		item{id: 10, state: "Done", tags: "wayfinder:task"}, item{id: 11, state: "Cut"},
+		item{id: 20, state: "Done"}, item{id: 21, state: "Doing", format: "markdown", body: "Q\n\nWayfinder: research"},
+		item{id: 22, state: "To Do"}, item{id: 30, state: "To Do"},
 	)
-	var query string
+	var queries []string
 	az := func(env []string, args ...string) ([]byte, error) {
 		if arg(args, "--resource") != "wiql" {
 			return fake.run(env, args...)
@@ -97,23 +101,31 @@ func TestListMaps(t *testing.T) {
 		if err != nil || arg(args, "--route-parameters") != "project="+project {
 			return nil, errors.New("bad wiql call")
 		}
-		query = string(b)
-		link := func(source int) obj { return obj{"source": obj{"id": source}} }
-		return json.Marshal(obj{"workItemRelations": []obj{{"source": nil}, link(1), link(2), link(2)}})
+		queries = append(queries, string(b))
+		relations := []obj{{"source": nil}}
+		for id := 1; id <= 5; id++ {
+			relations = append(relations, obj{"source": obj{"id": id}})
+		}
+		return json.Marshal(obj{"workItemRelations": relations})
 	}
 
 	got, err := azpull.ListMaps(az, []string{"AZURE_CONFIG_DIR=/x"}, "acme/"+project)
 
 	want := []mirror.MapInfo{
+		{Number: 4, Title: "Marked by line", Total: 1},
+		{Number: 3, Title: "Marked by tag", Total: 1},
 		{Number: 2, Title: "Live", Completed: 1, Total: 3, Percent: 33},
 		{Number: 1, Title: "Old", Closed: true, Completed: 2, Total: 2, Percent: 100},
 	}
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("maps = %+v, %v", got, err)
 	}
-	for _, tag := range []string{"research", "prototype", "grilling", "task", "implement"} {
-		if !strings.Contains(query, "wayfinder:"+tag) {
-			t.Errorf("query does not look for %s: %s", tag, query)
+	all := strings.Join(queries, "\n")
+	for _, clause := range []string{"wayfinder:research", "wayfinder:prototype", "wayfinder:grilling", "wayfinder:task", "wayfinder:implement",
+		"[Target].[System.Description] CONTAINS WORDS 'Wayfinder'", "[Source].[System.Tags] CONTAINS 'wayfinder:map'",
+		"[Source].[System.Description] CONTAINS WORDS 'Wayfinder'"} {
+		if !strings.Contains(all, clause) {
+			t.Errorf("queries lack %s:\n%s", clause, all)
 		}
 	}
 	if !slices.Equal(fake.env[0], []string{"AZURE_CONFIG_DIR=/x"}) {

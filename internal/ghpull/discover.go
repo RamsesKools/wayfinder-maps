@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
@@ -81,16 +83,16 @@ func ParseMapRef(s string) (repo string, issue int, err error) {
 	return repo, issue, nil
 }
 
-// mapsQuery scans the 100 most recently updated issues in one request. Labels
-// are read from the first 30 sub-issues, which is plenty to spot a map.
+// mapsQuery scans the 100 most recently updated issues in one request. Marks
+// are read off each and its first 30 sub-issues, which is plenty to spot a map.
 const mapsQuery = `
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     issues(first: 100, states: [OPEN, CLOSED], orderBy: {field: UPDATED_AT, direction: DESC}) {
       nodes {
-        number title state
+        number title state body labels(first: 10) { nodes { name } }
         subIssuesSummary { total completed percentCompleted }
-        subIssues(first: 30) { nodes { labels(first: 10) { nodes { name } } } }
+        subIssues(first: 30) { nodes { body labels(first: 10) { nodes { name } } } }
       }
     }
   }
@@ -104,6 +106,7 @@ func ListMaps(gh Runner, token, repo string) ([]mirror.MapInfo, error) {
 		Repository struct {
 			Issues struct {
 				Nodes []struct {
+					marked
 					Number  int    `json:"number"`
 					Title   string `json:"title"`
 					State   string `json:"state"`
@@ -111,7 +114,7 @@ func ListMaps(gh Runner, token, repo string) ([]mirror.MapInfo, error) {
 						Total, Completed, PercentCompleted int
 					} `json:"subIssuesSummary"`
 					SubIssues struct {
-						Nodes []labelled `json:"nodes"`
+						Nodes []marked `json:"nodes"`
 					} `json:"subIssues"`
 				} `json:"nodes"`
 			} `json:"issues"`
@@ -122,7 +125,8 @@ func ListMaps(gh Runner, token, repo string) ([]mirror.MapInfo, error) {
 	}
 	var open, closed []mirror.MapInfo
 	for _, n := range res.Repository.Issues.Nodes {
-		if n.Summary.Total == 0 || !hasWayfinderChild(n.SubIssues.Nodes) {
+		isTicket := func(c marked) bool { return c.read().Type != "" }
+		if n.Summary.Total == 0 || !n.read().Map && !slices.ContainsFunc(n.SubIssues.Nodes, isTicket) {
 			continue
 		}
 		m := mirror.MapInfo{Number: n.Number, Title: n.Title, Closed: n.State == "CLOSED",
@@ -136,26 +140,13 @@ func ListMaps(gh Runner, token, repo string) ([]mirror.MapInfo, error) {
 	return append(open, closed...), nil
 }
 
-type labelled struct {
-	Labels struct {
-		Nodes []struct {
-			Name string `json:"name"`
-		} `json:"nodes"`
-	} `json:"labels"`
+// marked is the part of an issue that carries wayfinder marks.
+type marked struct {
+	Body   string      `json:"body"`
+	Labels conn[label] `json:"labels"`
 }
 
-// hasWayfinderChild reports whether any child carries a wayfinder:<type> label
-// (wayfinder:afk and wayfinder:hitl are modifiers, not types).
-func hasWayfinderChild(children []labelled) bool {
-	for _, c := range children {
-		for _, l := range c.Labels.Nodes {
-			if rest, ok := strings.CutPrefix(l.Name, "wayfinder:"); ok && rest != "" && rest != "afk" && rest != "hitl" {
-				return true
-			}
-		}
-	}
-	return false
-}
+func (m marked) read() marks.Item { return marks.Read(names(m.Labels.Nodes), m.Body) }
 
 // Status is the gh state the splash shows: whether gh is installed, which
 // accounts of the default host are logged in, and which one is active.

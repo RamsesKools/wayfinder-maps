@@ -14,29 +14,32 @@ A repo picks it in its `AGENTS.md` (or `CLAUDE.md`):
 
 Maps are GitHub issues on `<owner>/<repo>`: follow `TRACKER-GITHUB.md` in the wayfinder-maps skill.
 `.plan/` is a gitignored cache.
+Map style for new maps: labels. A map's own mark overrides this.
 
 - [<map title>](<map URL>): refresh with `wayfinder-maps pull <owner>/<repo> <map number> .plan/<slug>`.
 ```
 
+Ask the user for the [map style](SKILL.md#map-style), `labels` or `no-labels`, and write it in that line.
 Add a line per map you chart, and `.plan/` to `.gitignore`.
 If `doctor --fix` wrote the section, keep your lines below its `<!-- wayfinder-maps:end -->` marker.
 
 ## Setup
 
-You need `gh` 2.94 or later, logged in, and `wayfinder-maps`.
+You need `gh` 2.94 or later, logged in, and `wayfinder-maps` (0.62 or later for a label-free map).
 Every `gh` command below also needs `-R <owner>/<repo>`.
 If the active `gh` account is the wrong one, put `GH_TOKEN="$(gh auth token --user <login>)"` before each `gh` (inside the label loop too), and pass `--account <login>` to `pull`.
 Don't use `gh auth switch`: it changes the account for every other session.
 If a tool, a sign-in or reading the map fails, run `wayfinder-maps doctor <map URL>` to find the cause.
 
-Create the labels once per repo (an "already exists" error is fine):
+For a `labels` map, create the labels once per repo (an "already exists" error is fine):
 
 ```sh
-for t in research prototype grilling task implement afk hitl; do gh label create "wayfinder:$t"; done
+for t in research prototype grilling task implement afk hitl map; do gh label create "wayfinder:$t"; done
 ```
 
 | Fact | On GitHub |
 |---|---|
+| Map | `wayfinder:map` label |
 | Ticket number | Issue number |
 | Type | `wayfinder:<type>` label, exactly one |
 | AFK | `wayfinder:afk` label as well; without it the ticket is HITL |
@@ -47,8 +50,21 @@ for t in research prototype grilling task implement afk hitl; do gh label create
 | `out_of_scope` | Closed as not planned |
 | Answer | Comment on the ticket |
 
+The labels in this table are for a `labels` map; a [label-free map](#label-free-maps) says the same in a line.
 Keep the map flat: deeper sub-issues are not read.
 Never delete an issue, and never close one as duplicate (`pull` reads that as resolved).
+
+## Label-free maps
+
+A `no-labels` map adds no `wayfinder:*` label: the last line of each description carries the info.
+
+- Map: `Wayfinder: map, no-labels`
+- Ticket: `Wayfinder: <type>`, plus `, afk` or `, hitl` as the table says, e.g. `Wayfinder: task, afk`. Every ticket has one, with a type.
+- To change the type or the AFK mark, edit the line.
+- The line stays the last line of the description: add map index lines and ticked criteria above it.
+
+Fetch and save a body as in [Editing the map](#editing-the-map).
+`pull` reads the line on every map and strips it from the mirror, but any `wayfinder:*` label wins over it.
 
 ## Create the map
 
@@ -56,7 +72,8 @@ The map issue's title is the map's name, and its body is the [map body](SKILL.md
 Include every section heading, even when it is empty.
 
 ```sh
-gh issue create --title "<map title>" --body-file map.md
+gh issue create --label wayfinder:map --title "<map title>" --body-file map.md
+# label-free: no --label, and map.md ends with the Wayfinder line
 ```
 
 Link tickets by name with their full URL, `[<title>](https://github.com/<owner>/<repo>/issues/<n>)`, owner and repo spelled as you pass them to `pull`.
@@ -75,6 +92,7 @@ A fog patch is one bullet, with the anchor only if you know which open ticket cl
 gh issue create --parent <map> --label wayfinder:<type> --title "<title>" --body-file ticket.md
 # AFK tickets also get: --label wayfinder:afk
 # Tickets the user asks to be called out as theirs: --label wayfinder:hitl
+# Label-free: no --label at all, and ticket.md ends with the Wayfinder line.
 # Mark an existing ticket AFK; wayfinder:hitl wins, so remove it first if set:
 gh issue edit <n> --add-label wayfinder:afk   # --remove-label wayfinder:hitl
 ```
@@ -82,7 +100,7 @@ gh issue edit <n> --add-label wayfinder:afk   # --remove-label wayfinder:hitl
 The body is `## Question`, or for an implement ticket `## What to build` with acceptance criteria.
 Never put `## Answer` or `## Ruled out` in the body: with text under it, `pull` reads the ticket as closed.
 
-To adopt an existing issue: `gh issue edit <map> --add-sub-issue <n>`, then label it.
+To adopt an existing issue: `gh issue edit <map> --add-sub-issue <n>`, then label it, or add the line.
 
 ## Wire blocking
 
@@ -161,6 +179,7 @@ With a hub, the hub alone edits the map and creates tickets; a worker writes onl
 gh issue close <n> --reason "not planned" --comment "<why>"
 ```
 
+This is the same on a label-free map.
 Then add its line to the map's **Out of scope**.
 Rewire or rule out the tickets it blocks: a ruled-out blocker never unblocks them.
 
@@ -182,7 +201,7 @@ wayfinder-maps lint .plan/<slug>
 If `pull` warns that a ticket links more than one PR, check that it picked the one that shipped.
 Check the rest by hand:
 
-1. Every ticket you created is in `tickets/` and has one type label (`pull` reads a missing one as grilling).
+1. Every ticket you created is in `tickets/`, with its type in the map's style (`lint` warns about an unmarked one, which reads as a task).
 2. Every ticket you resolved has its answer in `comments/<n>/`, or a `pr:` in its ticket file.
 3. The gist on the map says what the answer says.
 4. Every fog title names a question no ticket holds.

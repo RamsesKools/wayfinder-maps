@@ -61,6 +61,11 @@ type Ticket struct {
 
 	Comments []Comment // comments pull saved beside the ticket; none for a local map
 
+	// Info and BrokenLine are where pull read the type and AFK mark from; empty for a local map.
+	Info       string
+	BrokenLine bool
+	Untyped    bool
+
 	Legacy       bool   // loose "Type:" header rather than YAML frontmatter
 	StoredStatus Status // a deprecated `status:` field, if the file still carries one
 }
@@ -108,7 +113,10 @@ type Decision struct {
 }
 
 type Map struct {
-	Path        string
+	Path string
+	// Style, Info and BrokenLine are what pull read off the map item.
+	Style, Info string
+	BrokenLine  bool
 	Name        string
 	Destination string
 	Fog         []FogPatch
@@ -365,6 +373,7 @@ func ParseTicket(path, filename, src string) (*Ticket, error) {
 	t.Type = Type(strings.ToLower(kv["type"]))
 	t.ClaimedBy = kv["claimed_by"]
 	t.ClaimedAt = kv["claimed_at"]
+	t.Info, t.BrokenLine, t.Untyped = kv["info"], kv["line"] == "broken", kv["untyped"] == "true"
 	t.Assets = splitList(kv["assets"])
 	t.PR = kv["pr"]
 	t.Created, _ = time.Parse(time.RFC3339, kv["created"])
@@ -430,6 +439,8 @@ func decisionsIn(raw, scan []string, name string) []Decision {
 func ParseMap(path, src string) *Map {
 	raw, scan := SplitScan(src)
 	m := &Map{Path: path}
+	kv, _, _ := parseFrontmatter(raw)
+	m.Style, m.Info, m.BrokenLine = kv["style"], kv["info"], kv["line"] == "broken"
 	m.Name = firstH1(raw, scan, 0)
 	m.Destination = strings.TrimSpace(sectionOf(raw, scan, "Destination"))
 

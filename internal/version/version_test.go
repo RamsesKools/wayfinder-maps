@@ -61,3 +61,17 @@ func TestBinariesReportVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestBuild(t *testing.T) {
+	for _, tc := range []struct{ injected, build, want string }{
+		{"1.2.3", "v9.9.9", "1.2.3"},
+		{"", "v0.4.1", "0.4.1"},
+		{"", "v0.4.2-0.20260101000000-abcdef123456+dirty", "v0.4.2-0.20260101000000-abcdef123456+dirty"},
+		{"", "(devel)", "dev"},
+		{"", "", "dev"},
+	} {
+		if got := resolveBuild(tc.injected, tc.build); got != tc.want {
+			t.Errorf("resolveBuild(%q, %q) = %q, want %q", tc.injected, tc.build, got, tc.want)
+		}
+	}
+}

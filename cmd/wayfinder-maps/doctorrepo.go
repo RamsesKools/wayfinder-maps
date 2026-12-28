@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/RamsesKools/wayfinder-maps/internal/ghpull"
+	"github.com/RamsesKools/wayfinder-maps/internal/marks"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
 )
 
@@ -24,6 +26,7 @@ var (
 	startRE   = regexp.MustCompile(`(?m)^` + blockStart + `[ \t\r]*$`)
 	endRE     = regexp.MustCompile(`(?m)^` + blockEnd + `[ \t\r]*$`)
 	sectionRE = regexp.MustCompile(`(?m)^## Wayfinder maps\s*$`)
+	styleRE   = regexp.MustCompile("Map style for new maps: `?(no-labels|labels)\\b")
 	blockOnRE = regexp.MustCompile("on `([^`]+)`")
 )
 
@@ -88,6 +91,14 @@ func (w workRepo) hasSection() bool {
 	return startRE.MatchString(w.text) || sectionRE.MatchString(w.text)
 }
 
+// style is the map style the instructions set for new maps, "" for none.
+func (w workRepo) style() string {
+	if m := styleRE.FindStringSubmatch(w.text); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
 // declared is the tracker the instructions name, "" for none.
 func (w workRepo) declared() string {
 	for _, backend := range []string{mirror.GitHub, mirror.AzureDevOps} {
@@ -144,7 +155,27 @@ func ignored(root string) bool {
 	return true
 }
 
-var ticketLabels = []string{"research", "prototype", "grilling", "task", "implement", "afk", "hitl"}
+var wayfinderLabels = []string{"research", "prototype", "grilling", "task", "implement", "afk", "hitl", "map"}
+
+// styleHints compares the map's own mark with the repo's default, and checks
+// the labels a labels map needs.
+func (d *doctorDeps) styleHints(r *report, c checkup, b mirror.Backend) {
+	var mark, def string
+	if s, ok := b.(interface{ Style() (string, error) }); ok {
+		mark, _ = s.Style()
+	}
+	if repo, ok := d.workRepo(c); ok && repo.hasSection() {
+		if def = repo.style(); def == "" {
+			def = marks.Labels
+		}
+	}
+	if mark != "" && def != "" && mark != def {
+		r.hint("this map is "+mark+", new maps in this repo are "+def, "Fine if that is intended: a map's own mark wins.")
+	}
+	if cmp.Or(mark, def) != marks.NoLabels && c.backend() == mirror.GitHub {
+		labelHint(r, b.Source().Repo, b)
+	}
+}
 
 func labelHint(r *report, repo string, b mirror.Backend) {
 	l, ok := b.(interface{ Labels() ([]string, error) })
@@ -160,7 +191,7 @@ func labelHint(r *report, repo string, b mirror.Backend) {
 		seen[strings.ToLower(name)] = true
 	}
 	var missing []string
-	for _, t := range ticketLabels {
+	for _, t := range wayfinderLabels {
 		if !seen["wayfinder:"+t] {
 			missing = append(missing, t)
 		}
@@ -217,7 +248,7 @@ func guessBackend(root string) (backend, repo string) {
 	return markdownMaps, ""
 }
 
-func block(backend, repo string) string {
+func block(backend, repo, style string) string {
 	on := ""
 	if validRepo(backend, repo) {
 		on = " on `" + repo + "`"
@@ -231,6 +262,9 @@ func block(backend, repo string) string {
 		body = "Maps are Azure DevOps work items" + on + follow + "`.plan/` is a gitignored cache."
 	default:
 		body = "Maps are Markdown under `.plan/`" + follow + "`.plan/` is committed to git."
+	}
+	if style != "" && backend != markdownMaps {
+		body += "\nMap style for new maps: " + style + ". A map's own mark overrides this."
 	}
 	return blockStart + "\n<!-- Managed by `wayfinder-maps doctor --fix`: keep your own lines below the end marker. -->\n## Wayfinder maps\n\n" + body + "\n" + blockEnd
 }

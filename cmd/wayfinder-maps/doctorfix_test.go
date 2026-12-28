@@ -87,7 +87,7 @@ func TestDoctorHints(t *testing.T) {
 		t.Errorf("code %d", code)
 	}
 	want(t, out, "hint  no wayfinder section in AGENTS.md", "TRACKER-GITHUB.md", "hint  .plan/ is not in .gitignore",
-		`gh label create "wayfinder:$t" -R acme/widgets`, "research prototype grilling task implement afk", "0 failures, 0 warnings")
+		`gh label create "wayfinder:$t" -R acme/widgets`, "research prototype grilling task implement afk hitl map", "0 failures, 0 warnings")
 	if d.read("AGENTS.md") != "" {
 		t.Error("read-only run wrote AGENTS.md")
 	}
@@ -96,7 +96,7 @@ func TestDoctorHints(t *testing.T) {
 	writeFile(t, filepath.Join(d.repo, ".gitignore"), ".plan/\n")
 	d.gh = func(token string, args ...string) ([]byte, error) {
 		if strings.Contains(strings.Join(args, " "), "labels") {
-			return []byte("wayfinder:research\nwayfinder:prototype\nwayfinder:grilling\nwayfinder:task\nwayfinder:implement\nwayfinder:afk\nwayfinder:hitl\n"), nil
+			return []byte("wayfinder:research\nwayfinder:prototype\nwayfinder:grilling\nwayfinder:task\nwayfinder:implement\nwayfinder:afk\nwayfinder:hitl\nwayfinder:map\n"), nil
 		}
 		return readingGH(nil)(token, args...)
 	}
@@ -125,8 +125,8 @@ func TestDoctorFixAsksFirst(t *testing.T) {
 func TestDoctorFixInstallsSkillsAndWritesTheBlock(t *testing.T) {
 	d := newDoc(t).gitRepo("git@github.com:acme/widgets.git")
 
-	// three skill dirs, the block, the backend
-	code, out := d.run("y\ny\ny\ny\n\n", true, "--fix")
+	// three skill dirs, the block, the backend, the map style
+	code, out := d.run("y\ny\ny\ny\n\n\n", true, "--fix")
 
 	if code != 0 || !has(d.home, ".claude", "skills", "wayfinder-maps") {
 		t.Fatalf("code %d:\n%s", code, out)
@@ -144,7 +144,7 @@ func TestDoctorFixBlockGoesInCLAUDEAndKeepsTheRest(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("https://org@dev.azure.com/org/My%20Proj/_git/app")
 	writeFile(t, filepath.Join(d.repo, "CLAUDE.md"), "# Rules\n")
 
-	d.run("y\n\n", true, "--fix")
+	d.run("y\n\n\n", true, "--fix")
 
 	got := d.read("CLAUDE.md")
 	want(t, got, "# Rules\n\n<!-- wayfinder-maps:start -->", "Azure DevOps work items", "`org/My Proj`", "TRACKER-AZURE-DEVOPS.md")
@@ -171,7 +171,7 @@ func TestDoctorFixBackendCanBeOverridden(t *testing.T) {
 func TestDoctorFixKeepsTheBlocksBackend(t *testing.T) {
 	d := newDoc(t).skills().gitRepo("git@github.com:acme/widgets.git")
 	d.gh = readingGH(nil)
-	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets")+"\n")
+	writeFile(t, filepath.Join(d.repo, "AGENTS.md"), block("github", "acme/widgets", "labels")+"\n")
 	mapDir(t, d.repo)
 
 	for _, arg := range []string{".plan/demo", "https://github.com/acme/other/issues/1"} {

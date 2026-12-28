@@ -15,6 +15,7 @@ import (
 
 	"github.com/RamsesKools/wayfinder-maps/internal/azpull"
 	"github.com/RamsesKools/wayfinder-maps/internal/mirror"
+	"github.com/RamsesKools/wayfinder-maps/internal/version"
 	"github.com/RamsesKools/wayfinder-maps/internal/wayfinder"
 )
 
@@ -257,7 +258,7 @@ func TestPullMirrorsTheChildrenOfTheMap(t *testing.T) {
 	for _, tk := range r.effort.Tickets {
 		got = append(got, fmt.Sprintf("%d %s %s %v %s", tk.Num, tk.Type, tk.Status, tk.BlockedBy, tk.ClaimedBy))
 	}
-	want := []string{"2 research resolved [] ", "3 task claimed [2] Pat Jones", "4 grilling open [] "}
+	want := []string{"2 research resolved [] ", "3 task claimed [2] Pat Jones", "4 task open [] "}
 	if !slices.Equal(got, want) {
 		t.Errorf("tickets = %q, want %q", got, want)
 	}
@@ -540,5 +541,40 @@ func TestMapsThatCannotBePulled(t *testing.T) {
 				t.Errorf("err = %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestPullReadsTheWayfinderLine(t *testing.T) {
+	f := newFake(
+		item{id: 1, title: "Greenhouse", state: "To Do", format: "markdown", children: []int{2, 3, 4, 5},
+			body: "## Destination\n\nIt waters itself.\n\nWayfinder: map, no-labels"},
+		item{id: 2, title: "A", state: "To Do", format: "markdown", body: "## Question\n\nWhich?\n\nWayfinder: research, afk"},
+		item{id: 3, title: "B", state: "Done", body: "<div>Why?</div><div><b>Wayfinder:</b>&nbsp;task, out-of-scope<br></div>"},
+		item{id: 4, title: "C", state: "To Do", format: "markdown", tags: "wayfinder:prototype", body: "Wayfinder: task"},
+		item{id: 5, title: "D", state: "To Do", format: "markdown", body: "Wayfinder: tsak"},
+	)
+
+	r := pull(t, f)
+
+	if m := r.effort.Map; m.Style != "no-labels" || m.Info != "" || strings.Contains(r.read(t, "map.md"), "Wayfinder:") {
+		t.Errorf("map %+v\n%s", m, r.read(t, "map.md"))
+	}
+	var got []string
+	for _, tk := range r.effort.Tickets {
+		got = append(got, fmt.Sprintf("%d %s %s %v %s %v", tk.Num, tk.Type, tk.Status, tk.AFK(), tk.Info, tk.BrokenLine))
+	}
+	want := []string{"2 research open true line false", "3 task out_of_scope false line false",
+		"4 prototype open false conflict false", "5 task open false none true"}
+	if !slices.Equal(got, want) {
+		t.Errorf("tickets = %q, want %q", got, want)
+	}
+	if s := r.read(t, "tickets/2-a.md"); !strings.HasSuffix(s, "Which?\n") {
+		t.Errorf("line not stripped:\n%s", s)
+	}
+	if s := r.read(t, "tickets/5-d.md"); !strings.Contains(s, "Wayfinder: tsak") {
+		t.Errorf("broken line stripped:\n%s", s)
+	}
+	if src := r.read(t, ".source.json"); !strings.Contains(src, `"version": "`+version.Build()+`"`) {
+		t.Errorf("source = %s", src)
 	}
 }

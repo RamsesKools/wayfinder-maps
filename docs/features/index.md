@@ -14,6 +14,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Where the map lives](map-storage/index.md): keep it in Markdown or GitHub issues, and let your agent work with either.
 - [Map format](../guide/map-format.md): the Markdown files behind a map.
 - [Maps kept as GitHub issues](../guide/github-issues.md): the full `pull` reference.
+- [Label-free ticket info](label-free.md): keep a GitHub or Azure DevOps map without adding a single label or tag.
 - [Pull from GitHub](pull.md): mirror a map kept as GitHub issues into `.plan/` from [a pasted URL](pull.md#paste-a-url) or `owner/repo`, in batches.
   The open map [refreshes itself](pull.md#auto-refresh) when it changes on GitHub or Azure DevOps, and the [Refresh button](pull.md#refresh-from-the-viewer) then moves into the gear popover.
 - [Azure DevOps adapter](../guide/azure-devops.md): the skill charts and resolves a map on Azure Boards with `az`.

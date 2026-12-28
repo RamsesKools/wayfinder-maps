@@ -40,7 +40,7 @@ Change the map on GitHub, never in the local copy: the next pull overwrites that
 | Claim a ticket | Assign it: `gh issue edit 12 --add-assignee @me` |
 | Answer it | Comment, then close it: `gh issue close 12 --comment "We go with SQLite"` |
 | Rule it out | Close it as not planned: `gh issue close 12 --reason "not planned"` |
-| Add a ticket | Add a sub-issue to the map issue, with a `wayfinder:<type>` label |
+| Add a ticket | Add a sub-issue to the map issue, with a `wayfinder:<type>` label or a [`Wayfinder:` line](../label-free.md) |
 | Make it wait on another | Mark it as blocked by that issue |
 
 [How issues map to tickets](../../guide/github-issues.md#how-issues-map-to-tickets) has the details.

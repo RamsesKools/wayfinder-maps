@@ -1,6 +1,7 @@
 ---
 type: implement
 blocked_by: []
+info: label
 ---
 
 # Implement the store
