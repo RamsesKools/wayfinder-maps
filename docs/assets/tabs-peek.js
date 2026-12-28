@@ -23,7 +23,12 @@
     const reach = header.offsetHeight + (shown ? tabs.offsetHeight : 0);
     show(e.clientY < reach || focused());
   }, { passive: true });
-  addEventListener("focusin", () => show(focused()));
-  addEventListener("scroll", () => { if (scrollY < tabs.offsetHeight) show(false); }, { passive: true });
+  // A mouse press focuses the link before the click, so hiding then would swallow it.
+  addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) show(focused()); });
+  addEventListener("scroll", () => {
+    if (scrollY >= tabs.offsetHeight) return;
+    show(false);
+    tabs.classList.remove("wf-peek-out");
+  }, { passive: true });
   tabs.addEventListener("animationend", () => tabs.classList.remove("wf-peek-out"));
 })();
