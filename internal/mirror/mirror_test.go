@@ -321,3 +321,16 @@ func TestSlugify(t *testing.T) {
 		}
 	}
 }
+
+func TestPullWritesAnExplicitHITLMarkOverAFK(t *testing.T) {
+	f := newFake()
+	tk := ticket(11, "Pick a store")
+	tk.Type, tk.AFK, tk.HITL = "task", true, true
+	f.batches = [][]mirror.Ticket{{tk}}
+
+	got := read(t, pull(t, f), "tickets", "11-pick-a-store.md")
+
+	if !strings.Contains(got, "afk: false\n") || strings.Contains(got, "afk: true") {
+		t.Errorf("ticket = %q, want only afk: false", got)
+	}
+}

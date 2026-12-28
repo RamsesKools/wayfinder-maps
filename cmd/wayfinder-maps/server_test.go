@@ -94,6 +94,9 @@ func TestGraphJSONKeepsExistingFieldsAndOmitsEmptyPR(t *testing.T) {
 			t.Errorf("node.%s missing", k)
 		}
 	}
+	if got := string(doc.Nodes[0]["hitlMarked"]); got != "false" {
+		t.Errorf("unmarked node hitlMarked = %s", got)
+	}
 	if _, ok := doc.Nodes[0]["pr"]; ok {
 		t.Error("empty pr should be omitted")
 	}
