@@ -151,10 +151,53 @@ body,
     border-bottom: 2px solid var(--c-blue);
 }
 
+/* Material's :focus would inherit the header color, white in the light theme. */
+.md-tabs__link:focus,
 .md-tabs__link:hover {
     color: var(--c-blue);
     /* ACD Blue */
     opacity: 1;
+}
+
+.md-tabs.wf-peek,
+.md-tabs.wf-peek-out {
+    position: sticky;
+    top: 2.4rem;
+    animation: wf-tabs-in 0.2s ease-out;
+}
+
+.md-tabs.wf-peek-out {
+    animation: wf-tabs-out 0.2s ease-in forwards;
+    pointer-events: none;
+}
+
+.md-tabs.wf-peek[hidden] {
+    pointer-events: auto;
+}
+
+/* Material fades the links out once the row is scrolled past. */
+.md-tabs:is(.wf-peek, .wf-peek-out)[hidden] .md-tabs__link {
+    opacity: 0.7;
+    transform: none;
+    transition: none;
+}
+
+.md-tabs:is(.wf-peek, .wf-peek-out)[hidden] :is(.md-tabs__item--active .md-tabs__link, .md-tabs__link:is(:hover, :focus-visible)) {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .md-tabs:is(.wf-peek, .wf-peek-out) {
+        animation-duration: 1ms;
+    }
+}
+
+@keyframes wf-tabs-in {
+    from { opacity: 0; transform: translateY(-100%); }
+}
+
+@keyframes wf-tabs-out {
+    to { opacity: 0; transform: translateY(-100%); }
 }
 
 /* Sidebar */

@@ -65,6 +65,7 @@ extra_css:
 extra_javascript:
   - assets/image-zoom.js
   - assets/look.js
+  - assets/tabs-peek.js
   - assets/flowfield.js
   - assets/starfield.js
   - assets/landing.js
