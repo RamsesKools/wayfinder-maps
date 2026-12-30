@@ -33,7 +33,7 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 - [Focus on unresolved](focus-on-todo.md): a bottom bar switch that dims every finished ticket, so what is still to do stands out.
 - [Compass](compass.md): point the map in any of 8 directions, or go radial, from the map controls in the top right.
 - [How tickets are placed](ticket-placement.md): depth and age set the column, and physics spreads the rest.
-- [Settings menu](settings.md): the gear popover with the viewer's toggles, in foldable groups, on maps and on the splash.
+- [Settings menu](settings.md): the gear popover with the viewer's toggles, in foldable groups, on maps and on the splash, and a greyed-out control says why on hover.
 - [Export to a static site](export.md): share or embed a map, no install needed to view it.
 - [Export as an image](image-export.md): save the whole map as a PNG or JPG from the gear menu.
 - [Narrow screens](narrow-screens.md): stays usable in a narrow window or side panel.
@@ -53,4 +53,4 @@ For the short version side by side, see [Fork vs upstream](fork-vs-upstream.md).
 
 - [Logo](logo.md): the little constellation.
 - [Compass logo](compass-logo.md): turn the logo from the docs header.
-- [Light and dark mode](dark-mode.md): a star chart by day, a star sky by night.
+- [Light and dark mode](dark-mode.md): a star chart by day, a star sky by night, on the site and behind the viewer's splash.

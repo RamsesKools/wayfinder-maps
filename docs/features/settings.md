@@ -11,7 +11,11 @@ Click outside it or press Escape to close it.
 ## On the splash too
 
 The splash and the map list have the gear in their top right corner, next to the [style](#style) and [theme](#theme) buttons.
-Controls that need an open map (Refresh, Export image) are greyed out there.
+Both screens wear the docs site's [sky or star chart](dark-mode.md), or its little flowcharts in the flowchart style.
+
+## Greyed-out controls
+
+Hover a greyed-out control to see why, e.g. Refresh and Export image wait until a map is open.
 
 ![The splash with the settings popover open](../images/splash-settings.png)
 

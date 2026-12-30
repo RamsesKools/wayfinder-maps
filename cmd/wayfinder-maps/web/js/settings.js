@@ -4,6 +4,7 @@ import {menu} from "./menu.js";
 import {savePrefs, localStore} from "./static.js";
 import {describeUpdate} from "./update.js";
 import {buildHud} from "./hud.js";
+import {why} from "./why.js";
 
 export function save(patch) {
   if (S.static) { savePrefs(localStore(), patch); return Promise.resolve({ok: true}); }
@@ -28,9 +29,22 @@ export function placeRefresh() {
   var none = !S.currentEffort || S.pullable !== S.currentEffort;
   ctl.hidden = none && !S.autoRefresh;
   if (!none) return;
-  btn.disabled = true; btn.textContent = "\u21bb Refresh"; btn.title = "The open map was not pulled from a tracker";
+  btn.disabled = true; btn.textContent = "\u21bb Refresh"; btn.title = "";
+  why(btn, btn, !S.currentEffort ? "Map refresh is disabled until a map is opened." : "This map was not pulled from a tracker, so there is nothing to refresh.");
   document.getElementById("pullsrc").textContent = "";
   document.getElementById("pullacct").hidden = true;
+}
+
+export function setRefreshBusy(busy) {
+  var btn = document.getElementById("pullbtn");
+  btn.disabled = busy;
+  why(btn, btn, busy ? "A refresh is already running." : "");
+}
+
+// A switch the page address decides for this load.
+function lock(input, locked) {
+  input.disabled = locked;
+  why(input, input.parentNode, locked ? "Set by the page address, so it cannot be changed here." : "");
 }
 
 var savedListeners = [], fillers = [];
@@ -177,8 +191,8 @@ export function mountSettings(setStable, resetLayout) {
   mountGroups();
   return function() {
     syncFields(); showFolders();
-    zoom.checked = S.zoomButtons; zoom.disabled = S.override.zoom !== null; focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
-    freeze.checked = S.freeze; freeze.disabled = S.override.freeze !== null; upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); showUpdate();
+    zoom.checked = S.zoomButtons; lock(zoom, S.override.zoom !== null); focusSel.value = S.focus; focusCat.checked = S.categoryFocus;
+    freeze.checked = S.freeze; lock(freeze, S.override.freeze !== null); upd.checked = S.updateCheck; auto.checked = S.autoRefresh; stable.checked = S.stableLayout; placeRefresh(); showUpdate();
   };
 }
 

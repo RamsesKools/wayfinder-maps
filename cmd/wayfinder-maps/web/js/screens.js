@@ -13,7 +13,8 @@ import {tracker} from "./tracker.js";
 import {mergeNode} from "./merge.js";
 import {refreshPicker} from "./picker.js";
 import {savePrefs, localStore} from "./static.js";
-import {placeRefresh} from "./settings.js";
+import {placeRefresh, setRefreshBusy} from "./settings.js";
+import {why} from "./why.js";
 import {isLight} from "./theme.js";
 import {createResume, sessionStore} from "./resume.js";
 import {arrangeFlow} from "./drawflow.js";
@@ -43,8 +44,13 @@ function arrange(warm) {
 
 // There is something to reset only while the stable layout holds a ticket past its depth.
 function syncReset() {
-  var off = !(S.stableLayout && S.drawn === "flowchart" && S.flow && S.flow.drifted);
-  document.getElementById("resetlayout").setAttribute("aria-disabled", off);
+  var btn = document.getElementById("resetlayout");
+  var reason = S.screen !== "map" ? "Reset layout is disabled until a map is opened."
+    : S.style !== "flowchart" ? "Only the flowchart has a layout to reset."
+    : !S.stableLayout ? "Turn on Stable layout first."
+    : !(S.flow && S.flow.drifted) ? "Nothing to reset: every ticket is at its depth." : "";
+  btn.setAttribute("aria-disabled", !!reason);
+  why(btn, btn, reason);
 }
 
 // Switching the stable layout off brings a drifted flowchart back at once.
@@ -82,6 +88,8 @@ export function setStyle(style) {
   if (style === S.style) return;
   S.style = style;
   save({style: style});
+  syncBackdrop();
+  syncReset();
   redraw();
 }
 
@@ -89,6 +97,17 @@ function applyTheme() {
   S.light = isLight(S.theme);
   document.documentElement.classList.toggle("light", S.light);
   if (S.screen === "map") keepLook();
+  syncBackdrop();
+}
+
+// starfield.js follows these attributes, the docs site's own: it draws while a scheme is set.
+function syncBackdrop() {
+  var on = S.screen !== "map", data = document.body.dataset;
+  var scheme = on ? (S.light ? "default" : "slate") : undefined;
+  document.body.classList.toggle("backdrop", on);
+  document.documentElement.dataset.wfStyle = S.style;
+  if (data.mdColorScheme === scheme) return;
+  if (on) data.mdColorScheme = scheme; else delete data.mdColorScheme;
 }
 
 // The loading skeleton draws the next load in this look.
@@ -164,7 +183,7 @@ var pulls = createPulls({
     var btn = document.getElementById("pullbtn");
     // A disabled button drops focus, and the popover only hears Escape while focus is inside it.
     if (b && document.activeElement === btn && btn.closest("#setpop")) document.getElementById("setbtn").focus();
-    btn.disabled = b;
+    setRefreshBusy(b);
     if (!b) placeRefresh(); // the map may have changed meanwhile
   },
   live: function(effort) { return S.currentEffort === effort; },
@@ -205,7 +224,7 @@ function showPullButton(eff) {
     if (!document.getElementById("projtag").textContent) document.getElementById("projtag").textContent = s.repo;
     var from = s.repo + "#" + s.map;
     ctl.hidden = false;
-    document.getElementById("pullbtn").disabled = pulls.pulling(eff);
+    setRefreshBusy(pulls.pulling(eff));
     document.getElementById("pullbtn").textContent = "\u21bb Refresh from " + tracker(s.backend).name;
     document.getElementById("pullsrc").textContent = from;
     document.getElementById("pullbtn").title = "Refresh " + from + (s.account ? " as " + s.account : "");
@@ -269,8 +288,11 @@ function placeControls(screen) {
     corner.appendChild(style); corner.appendChild(theme); corner.appendChild(settings);
     document.getElementById("exportpop").hidden = true;
   }
-  document.getElementById("exportbtn").disabled = screen !== "map";
+  var exp = document.getElementById("exportbtn");
+  exp.disabled = screen !== "map";
+  why(exp, exp, exp.disabled ? "Export is disabled until a map is opened." : "");
   placeRefresh();
+  syncReset();
 }
 
 function setScreen(s) {
