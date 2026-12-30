@@ -517,8 +517,9 @@ body.backdrop #sky{opacity:0;visibility:hidden;transition:opacity .5s,visibility
 .starfield{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
 .screenctls{position:absolute;top:16px;right:16px;z-index:5;display:flex;align-items:center;gap:8px}
 #splash,#maplist{position:fixed;inset:0;z-index:10;display:none}
-#splash{align-items:center;justify-content:center;overflow-y:auto}
-.splashcard{width:min(420px,90vw);text-align:center;padding:8px}
+/* margin:auto rather than centering, so a card taller than the window scrolls to its top. */
+#splash{padding:56px 0;overflow-y:auto}
+.splashcard{width:min(420px,90vw);margin:auto;text-align:center;padding:8px}
 .logo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:30px;font-weight:600;letter-spacing:.02em;color:var(--c-text);margin-bottom:26px}
 .logo img{height:1.7em;width:1.7em}
 #openfolder{display:inline-block;background:#2b62d6;border:none;color:#fff;font-size:14px;
@@ -622,9 +623,9 @@ body.backdrop #sky{opacity:0;visibility:hidden;transition:opacity .5s,visibility
 #pickstat.run .spin{display:block}
 #pickstat.err{color:var(--c-err)}
 #pickstat.err .txt{white-space:normal}
-/* Wide splash: Open Folder and the picker on the left, Recent on the right. margin:auto keeps a card taller than the window scrollable to its top. */
+/* Wide splash: Open Folder and the picker on the left, Recent on the right. */
 @media (min-width:900px) and (min-aspect-ratio:1/1){
-  .splashcard{width:min(900px,90vw);margin:auto}
+  .splashcard{width:min(900px,90vw)}
   .splashcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}
   .splashrecent .recent-hrow{margin-top:0}
   #recents{max-height:min(440px,calc(100vh - 180px))}
