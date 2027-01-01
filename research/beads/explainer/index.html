@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beads, explained</title>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d1d1f;--mute:#63636b;--line:#dcd9d0;--acc:#2558d9;--ready:#1a7f46;--prog:#a86500;--block:#c0392b;--done:#8a8a92;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#131316;--card:#1c1c21;--ink:#ececf0;--mute:#a1a1ac;--line:#34343d;--acc:#7ba2ff;--ready:#4cc880;--prog:#f0a940;--block:#ff7a6b;--done:#75757f;--code:#24242a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:4px 14px;flex-wrap:wrap}
+nav a{color:var(--mute);text-decoration:none;font-size:13px}nav a:hover{color:var(--acc)}
+main{max-width:1040px;margin:0 auto;padding:0 16px 80px}
+h1{font-size:30px;margin:28px 0 4px}h2{margin:52px 0 10px;scroll-margin-top:60px;font-size:22px}h3{margin:24px 0 8px;font-size:16px}
+a{color:var(--acc)}p{margin:8px 0}.mute{color:var(--mute)}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font:13px ui-monospace,Menlo,monospace}
+pre{background:var(--code);padding:12px;border-radius:8px;overflow:auto;font:12.5px/1.45 ui-monospace,Menlo,monospace;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--code)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.cols .card{margin:0}
+button{font:inherit;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.4;cursor:default}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+svg{display:block;max-width:100%;font:12px system-ui,sans-serif}svg text{fill:var(--ink)}
+.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}.scroll svg{max-width:none}
+.s-ready{stroke:var(--ready);stroke-width:2.5}.s-prog{stroke:var(--prog);stroke-width:2.5}.s-block{stroke:var(--block);stroke-width:1.5}.s-done{stroke:var(--done);opacity:.55}.s-def{stroke:var(--done);stroke-dasharray:4 3}
+.sel .box{filter:drop-shadow(0 0 6px var(--acc))}
+.key{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute);margin-right:10px}.key i{width:12px;height:12px;border-radius:3px;border:2.5px solid;display:inline-block}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--mute)}
+</style>
+</head>
+<body>
+<nav>
+<a href="#what">What it is</a><a href="#items">Items and links</a><a href="#explore">Explorer</a><a href="#flows">Workflows</a><a href="#day">A day</a><a href="#state">State and sync</a><a href="#modes">Modes and hosting</a><a href="#trackers">Other trackers</a><a href="#free">Free use</a><a href="#install">Install and remove</a><a href="#sources">Sources</a>
+</nav>
+<main>
+<h1>Beads, explained</h1>
+<p class="mute">Checked against <code>bd</code> 1.5.1 and Dolt 2.9.1 (Homebrew, macOS) on a made-up recipe app called Pantry. Explanation only, no verdict. See also the <a href="../tools/README.md">tools survey</a> and <a href="../visualization/README.md">visualizing the work</a>.</p>
+
+<h2 id="what">What it is</h2>
+<p><a href="https://github.com/gastownhall/beads">Beads</a> is an issue tracker for coding agents (and their humans) that lives in a CLI, <code>bd</code>. Its README calls it a memory upgrade for your coding agent.</p>
+<ul>
+<li>Each work item is a <b>bead</b>: an issue with a hash ID such as <code>pantry-8bg</code>.</li>
+<li>Beads link to each other, so the tracker can answer the one question an agent keeps asking: <code>bd ready</code>, "what can I start now?"</li>
+<li>Everything is stored in <a href="https://github.com/dolthub/dolt">Dolt</a>, a SQL database with git-style commits, branches, merges, push and pull.</li>
+</ul>
+<div class="scroll"><svg id="overview" width="900" height="150" viewBox="0 0 900 150"></svg></div>
+
+<h2 id="items">Items and links</h2>
+<h3>Types</h3>
+<table>
+<tr><th>Type</th><th>For</th></tr>
+<tr><td><code>task</code> (default), <code>bug</code>, <code>feature</code>, <code>chore</code></td><td>Everyday work.</td></tr>
+<tr><td><code>epic</code></td><td>A parent with children.</td></tr>
+<tr><td><code>decision</code> (alias <code>adr</code>)</td><td>A choice to record.</td></tr>
+<tr><td><code>spike</code>, <code>story</code>, <code>milestone</code></td><td>Timeboxed investigation, user story, release marker.</td></tr>
+<tr><td><code>molecule</code>, <code>gate</code></td><td>Created by workflows: a run of a template, and a wait condition.</td></tr>
+<tr><td>custom</td><td>Added with the <code>types.custom</code> setting.</td></tr>
+</table>
+<p><b>Priority</b> is P0 (critical) to P4 (backlog). <b>Status</b> is open, in progress, blocked, deferred or closed; "blocked" is mostly derived from links rather than set by hand. A claim (<code>bd update --claim</code>) sets assignee and in-progress in one atomic step and carries a lease, so <code>bd reclaim</code> can free work from a dead agent.</p>
+
+<h3>Links: pick one to see what it does to <code>bd ready</code></h3>
+<div class="bar" id="linkbar"></div>
+<div class="card"><svg id="linksvg" width="560" height="90" viewBox="0 0 560 90"></svg><p id="linktext"></p></div>
+
+<h3>Hierarchy</h3>
+<p><code>--parent</code> gives children dotted IDs, up to 3 levels (<a href="https://github.com/gastownhall/beads/blob/v1.5.1/docs/core-concepts/hash-ids.md">docs</a>). Children run in parallel unless linked, and a blocked parent blocks its children: in the demo, <code>8bg.4.1</code> has no blocker of its own but is not ready because <code>8bg.4</code> is blocked.</p>
+<pre>pantry-8bg      [epic]    Shopping list from recipes
+  pantry-8bg.4  [feature] Merge duplicate ingredients
+    pantry-8bg.4.1        Normalize ingredient names
+    pantry-8bg.4.2        Add up quantities</pre>
+
+<h2 id="explore">Explorer: the demo project</h2>
+<p>Real data from <code>bd export --all</code>. Click a bead, then close it to watch work unblock. The ready rule here is a simplified re-implementation in this page (it matches <code>bd ready</code> for the starting state); the real one lives in <code>bd</code>.</p>
+<div class="bar">
+<span class="key"><i style="border-color:var(--ready)"></i>ready</span><span class="key"><i style="border-color:var(--prog)"></i>in progress</span><span class="key"><i style="border-color:var(--block)"></i>blocked</span><span class="key"><i style="border-color:var(--done)"></i>closed or deferred</span>
+<button id="fBlocks" class="on">blocks</button><button id="fParent" class="on">parent-child</button><button id="fOther">other links</button><button id="fReset">reset</button>
+</div>
+<div class="scroll" style="max-height:560px"><svg id="graph"></svg></div>
+<div class="card" id="detail">Click a bead.</div>
+
+<h2 id="flows">Molecules and workflows</h2>
+<p>A repeatable process is written once and stamped out as real beads (<a href="https://github.com/gastownhall/beads/tree/v1.5.1/docs/workflows">workflow docs</a>).</p>
+<div class="scroll"><svg id="pipeline" width="900" height="180" viewBox="0 0 900 180"></svg></div>
+<table>
+<tr><th>Term</th><th>What it is</th></tr>
+<tr><td><b>Formula</b></td><td>A TOML or JSON file with variables and steps; <code>needs</code> orders them. Also loops, conditions, nested children and gates. Found in <code>.beads/formulas/</code> and <code>~/.beads/formulas/</code>.</td></tr>
+<tr><td><b>Proto</b></td><td>The cooked template (<code>bd cook</code>), not live work.</td></tr>
+<tr><td><b>Molecule</b></td><td><code>bd mol pour</code>: permanent beads, synced like any other. Under the hood it is an epic with ordered children, so you can also build one by hand.</td></tr>
+<tr><td><b>Wisp</b></td><td><code>bd mol wisp</code>: a throwaway run for patrols and checks. Stays local, removed by <code>bd mol squash</code>, <code>burn</code> or <code>bd purge</code>. In the demo, the second clone saw no wisps and <code>bd ready</code> did not list them.</td></tr>
+<tr><td><b>Bond</b></td><td><code>bd mol bond A B</code> chains two graphs (sequential, parallel or on-failure).</td></tr>
+<tr><td><b>Gate</b></td><td>A bead that stands for a wait: <code>human</code>, <code>timer</code>, <code>gh:run</code>, <code>gh:pr</code> or <code>bead</code>. Closed by <code>bd gate resolve</code> (human) or <code>bd gate check</code> (the rest). Nothing watches in the background: you run the check from a loop, cron or hook.</td></tr>
+</table>
+<h3>Step through the demo formula</h3>
+<p class="mute">Dashed boxes are gates: open waits, not work.</p>
+<div class="card">
+<div class="bar"><button id="mPrev">back</button><button id="mNext">next</button><span id="mStep" class="mute"></span></div>
+<div class="scroll" style="border:0"><svg id="molecule" width="900" height="150" viewBox="0 0 900 150"></svg></div>
+<p id="mText"></p><pre id="mCmd"></pre>
+</div>
+<p class="mute">Two things the demo surfaced: a poured molecule's steps got random IDs (<code>pantry-mol-c45</code>), not the <code>.1</code>, <code>.2</code> IDs the molecule docs show; and the formula's <code>gh:pr</code> gate had no PR number, so <code>bd gate check</code> left it "pending - no PR number specified".</p>
+
+<h2 id="day">A typical working day</h2>
+<p>An agent (or person) loops: read context, take ready work, do it, file what it discovers, close, hand off. <code>bd init</code> wires <code>bd prime</code> into session start hooks for Claude Code, Codex and Cursor. Output below is real, from a copy of the demo.</p>
+<div class="bar" id="daybar"></div>
+<div class="card"><p id="dayText"></p><pre id="dayOut"></pre></div>
+
+<h2 id="state">State, history, branches and sync</h2>
+<h3>Is there one state of all tasks?</h3>
+<ul>
+<li><b>Per database, yes.</b> The Dolt database is the source of truth. <code>.beads/issues.jsonl</code> is only an export (<a href="https://github.com/gastownhall/beads/blob/v1.5.1/docs/core-concepts/sync-concepts.md">sync concepts</a>).</li>
+<li><b>Across clones, eventually.</b> Each embedded clone has its own database; they agree only after <code>bd dolt push</code> and <code>pull</code>.</li>
+<li><b>With a shared server, live.</b> Every connected client reads and writes the same database.</li>
+<li><b>Wisps are the exception:</b> they stay where they were made.</li>
+</ul>
+<h3>Code branches and task state are separate</h3>
+<p>Sync uses the same git remote as the code but a separate ref, <code>refs/dolt/data</code>. Switching or merging a code branch does not switch task state. The demo remote after one push:</p>
+<pre>884b3e3...  refs/heads/main     (code)
+963a56a...  refs/dolt/data      (issues)</pre>
+<h3>History</h3>
+<p>Each write is a Dolt commit. <code>bd history &lt;id&gt;</code> lists a bead's versions (the demo bug listed 26 entries after a handful of edits, so not every entry is a visible change), <code>bd diff</code> compares commits or branches, and <code>bd compact</code> or <code>flatten</code> squash old history.</p>
+<h3>Branches and merges</h3>
+<p><code>bd branch &lt;name&gt;</code> creates a Dolt branch and <code>bd vc merge &lt;name&gt;</code> merges it. <code>bd</code> 1.5.1 has no checkout or switch command, so working <i>on</i> a branch needs the Dolt tooling.</p>
+<h3>A real two-clone merge</h3>
+<div class="card">
+<div class="bar"><button id="sPrev">back</button><button id="sNext">next</button><span id="sStep" class="mute"></span></div>
+<div class="scroll" style="border:0"><svg id="sync" width="900" height="170" viewBox="0 0 900 170"></svg></div>
+<p id="sText"></p><pre id="sOut"></pre>
+</div>
+<p>Merge is per cell, so edits to different fields both survive. The same field edited twice was settled <b>last write wins</b> with a one-line notice. Conflicts that cannot settle automatically are handled with <code>bd conflicts list|show|resolve</code> (not triggered in the demo). Hash IDs mean two clones can create beads without number clashes.</p>
+
+<h2 id="modes">Embedded vs server mode</h2>
+<div class="bar" id="modebar"></div>
+<div class="card"><div class="scroll" style="border:0"><svg id="modesvg" width="900" height="190" viewBox="0 0 900 190"></svg></div><div id="modeText"></div></div>
+<h3>Measured here</h3>
+<table>
+<tr><th>Test (one laptop, single run)</th><th>Embedded</th><th>Server</th></tr>
+<tr><td>10 <code>bd create</code> at once</td><td>all succeeded, 3.6 s (writers queue on a lock)</td><td>all succeeded, 0.7 s; one warning that a commit was absorbed into a concurrent writer's commit</td></tr>
+<tr><td>5 agents claiming one bead</td><td>1 won, 4 got "already claimed"</td><td>1 won, 4 got "already claimed"</td></tr>
+<tr><td><code>.beads/</code> size, about 25 beads</td><td>6.3 MB</td><td>4.3 MB</td></tr>
+</table>
+<p class="mute">The docs still call embedded "single writer" and point sustained parallel agents to server mode.</p>
+<h3>Who typically hosts what</h3>
+<table>
+<tr><th>Situation</th><th>Setup</th><th>Backup and sharing</th></tr>
+<tr><td>One person, one machine</td><td>Embedded (default <code>bd init</code>); several projects can use <code>--shared-server</code></td><td><code>bd backup</code>, or push to the git remote</td></tr>
+<tr><td>One person, several machines</td><td>Embedded on each</td><td><code>bd dolt push/pull</code>; new clone runs <code>bd bootstrap</code></td></tr>
+<tr><td>Several agents, one machine</td><td>Server mode (<code>bd init --server</code>)</td><td>as above</td></tr>
+<tr><td>Team, async</td><td>Each member embedded or server, one shared remote (git host, DoltHub, S3, GCS, Azure Blob)</td><td>the remote is the meeting point</td></tr>
+<tr><td>Team, live</td><td>One <code>dolt sql-server</code> on a shared host, clients set <code>--server-host</code>, TLS and a password; or <code>bd serve</code> (HTTP, experimental)</td><td>you run backups and upgrades of <code>bd</code> on all clients together</td></tr>
+<tr><td>Team, managed</td><td><a href="https://gascity.com/beads-team-server">Beads Cloud</a> by Gas City (early access); also self-hosted in your VPC</td><td>vendor or you, depending on the option</td></tr>
+</table>
+
+<h2 id="trackers">GitHub Issues, Azure DevOps, Jira, Linear</h2>
+<p>These have hierarchy and (at least GitHub, Azure DevOps and Jira) blocking links too (<a href="https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-issue-dependencies">GitHub</a>, <a href="https://learn.microsoft.com/en-us/azure/devops/boards/queries/link-type-reference">Azure DevOps</a>, <a href="https://support.atlassian.com/jira-software-cloud/docs/link-issues/">Jira</a>, <a href="https://linear.app/docs/parent-and-sub-issues">Linear sub-issues</a>). The difference is who they are built for and where the data lives. The tracker columns are general product knowledge.</p>
+<table>
+<tr><th>Question</th><th>Beads fits when</th><th>A hosted tracker fits when</th></tr>
+<tr><td>Who reads and writes?</td><td>agents in a terminal, many small items</td><td>people, including non-developers, in a web UI</td></tr>
+<tr><td>Network</td><td>must work offline, local and fast</td><td>online is fine</td></tr>
+<tr><td>"What is next?"</td><td>computed by <code>bd ready</code> from links</td><td>boards, sprints, filters, human planning</td></tr>
+<tr><td>Collaboration</td><td>developers syncing a database</td><td>accounts, permissions, notifications, discussion</td></tr>
+<tr><td>Reporting</td><td>CLI, JSON, SQL (server mode), community viewers</td><td>built-in dashboards, roadmaps, audit</td></tr>
+<tr><td>Process</td><td>formulas and gates as files in the repo</td><td>configured workflows and automations</td></tr>
+</table>
+<h3>Alongside, not instead</h3>
+<div class="scroll"><svg id="along" width="900" height="200" viewBox="0 0 900 200"></svg></div>
+<ul>
+<li><b>Solo:</b> the tracker (or nothing) holds the public backlog; Beads holds the agent's breakdown of the item you are on. Link back with <code>--external-ref gh-142</code>.</li>
+<li><b>Team:</b> the shared tracker stays the record for planning and stakeholders; each developer or agent pool keeps execution detail in Beads. <code>bd init --stealth</code> keeps beads files out of the repo, and contributor routing sends planning beads to a separate repo.</li>
+<li><b>Sync:</b> <code>bd github|jira|ado|linear|gitlab|notion</code> pull and push issues, with <code>--dry-run</code>, filters, and a conflict rule (newest wins by default). For GitHub, Jira, Azure DevOps and Linear it is a command you run, not a live link. Not exercised in this demo.</li>
+<li><b>Careful:</b> tokens saved with <code>bd config set</code> sit in plain text in the Dolt database, which then syncs; prefer environment variables. Imported text is untrusted input to agents (<a href="https://github.com/gastownhall/beads/blob/v1.5.1/SECURITY.md">SECURITY.md</a>).</li>
+</ul>
+
+<h2 id="free">Free use, limits and who pays</h2>
+<table>
+<tr><th></th><th>Beads</th><th>Dolt</th></tr>
+<tr><td>License</td><td><a href="https://github.com/gastownhall/beads/blob/v1.5.1/LICENSE">MIT</a></td><td><a href="https://github.com/dolthub/dolt/blob/main/LICENSE">Apache 2.0</a></td></tr>
+<tr><td>Usage metrics</td><td>On by default: command name, version, OS, a machine-derived hashed ID. Off with <code>bd metrics off</code>, <code>BD_DISABLE_METRICS=1</code> or <code>DO_NOT_TRACK=1</code>.</td><td>The <code>dolt</code> binary collects its own. <code>BD_DISABLE_METRICS</code> does not cover it: use <code>dolt config --global --add metrics.disabled true</code> or <code>DOLT_DISABLE_EVENT_FLUSH=1</code> (<a href="https://github.com/gastownhall/beads/blob/v1.5.1/SECURITY.md">SECURITY.md</a>).</td></tr>
+<tr><td>Software limits</td><td>No paid tier or quota in the CLI. Practical ones: 3 hierarchy levels, one embedded writer at a time.</td><td>Free to run; size is bound by your disk.</td></tr>
+<tr><td>Company</td><td><a href="https://gascity.com/about/">Gas City, Inc.</a></td><td><a href="https://www.dolthub.com/pricing">DoltHub, Inc.</a></td></tr>
+<tr><td>Sells</td><td><a href="https://gascity.com/beads-team-server">Beads Cloud</a>: from $40 per user per month, free up to 3 users and 3 projects, early access; custom Enterprise; Beads Factory announced for Q1 2027.</td><td>Hosted Dolt from $50 per month; DoltHub private databases (first 100 MB free, then $5 per month up to 5 GB, $1 per extra GB; public free); DoltLab Enterprise $5,000 per month (Basic free); support.</td></tr>
+</table>
+<ul>
+<li>Steve Yegge created Beads and is listed as a Gas City <a href="https://gascity.com/about/">advisor</a>. His <a href="https://yegge.ai/gastown.html">Gas Town page</a> says "there is an effort underway to donate it to the Agentic AI Foundation"; no completed transfer was found.</li>
+<li>Prices were read on 2027-01-01 and will drift.</li>
+</ul>
+
+<h2 id="install">Install footprint and removal</h2>
+<table>
+<tr><th>What</th><th>Where</th><th>Size or note</th></tr>
+<tr><td><code>bd</code></td><td>Homebrew <code>beads</code></td><td>151 MB on disk</td></tr>
+<tr><td>Dolt (pulled in as a dependency)</td><td>Homebrew <code>dolt</code></td><td>112 MB; embedded mode does not use it, and Beads pins 2.6.0 while brew shipped 2.9.1</td></tr>
+<tr><td><code>icu4c@79</code></td><td>Homebrew</td><td>85 MB, often already present</td></tr>
+<tr><td>Per project</td><td><code>.beads/</code></td><td>database, config, hooks; 6 MB for the demo</td></tr>
+<tr><td><code>bd init</code> also writes</td><td><code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.claude/</code>, <code>.codex/</code>, <code>.cursor/</code>, <code>.agents/</code>, <code>.gitignore</code></td><td>sets git <code>core.hooksPath</code> and <code>beads.role</code>, and <b>makes a commit</b>. Avoid with <code>--skip-agents --skip-hooks</code> or <code>--stealth</code>.</td></tr>
+<tr><td>Home directory</td><td><code>~/.dolt/</code>, <code>~/.beads/</code>, <code>~/.config/bd/</code></td><td>the last holds the metrics choice; not created here because metrics were off</td></tr>
+<tr><td>Server mode</td><td>one <code>dolt sql-server</code> per project on 127.0.0.1</td><td>stays running until <code>bd dolt stop</code></td></tr>
+</table>
+<h3>Remove</h3>
+<pre># per project (back up first if history matters: bd backup init/sync)
+bd dolt stop                      # server mode only
+bd hooks uninstall
+bd admin reset                    # preview; --force to delete. Server mode only in 1.5.1
+rm -rf .beads                     # embedded mode: "bd admin reset" is not supported
+git config --get core.hooksPath   # unset only if it points into .beads
+git config --unset core.hooksPath; git config --unset beads.role
+# then hand-remove the BEADS blocks or files in AGENTS.md, CLAUDE.md, .claude, .codex, .cursor, .agents
+
+# machine
+brew uninstall beads dolt &amp;&amp; brew autoremove
+rm -rf ~/.beads ~/.config/bd ~/.dolt   # ~/.dolt only if you use Dolt for nothing else</pre>
+<p class="mute">The <a href="https://github.com/gastownhall/beads/blob/v1.5.1/docs/recovery/uninstalling.md">uninstall guide</a> does not mention that reset fails in embedded mode. The removal commands above were not all run here.</p>
+
+<h2 id="sources">Sources and how this was checked</h2>
+<ul>
+<li>Real <code>bd</code> runs in throwaway directories with an isolated <code>HOME</code> and <code>BD_DISABLE_METRICS=1</code>: embedded, server, a second client on the server, and a second clone through a local bare git remote. Dolt's own metrics were not disabled for the first server-mode runs. Seed script: <code>demo/seed.sh</code>, data: <code>demo/demo.jsonl</code>.</li>
+<li>Beads source and docs at <a href="https://github.com/gastownhall/beads/tree/v1.5.1">v1.5.1</a>. The README says its docs cover 1.4.1.</li>
+<li>Vendor pages linked inline, read 2027-01-01.</li>
+<li>Not tried: tracker sync, shared-server mode, <code>bd serve</code>, cloud remotes, Beads Cloud.</li>
+</ul>
+</main>
+<script>
+const RAW = [{"_type": "issue", "id": "pantry-dg0", "title": "Metric cups rounded to zero", "description": "250 ml shows as 0 cups", "status": "in_progress", "priority": 0, "issue_type": "bug", "assignee": "agent-2", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:12Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:18Z", "started_at": "2027-01-01T17:17:18Z", "lease_expires_at": "2027-01-01T17:22:18Z", "heartbeat_at": "2027-01-01T17:17:18Z", "dependencies": [{"issue_id": "pantry-dg0", "depends_on_id": "pantry-8bg.2", "type": "discovered-from", "created_at": "2027-01-01T17:17:12Z", "created_by": "Demo Dev", "metadata": "{}"}], "comments": [{"id": "ee0459ca-c387-5800-b307-14a871036105", "issue_id": "pantry-dg0", "author": "agent-2", "text": "Rounding happens before unit conversion", "created_at": "2027-01-01T17:17:17Z"}], "dependency_count": 0, "dependent_count": 0, "comment_count": 1}, {"_type": "issue", "id": "pantry-6yl", "title": "Upgrade web framework", "status": "open", "priority": 1, "issue_type": "chore", "assignee": "ben", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:13Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:18:32Z", "dependency_count": 0, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg.4", "title": "Merge duplicate ingredients", "status": "open", "priority": 1, "issue_type": "feature", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:11Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:11Z", "labels": ["shopping"], "dependencies": [{"issue_id": "pantry-8bg.4", "depends_on_id": "pantry-8bg", "type": "parent-child", "created_at": "2027-01-01T17:17:11Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-8bg.4", "depends_on_id": "pantry-8bg.3", "type": "blocks", "created_at": "2027-01-01T17:17:14Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 1, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg.1", "title": "Decide unit conversion approach", "description": "Table lookup or library?", "status": "closed", "priority": 1, "issue_type": "decision", "assignee": "ana", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:10Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:16Z", "closed_at": "2027-01-01T17:17:16Z", "close_reason": "Own lookup table, no library", "closed_by_session": "e9f87789-f6fe-44f3-919f-948bc9f090a3", "labels": ["shopping"], "dependencies": [{"issue_id": "pantry-8bg.1", "depends_on_id": "pantry-8bg", "type": "parent-child", "created_at": "2027-01-01T17:17:10Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 0, "dependent_count": 2, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg.2", "title": "Spike: parse free-text ingredients", "status": "closed", "priority": 1, "issue_type": "spike", "assignee": "agent-1", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:10Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:17Z", "started_at": "2027-01-01T17:17:17Z", "closed_at": "2027-01-01T17:17:17Z", "close_reason": "Regex covers 92 percent of sample recipes", "closed_by_session": "e9f87789-f6fe-44f3-919f-948bc9f090a3", "labels": ["shopping"], "dependencies": [{"issue_id": "pantry-8bg.2", "depends_on_id": "pantry-8bg", "type": "parent-child", "created_at": "2027-01-01T17:17:10Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-8bg.2", "depends_on_id": "pantry-8bg.1", "type": "blocks", "created_at": "2027-01-01T17:17:14Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 1, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg.3", "title": "Ingredient data model", "status": "in_progress", "priority": 1, "issue_type": "task", "assignee": "ben", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:10Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:17Z", "started_at": "2027-01-01T17:17:17Z", "lease_expires_at": "2027-01-01T17:22:17Z", "heartbeat_at": "2027-01-01T17:17:17Z", "labels": ["shopping"], "dependencies": [{"issue_id": "pantry-8bg.3", "depends_on_id": "pantry-8bg", "type": "parent-child", "created_at": "2027-01-01T17:17:10Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-8bg.3", "depends_on_id": "pantry-8bg.1", "type": "blocks", "created_at": "2027-01-01T17:17:14Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 1, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg", "title": "Shopping list from recipes", "description": "Pick recipes, get one merged shopping list", "status": "open", "priority": 1, "issue_type": "epic", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:09Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:09Z", "labels": ["shopping"], "dependency_count": 0, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-zof", "title": "Public beta", "description": "Invite the first 50 cooks", "status": "open", "priority": 1, "issue_type": "milestone", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:09Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:09Z", "dependencies": [{"issue_id": "pantry-zof", "depends_on_id": "pantry-8bg", "type": "blocks", "created_at": "2027-01-01T17:17:15Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 1, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-wisp-161", "title": "Verify last night's backup", "status": "open", "priority": 2, "issue_type": "task", "created_at": "2027-01-01T17:17:19Z", "updated_at": "2027-01-01T17:17:19Z", "dependencies": [{"issue_id": "pantry-wisp-161", "depends_on_id": "pantry-wisp-czd", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-wisp-161", "depends_on_id": "pantry-wisp-q0d", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "ephemeral": true, "dependency_count": 1, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-wisp-czd", "title": "Ping the recipe API", "status": "open", "priority": 2, "issue_type": "task", "created_at": "2027-01-01T17:17:19Z", "updated_at": "2027-01-01T17:17:19Z", "dependencies": [{"issue_id": "pantry-wisp-czd", "depends_on_id": "pantry-wisp-q0d", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "ephemeral": true, "dependency_count": 0, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-wisp-q0d", "title": "health-check", "description": "Routine nightly check, not worth keeping.", "status": "open", "priority": 2, "issue_type": "molecule", "created_at": "2027-01-01T17:17:19Z", "updated_at": "2027-01-01T17:17:19Z", "ephemeral": true, "dependency_count": 0, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-0s2", "title": "ship-feature", "description": "Design, build, review and release one feature.", "status": "open", "priority": 2, "issue_type": "molecule", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:18Z", "dependency_count": 0, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-26i", "title": "Build Recipe photos screen", "status": "open", "priority": 2, "issue_type": "task", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:18Z", "dependencies": [{"issue_id": "pantry-mol-26i", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-26i", "depends_on_id": "pantry-mol-rz7", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-26i", "depends_on_id": "pantry-mol-wtz", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 2, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-4p8", "title": "Release Recipe photos after the PR merges", "status": "open", "priority": 2, "issue_type": "task", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:18Z", "dependencies": [{"issue_id": "pantry-mol-4p8", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-4p8", "depends_on_id": "pantry-mol-a8w", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-4p8", "depends_on_id": "pantry-mol-tms", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 2, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-a8w", "title": "Gate: gh:pr", "description": "Async gate for step release", "status": "open", "priority": 2, "issue_type": "gate", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:18Z", "dependencies": [{"issue_id": "pantry-mol-a8w", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "await_type": "gh:pr", "dependency_count": 0, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-c45", "title": "Build Recipe photos API", "status": "in_progress", "priority": 2, "issue_type": "task", "assignee": "agent-1", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:29Z", "started_at": "2027-01-01T17:17:29Z", "lease_expires_at": "2027-01-01T17:22:29Z", "heartbeat_at": "2027-01-01T17:17:29Z", "dependencies": [{"issue_id": "pantry-mol-c45", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-c45", "depends_on_id": "pantry-mol-rz7", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-c45", "depends_on_id": "pantry-mol-wtz", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 2, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-gtd", "title": "Design Recipe photos", "status": "closed", "priority": 2, "issue_type": "task", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:27Z", "closed_at": "2027-01-01T17:17:27Z", "close_reason": "Mockups agreed", "closed_by_session": "e9f87789-f6fe-44f3-919f-948bc9f090a3", "dependencies": [{"issue_id": "pantry-mol-gtd", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:18Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 0, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-rz7", "title": "Gate: human", "description": "Async gate for step signoff", "status": "closed", "priority": 2, "issue_type": "gate", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:28Z", "closed_at": "2027-01-01T17:17:28Z", "close_reason": "Ana approved", "dependencies": [{"issue_id": "pantry-mol-rz7", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-rz7", "depends_on_id": "pantry-mol-wtz", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "await_type": "human", "dependency_count": 1, "dependent_count": 2, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-tms", "title": "Review Recipe photos", "status": "open", "priority": 2, "issue_type": "task", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:18Z", "dependencies": [{"issue_id": "pantry-mol-tms", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-tms", "depends_on_id": "pantry-mol-26i", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-tms", "depends_on_id": "pantry-mol-c45", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 2, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-mol-wtz", "title": "Sign off the Recipe photos design", "status": "closed", "priority": 2, "issue_type": "task", "created_at": "2027-01-01T17:17:18Z", "updated_at": "2027-01-01T17:17:28Z", "closed_at": "2027-01-01T17:17:28Z", "close_reason": "Closed", "closed_by_session": "e9f87789-f6fe-44f3-919f-948bc9f090a3", "dependencies": [{"issue_id": "pantry-mol-wtz", "depends_on_id": "pantry-mol-0s2", "type": "parent-child", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-mol-wtz", "depends_on_id": "pantry-mol-gtd", "type": "blocks", "created_at": "2027-01-01T17:17:19Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 1, "dependent_count": 3, "comment_count": 0}, {"_type": "issue", "id": "pantry-9vu", "title": "Share list by QR code", "description": "Replaces PDF export", "status": "open", "priority": 2, "issue_type": "feature", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:13Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:18:33Z", "dependency_count": 0, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg.4.2", "title": "Add up quantities", "status": "open", "priority": 2, "issue_type": "task", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:12Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:12Z", "labels": ["shopping"], "dependencies": [{"issue_id": "pantry-8bg.4.2", "depends_on_id": "pantry-8bg.4", "type": "parent-child", "created_at": "2027-01-01T17:17:12Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-8bg.4.2", "depends_on_id": "pantry-8bg.4.1", "type": "blocks", "created_at": "2027-01-01T17:17:15Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 1, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg.5", "title": "Shopping list screen", "description": "As a cook I tick items off in the shop", "status": "open", "priority": 2, "issue_type": "story", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:12Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:12Z", "labels": ["shopping", "ui"], "dependencies": [{"issue_id": "pantry-8bg.5", "depends_on_id": "pantry-8bg", "type": "parent-child", "created_at": "2027-01-01T17:17:12Z", "created_by": "Demo Dev", "metadata": "{}"}, {"issue_id": "pantry-8bg.5", "depends_on_id": "pantry-8bg.4", "type": "blocks", "created_at": "2027-01-01T17:17:15Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 1, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-8bg.4.1", "title": "Normalize ingredient names", "status": "open", "priority": 2, "issue_type": "task", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:11Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:11Z", "labels": ["shopping"], "dependencies": [{"issue_id": "pantry-8bg.4.1", "depends_on_id": "pantry-8bg.4", "type": "parent-child", "created_at": "2027-01-01T17:17:11Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 0, "dependent_count": 1, "comment_count": 0}, {"_type": "issue", "id": "pantry-3ss", "title": "Export list as PDF", "status": "closed", "priority": 3, "issue_type": "feature", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:13Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:16Z", "closed_at": "2027-01-01T17:17:16Z", "external_ref": "gh-142", "dependencies": [{"issue_id": "pantry-3ss", "depends_on_id": "pantry-9vu", "type": "supersedes", "created_at": "2027-01-01T17:17:16Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 0, "dependent_count": 0, "comment_count": 0}, {"_type": "issue", "id": "pantry-66w", "title": "Offline mode", "status": "deferred", "priority": 4, "issue_type": "feature", "owner": "demo@example.com", "created_at": "2027-01-01T17:17:14Z", "created_by": "Demo Dev", "updated_at": "2027-01-01T17:17:16Z", "defer_until": "2027-03-31T22:00:00Z", "dependencies": [{"issue_id": "pantry-66w", "depends_on_id": "pantry-8bg.5", "type": "related", "created_at": "2027-01-01T17:17:16Z", "created_by": "Demo Dev", "metadata": "{}"}], "dependency_count": 0, "dependent_count": 0, "comment_count": 0}, {"_type": "memory", "key": "quantities-are-stored-in-millilitres-and-grams-only", "value": "Quantities are stored in millilitres and grams only"}];
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+function el(p, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  p.appendChild(e);
+  return e;
+}
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '...' : s;
+function defs(svg, id) {
+  const m = el(el(svg, 'defs'), 'marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' });
+  el(m, 'path', { d: 'M0 0L10 5L0 10z', fill: 'var(--mute)' });
+}
+function box(svg, x, y, w, h, lines, cls = '') {
+  const g = el(svg, 'g');
+  el(g, 'rect', { x, y, width: w, height: h, rx: 8, class: 'box ' + cls });
+  lines.forEach((t, i) => el(g, 'text', { x: x + w / 2, y: y + h / 2 + 4 + (i - (lines.length - 1) / 2) * 15, 'text-anchor': 'middle', opacity: i ? .65 : 1 }, t));
+  return g;
+}
+function arrow(svg, id, x1, y1, x2, y2, label, dash) {
+  const a = { x1, y1, x2, y2, stroke: 'var(--mute)', 'marker-end': `url(#${id})` };
+  if (dash) a['stroke-dasharray'] = '5 4';
+  el(svg, 'line', a);
+  if (label) el(svg, 'text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 5, 'text-anchor': 'middle', opacity: .7 }, label);
+}
+function choose(bar, names, pick) {
+  names.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.onclick = () => { [...bar.children].forEach(c => c.classList.toggle('on', c === b)); pick(i); };
+    bar.appendChild(b);
+  });
+  bar.children[0].click();
+}
+function stepper(prefix, n, render) {
+  let i = 0;
+  const draw = () => {
+    $(`#${prefix}Prev`).disabled = i === 0;
+    $(`#${prefix}Next`).disabled = i === n - 1;
+    $(`#${prefix}Step`).textContent = `step ${i + 1} of ${n}`;
+    render(i);
+  };
+  $(`#${prefix}Prev`).onclick = () => { i--; draw(); };
+  $(`#${prefix}Next`).onclick = () => { i++; draw(); };
+  draw();
+}
+
+{ const s = $('#overview'); defs(s, 'a0');
+  box(s, 10, 45, 180, 60, ['agents and people', 'bd CLI']);
+  box(s, 300, 45, 200, 60, ['beads + links', 'Dolt database in .beads/']);
+  box(s, 640, 10, 250, 50, ['bd ready', 'unblocked work only']);
+  box(s, 640, 90, 250, 50, ['git remote / DoltHub / S3', 'push and pull']);
+  arrow(s, 'a0', 190, 75, 298, 75, 'read, write');
+  arrow(s, 'a0', 500, 65, 638, 38, 'query');
+  arrow(s, 'a0', 500, 85, 638, 112, 'sync');
+}
+
+const LINKS = [
+  ['blocks', true, 'B cannot start until A closes. The default for bd dep add.'],
+  ['parent-child', true, 'Hierarchy. Children are parallel, but a blocked parent blocks them. Made by --parent.'],
+  ['conditional-blocks', true, 'B runs only if A fails: error-handling paths.'],
+  ['waits-for', true, 'B waits for all (or any) children of A: fan-in after dynamic fan-out.'],
+  ['discovered-from', false, 'B was found while working on A. Provenance only.'],
+  ['related', false, 'Soft link (bd dep relate).'],
+  ['tracks', false, 'B tracks the progress of A.'],
+  ['caused-by', false, 'Root cause link.'],
+  ['validates', false, 'Test or verification link.'],
+  ['supersedes', false, 'bd supersede old --with new closes the old one.']];
+choose($('#linkbar'), LINKS.map(l => l[0]), i => {
+  const [name, blocking, text] = LINKS[i], s = $('#linksvg');
+  s.textContent = ''; defs(s, 'a1');
+  box(s, 10, 20, 150, 50, ['A', 'open'], 's-ready');
+  box(s, 400, 20, 150, 50, ['B', blocking ? 'not ready' : 'can be ready'], blocking ? 's-block' : 's-ready');
+  arrow(s, 'a1', 160, 45, 398, 45, name, !blocking);
+  $('#linktext').textContent = (blocking ? 'Affects ready. ' : 'Annotation only. ') + text;
+});
+
+const issues = RAW.filter(r => r._type === 'issue');
+const byId = new Map(issues.map(i => [i.id, i]));
+const deps = issues.flatMap(i => (i.dependencies || []).map(d => ({ from: d.depends_on_id, to: d.issue_id, type: d.type }))).filter(d => byId.has(d.from) && byId.has(d.to));
+const parentOf = id => (deps.find(d => d.type === 'parent-child' && d.to === id) || {}).from;
+let closedNow = new Set(), selected = null;
+const isClosed = id => byId.get(id).status === 'closed' || closedNow.has(id);
+function isBlocked(id) {
+  if (deps.some(d => d.to === id && d.type === 'blocks' && !isClosed(d.from))) return true;
+  const p = parentOf(id);
+  return !!p && isBlocked(p);
+}
+function state(i) {
+  if (isClosed(i.id)) return 'done';
+  if (i.status === 'deferred') return 'def';
+  if (isBlocked(i.id)) return 'block';
+  if (i.status === 'in_progress') return 'prog';
+  if (i.issue_type === 'gate' || i.issue_type === 'molecule' || i.id.includes('-wisp-')) return 'other';
+  return 'ready';
+}
+const rank = new Map();
+function depth(id, seen = new Set()) {
+  if (rank.has(id)) return rank.get(id);
+  if (seen.has(id)) return 0;
+  seen.add(id);
+  const r = Math.max(0, ...deps.filter(d => d.to === id && (d.type === 'blocks' || d.type === 'parent-child')).map(d => depth(d.from, seen) + 1));
+  rank.set(id, r);
+  return r;
+}
+issues.forEach(i => depth(i.id));
+const W = 190, H = 46, pos = new Map(), lanes = [];
+const LANES = [
+  ['Project work', i => !/-(mol|wisp)-/.test(i.id)],
+  ['Molecule: one poured run of ship-feature', i => i.id.includes('-mol-')],
+  ['Wisp: ephemeral health check', i => i.id.includes('-wisp-')]];
+let bottom = 0, width = 0;
+for (const [name, pick] of LANES) {
+  const cols = [];
+  issues.filter(pick).forEach(i => (cols[rank.get(i.id)] ||= []).push(i));
+  let tall = 0;
+  cols.forEach((col, c) => {
+    const pull = i => {
+      const ys = deps.filter(d => d.to === i.id && pos.has(d.from)).map(d => pos.get(d.from).y);
+      return ys.length ? ys.reduce((a, b) => a + b) / ys.length : 1e9;
+    };
+    col.sort((a, b) => pull(a) - pull(b) || a.id.localeCompare(b.id));
+    col.forEach((i, k) => pos.set(i.id, { x: 12 + c * (W + 55), y: bottom + 28 + k * (H + 12) }));
+    tall = Math.max(tall, col.length);
+  });
+  lanes.push([name, bottom]);
+  width = Math.max(width, cols.length * (W + 55));
+  bottom += 40 + tall * (H + 12);
+}
+const on = { fBlocks: true, fParent: true, fOther: false };
+function drawGraph() {
+  const s = $('#graph'); s.textContent = ''; defs(s, 'a2');
+  s.setAttribute('width', width);
+  s.setAttribute('height', bottom);
+  for (const [name, y] of lanes) el(s, 'text', { x: 12, y: y + 18, 'font-weight': 600, opacity: .7 }, name);
+  for (const d of deps) {
+    const kind = d.type === 'blocks' ? 'fBlocks' : d.type === 'parent-child' ? 'fParent' : 'fOther';
+    if (!on[kind]) continue;
+    const a = pos.get(d.from), b = pos.get(d.to), x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2;
+    const hot = selected && (d.from === selected || d.to === selected);
+    const p = { d: `M${x1} ${y1}C${x1 + 40} ${y1} ${x2 - 40} ${y2} ${x2} ${y2}`, fill: 'none', stroke: hot ? 'var(--acc)' : 'var(--mute)', 'stroke-width': hot ? 2 : 1, opacity: selected && !hot ? .2 : .65, 'marker-end': 'url(#a2)' };
+    if (kind !== 'fBlocks') p['stroke-dasharray'] = kind === 'fParent' ? '2 4' : '7 4';
+    el(s, 'path', p);
+  }
+  for (const i of issues) {
+    const p = pos.get(i.id), st = state(i);
+    const g = box(s, p.x, p.y, W, H, [clip(i.title, 28), `${i.id.replace('pantry-', '')}  ${i.issue_type}  P${i.priority}`], st === 'other' ? '' : 's-' + st);
+    g.style.cursor = 'pointer';
+    if (i.id === selected) g.classList.add('sel');
+    g.onclick = () => { selected = i.id; drawGraph(); detail(); };
+  }
+}
+function detail() {
+  const d = $('#detail');
+  if (!selected) { d.textContent = 'Click a bead.'; return; }
+  const i = byId.get(selected);
+  d.textContent = '';
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; d.appendChild(e); return e; };
+  add('b', `${i.id}  ${i.title}`);
+  add('div', [i.issue_type, 'P' + i.priority, isClosed(i.id) ? 'closed' : i.status, i.assignee && 'assignee ' + i.assignee, i.external_ref && 'ref ' + i.external_ref].filter(Boolean).join(' | '));
+  if (i.description) add('p', i.description);
+  if (i.close_reason) add('p', 'Closed: ' + i.close_reason);
+  for (const x of deps.filter(x => x.to === selected || x.from === selected)) add('div', `${x.to.replace('pantry-', '')} -[${x.type}]-> ${x.from.replace('pantry-', '')}`).className = 'mute';
+  if (!isClosed(i.id)) add('button', 'simulate bd close').onclick = () => { closedNow.add(i.id); drawGraph(); detail(); };
+}
+for (const id in on) $('#' + id).onclick = e => { on[id] = !on[id]; e.target.classList.toggle('on', on[id]); drawGraph(); };
+$('#fReset').onclick = () => { closedNow = new Set(); selected = null; drawGraph(); detail(); };
+drawGraph();
+
+{ const s = $('#pipeline'); defs(s, 'a3');
+  box(s, 10, 65, 150, 50, ['formula', 'TOML file']);
+  box(s, 250, 65, 150, 50, ['proto', 'template']);
+  box(s, 500, 15, 170, 50, ['molecule', 'permanent, synced'], 's-ready');
+  box(s, 500, 115, 170, 50, ['wisp', 'ephemeral, local'], 's-def');
+  box(s, 750, 15, 140, 50, ['closed', 'kept in history']);
+  box(s, 750, 115, 140, 50, ['squash or burn']);
+  arrow(s, 'a3', 160, 90, 248, 90, 'bd cook');
+  arrow(s, 'a3', 400, 80, 498, 42, 'pour');
+  arrow(s, 'a3', 400, 100, 498, 138, 'wisp');
+  arrow(s, 'a3', 670, 40, 748, 40, 'work');
+  arrow(s, 'a3', 670, 140, 748, 140, 'work');
+  arrow(s, 'a3', 500, 30, 160, 70, 'bd mol distill', true);
+}
+
+const NODES = [['design', 10, 50], ['sign-off prep', 145, 50], ['human gate', 280, 50], ['API', 420, 12], ['screen', 420, 88], ['review', 555, 50], ['gh:pr gate', 665, 110], ['release', 780, 50]];
+const EDGES = [[0, 1], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 7], [6, 7]];
+const MOL = [
+  ['Pour the formula: 9 beads (a root and 8 steps and gates).', 'bd mol pour ship-feature --var feature="Recipe photos"', []],
+  ['Design done. The sign-off step became two beads: a prep task and a human gate.', 'bd close <design>', [0]],
+  ['Prep done. Work now waits for a person.', 'bd close <sign-off prep>', [0, 1]],
+  ['Gate resolved: API and screen are ready in parallel.', 'bd gate resolve <gate> --reason "Ana approved"', [0, 1, 2]],
+  ['Both built. Review fans in on them.', 'bd close <api> <screen>', [0, 1, 2, 3, 4]],
+  ['Review done. Release still waits for the PR gate.', 'bd close <review>', [0, 1, 2, 3, 4, 5]],
+  ['PR merged, bd gate check closes the gate (needs a PR number on the gate).', 'bd gate check', [0, 1, 2, 3, 4, 5, 6]],
+  ['Last step closed: the molecule root closes itself.', 'bd close <release>', [0, 1, 2, 3, 4, 5, 6, 7]]];
+stepper('m', MOL.length, k => {
+  const [text, cmd, done] = MOL[k], s = $('#molecule');
+  s.textContent = ''; defs(s, 'a4');
+  for (const [a, b] of EDGES) arrow(s, 'a4', NODES[a][1] + 105, NODES[a][2] + 20, NODES[b][1], NODES[b][2] + 20);
+  NODES.forEach(([n, x, y], i) => {
+    const ready = !done.includes(i) && EDGES.filter(e => e[1] === i).every(e => done.includes(e[0]));
+    box(s, x, y, 105, 40, [n], done.includes(i) ? 's-done' : n.includes('gate') ? 's-def' : ready ? 's-ready' : 's-block');
+  });
+  $('#mText').textContent = text; $('#mCmd').textContent = '$ ' + cmd;
+});
+
+const DAY = [["1. orient", "Session start: the hook runs bd prime, then ask for ready work.", "$ bd ready\no pantry-8bg P1 [epic] Shopping list from recipes\no pantry-6yl P1 Upgrade web framework\no pantry-9vu P2 Share list by QR code\no pantry-mol-26i P2 Build Recipe photos screen\n\nReady: 4 issues with no active blockers"], ["2. claim", "Take one. bd ready --claim picks and claims in one atomic step.", "$ bd update pantry-mol-26i --claim\n\u2713 Updated issue: pantry-mol-26i \u2014 Build Recipe photos screen"], ["3. discover", "Found a bug on the way: file it, linked to where it came from.", "$ bd create \"Photo upload fails on slow networks\" -t bug -p 1 --deps discovered-from:pantry-mol-26i\n\u2713 Created issue: pantry-4hi \u2014 Photo upload fails on slow networks\n  Priority: P1\n  Status: open"], ["4. close", "Finish work with a reason.", "$ bd close pantry-mol-c45 --reason \"Endpoint and tests done\"\n\u2713 Closed pantry-mol-c45 \u2014 Build Recipe photos API: Endpoint and tests done\n\n$ bd close pantry-mol-26i --reason \"Screen done\"\n\u2713 Closed pantry-mol-26i \u2014 Build Recipe photos screen: Screen done"], ["5. next", "Review unblocked, and the new bug is ready too.", "$ bd ready\no pantry-8bg P1 [epic] Shopping list from recipes\no pantry-6yl P1 Upgrade web framework\no pantry-4hi P1 [bug] Photo upload fails on slow networks\no pantry-9vu P2 Share list by QR code\no pantry-mol-tms P2 Review Recipe photos\n\nReady: 5 issues with no active blockers"], ["6. waits", "Check what is parked on the outside world.", "$ bd close pantry-mol-tms --reason \"LGTM\"\n\u2713 Closed pantry-mol-tms \u2014 Review Recipe photos: LGTM\n\n$ bd gate check --dry-run\no pantry-mol-a8w: pending - no PR number specified\n\nChecked 1 gates: 0 resolved, 0 escalated, 0 errors"], ["7. hand off", "Push so others see it (the default agent instructions say to ask first). This copy had no remote.", "$ bd dolt push\nPushing to Dolt remote...\nNo remote is configured \u2014 skipping."]];
+choose($('#daybar'), DAY.map(d => d[0]), i => { $('#dayText').textContent = DAY[i][1]; $('#dayOut').textContent = DAY[i][2]; });
+
+const SYNC = [
+  ['Laptop 2 clones the project. bootstrap copies the issue database from refs/dolt/data.', '$ bd bootstrap\nSynced database from .../origin.git', 'same', 'same', 'pull'],
+  ['Both edit offline: same bead titles differ, another bead gets priority on one side and assignee on the other.', 'laptop 2: bd update pantry-6yl --priority 1\n          bd update pantry-9vu --title "Share list by secret link"\nlaptop 1: bd update pantry-6yl --assignee ben\n          bd update pantry-9vu --title "Share list by QR code"', 'QR code, ben', 'secret link, P1', ''],
+  ['Laptop 1 pushes first and succeeds.', '$ bd dolt push\nPush complete.', 'QR code, ben', 'secret link, P1', 'push1'],
+  ['Laptop 2 is rejected, like git.', '$ bd dolt push\n ! [rejected]  main -> main (non-fast-forward)', 'QR code, ben', 'secret link, P1', ''],
+  ['Pull merges: priority and assignee both survive, the title is settled last write wins.', '$ bd dolt pull\nNotice: auto-merged issue pantry-9vu; title, updated_at settled\nlast-write-wins (the older side\'s edit was superseded)\nPull complete.', 'QR code, ben', 'QR code, ben, P1', 'pull'],
+  ['Push again. Laptop 1 gets the merge on its next pull.', '$ bd dolt push\nPush complete.', 'QR code, ben, P1', 'QR code, ben, P1', 'both']];
+stepper('s', SYNC.length, k => {
+  const [text, out, l1, l2, flow] = SYNC[k], s = $('#sync');
+  s.textContent = ''; defs(s, 'a5');
+  box(s, 10, 55, 230, 60, ['laptop 1', l1]);
+  box(s, 335, 55, 230, 60, ['git remote', 'refs/dolt/data']);
+  box(s, 660, 55, 230, 60, ['laptop 2', l2]);
+  if (flow === 'push1') arrow(s, 'a5', 240, 85, 333, 85, 'push');
+  if (flow === 'pull') arrow(s, 'a5', 565, 85, 658, 85, 'pull');
+  if (flow === 'both') { arrow(s, 'a5', 660, 85, 567, 85, 'push'); arrow(s, 'a5', 335, 85, 242, 85, 'pull'); }
+  $('#sText').textContent = text; $('#sOut').textContent = out;
+});
+
+const MODES = [
+  ['embedded (default)', ['Dolt runs inside each bd process; nothing to start or stop.', 'Data in .beads/embeddeddolt/, writers take turns on a file lock.', 'Some commands are missing: bd sql, bd doctor (full), bd admin reset.', 'Every bd call pays engine startup; bd batch helps.']],
+  ['server', ['bd starts a dolt sql-server per project (or you point at an external one).', 'Data in .beads/dolt/, many concurrent writers, SQL access.', 'In the demo a second directory joined with --external and saw writes at once, no push.', 'You own the process; remote hosts need TLS and a password.']],
+  ['shared server', ['One dolt sql-server in ~/.beads/shared-server/ serves every project on the machine.', 'One database per project prefix, plus beads_global.', 'Not tried here.']],
+  ['HTTP (experimental)', ['bd serve exposes an HTTP API in front of server mode; clients use bd connect <url>, no local Dolt.', 'Loopback by default; beyond that it requires a token file.', 'Not tried here.']]];
+choose($('#modebar'), MODES.map(m => m[0]), i => {
+  const s = $('#modesvg'); s.textContent = ''; defs(s, 'a6');
+  const who = ['agent 1', 'agent 2', 'person'];
+  who.forEach((w, k) => box(s, 10, 10 + k * 62, 130, 44, [i === 2 ? 'project ' + 'ABC'[k] : w, 'bd']));
+  if (i === 0) {
+    who.forEach((w, k) => arrow(s, 'a6', 140, 32 + k * 62, 398, 92, k === 1 ? 'one at a time' : ''));
+    box(s, 400, 62, 220, 60, ['.beads/embeddeddolt/', 'engine inside bd']);
+  } else {
+    const mid = i === 3 ? ['bd serve', 'HTTP /v0'] : ['dolt sql-server', i === 2 ? 'one per machine' : 'one per project'];
+    who.forEach((w, k) => arrow(s, 'a6', 140, 32 + k * 62, 338, 92));
+    box(s, 340, 62, 180, 60, mid, 's-ready');
+    box(s, 620, 62, 260, 60, [i === 2 ? '~/.beads/shared-server/dolt/' : i === 3 ? 'dolt sql-server + data' : '.beads/dolt/', i === 2 ? 'one database per project' : 'shared live state']);
+    arrow(s, 'a6', 520, 92, 618, 92);
+  }
+  const t = $('#modeText'); t.textContent = '';
+  const ul = document.createElement('ul');
+  for (const x of MODES[i][1]) { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }
+  t.appendChild(ul);
+});
+
+{ const s = $('#along'); defs(s, 'a7');
+  box(s, 10, 70, 240, 60, ['GitHub / ADO / Jira / Linear', 'what and why, for people']);
+  box(s, 420, 70, 180, 60, ['Beads', 'how, step by step']);
+  box(s, 730, 10, 160, 50, ['agent 1']);
+  box(s, 730, 75, 160, 50, ['agent 2']);
+  box(s, 730, 140, 160, 50, ['developer']);
+  arrow(s, 'a7', 250, 88, 418, 88, 'bd ... pull');
+  arrow(s, 'a7', 420, 112, 252, 112);
+  el(s, 'text', { x: 335, y: 130, 'text-anchor': 'middle', opacity: .7 }, 'bd ... push, external-ref');
+  for (const y of [35, 100, 165]) arrow(s, 'a7', 600, 100, 728, y, '');
+}
+</script>
+</body>
+</html>
