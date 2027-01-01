@@ -23,7 +23,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Compass](compass.md) | The map flows in any of 8 directions or radially, picked in the top right beside the style, theme, `?` help and settings buttons |
 | [Tickets placed by age](ticket-placement.md#age-nudges-it-forward) | Later tickets drift toward the goal without stretching the map |
 | [Narrower columns on deep maps](ticket-placement.md#columns-narrow-with-depth) | Column gaps shrink with depth, so long chains fit the screen at a larger zoom |
-| [Settings menu](settings.md) | A gear popover for viewer toggles with hover notes, saved across restarts; Freeze nodes stops the idle drift of the stars, Zoom with buttons swaps scroll-zoom for +/- buttons (handy in embeds), `?zoom=`, `?freeze=` and `?compass=` override the settings per embed, Update check turns the outdated notice on or off and has a Check now button, gh account sets the default account for pulls |
+| [Settings menu](settings.md) | A gear popover for viewer toggles with hover notes, saved across restarts; Freeze nodes stops the idle drift of the stars, Zoom with buttons swaps scroll-zoom for +/- buttons (handy in embeds), `?zoom=`, `?freeze=` and `?compass=` override the settings per embed, Update check turns the outdated notice on or off and has a Check now button, gh account sets the default account for pulls, Azure config and extensions folders; in foldable groups, also on the splash |
 | [`export` to a static site](export.md) | A map as a static, still interactive website to host, share, or embed in a page or presentation, no install needed to view it; the [demo](../demo.md) is one |
 | [Export as an image](image-export.md) | The whole map as a PNG or JPG at 1x, 2x or 4x, in the look on screen |
 | [Narrow-screen layout](narrow-screens.md) | Wrapping top bar and a status bar that collapses to a corner |
@@ -37,6 +37,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Open from Azure DevOps](open-from-azure-devops.md) | Find a map in an Azure DevOps project and open it from the splash, with no `pull` first |
 | [Label-free ticket info](label-free.md) | A `Wayfinder:` line in the description can replace the labels or tags, for shared projects |
 | [Comments in the ticket panel](ticket-comments.md) | A mirrored ticket shows its comments under the body, with links to GitHub or Azure DevOps; the map's body and comments open from the bottom bar; `export --no-comments` leaves the text out |
+| [Light splash and map list](settings.md#theme) | The theme and style buttons are on the splash too, and a `?` explains how to change accounts |
 | [Recent maps](recent-maps.md) | Maps opened from the CLI or the viewer are listed on the splash, in a second column on wide screens; a [reload or new tab](recent-maps.md#reloads-and-new-tabs) keeps the open map |
 | [GitHub adapter in the skill](map-storage/index.md#choose-a-backend) | Agents chart, claim and resolve a map kept as GitHub issues, using `gh` |
 | [`doctor`](doctor.md) | Checks `gh`, `az`, `jq`, the skills and a map, and hints at missing repo setup; `--fix` asks first, then installs skills and writes the `AGENTS.md` block |
@@ -46,7 +47,7 @@ A map with no implement tickets reads exactly as it does upstream.
 | [Outdated notice](update-notice.md) | A short stderr notice with the right update command when a newer release exists, and the latest version in the settings menu, where [Check now](settings.md#update-check) asks on the spot; cached for a day and easy to silence |
 | [Logo](logo.md) | A small constellation as the favicon, the splash logo and the mark on the map |
 | [Compass logo](compass-logo.md) | A compass in the docs header that turns the logo and the favicon to any of 8 directions or a radial one, remembered across pages and visits |
-| [Light and dark mode](dark-mode.md) | A light star chart or a dark night sky behind a header toggle, with constellations and the odd shooting star |
+| [Light and dark mode](dark-mode.md) | A light star chart or a dark night sky behind a header toggle and behind the viewer's splash, with constellations and the odd shooting star |
 | [`--version`](../install.md#check-the-version) | On `wayfinder-maps` and the Linux webview helper; the CLI adds how it was installed and where |
 
 The [design record](https://github.com/RamsesKools/wayfinder-maps/blob/main/docs/implement-phase-design.md) has the full plan for the implement phase.

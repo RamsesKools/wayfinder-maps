@@ -8,6 +8,10 @@ The [demo](../demo.md) and the site follow each other: toggle either one and bot
 
 ![The install page in dark mode, on the star sky](../images/dark-mode-dark.png)
 
+## In the viewer
+
+The viewer's splash and map list wear the same backdrop, in its own [light or dark theme](settings.md#theme) and style.
+
 ## The sky
 
 Both schemes draw the same sky: three layers of stars that twinkle and drift very slightly, and a few small constellations.

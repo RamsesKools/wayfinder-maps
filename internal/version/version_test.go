@@ -41,7 +41,7 @@ func TestBinariesReportVersion(t *testing.T) {
 			{"-X github.com/RamsesKools/wayfinder-maps/internal/version.Version=1.2.3", name + " 1.2.3", "manual"},
 		} {
 			bin := filepath.Join(t.TempDir(), name)
-			build := exec.Command("go", "build", "-ldflags", tc.ldflags, "-o", bin, pkg)
+			build := exec.Command("go", "build", "-buildvcs=false", "-ldflags", tc.ldflags, "-o", bin, pkg)
 			if out, err := build.CombinedOutput(); err != nil {
 				t.Fatalf("build %s: %v\n%s", name, err, out)
 			}

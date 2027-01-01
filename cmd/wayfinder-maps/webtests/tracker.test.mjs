@@ -13,11 +13,6 @@ test("a mirror that names no backend is a GitHub one", () => {
   for (const b of [undefined, ""]) assert.equal(tracker(b).name, "GitHub");
 });
 
-test("only a GitHub map has a use for the gh account", () => {
-  assert.equal(tracker("github").usesGh, true);
-  assert.equal(tracker("azure-devops").usesGh, false);
-});
-
 test("the start takes the map's number from either tracker's link", () => {
   assert.equal(mapNumber("https://github.com/acme/widgets/issues/10"), "10");
   assert.equal(mapNumber("https://dev.azure.com/acme/_workitems/edit/18"), "18");

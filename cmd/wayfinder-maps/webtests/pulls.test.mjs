@@ -136,3 +136,20 @@ test("checks never overlap", () => {
 });
 
 test("the interval is a minute", () => assert.equal(PROBE_MS, 60000));
+
+test("a button pull holds only its own map's button until it ends", async () => {
+  let endA, endB;
+  const r = rig(new Promise((done) => { endA = done; }), new Promise((done) => { endB = done; }));
+  r.open = "/a";
+  const a = r.pulls.run("/a", false);
+  r.open = "/b";
+  assert.equal(r.pulls.pulling("/b"), false);
+  const b = r.pulls.run("/b", false);
+  endA(sse(start, ["done", {}]));
+  await a;
+  assert.deepEqual(r.busy, [true, true]);
+  assert.equal(r.pulls.pulling("/b"), true);
+  endB(sse(start, ["done", {}]));
+  await b;
+  assert.deepEqual(r.busy, [true, true, false]);
+});

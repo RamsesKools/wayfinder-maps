@@ -27,9 +27,13 @@ az login --allow-no-subscriptions
 
 ![The splash without an az login: a hint to run az login, an az config folder field, and the controls below dimmed](../images/azure-open-not-logged-in.png){ width="420" }
 
-## A login in another folder
+## Another account or folder
 
-An app started outside a shell does not see your `AZURE_CONFIG_DIR`.
-Fill in the [Azure config folder](settings.md#azure-config-folder) setting instead: in the gear popover, or on the splash itself when there is no login to be found.
+The `?` next to `Signed in as` shows how to change the account, or keep a second one in its own config folder.
+
+![The account help open under Signed in as](../images/splash-account-help.png){ width="420" }
+
+The `az config folder` field is the [Azure config folder](settings.md#azure-config-folder) setting, right on the splash.
+An app started outside a shell does not see your `AZURE_CONFIG_DIR`, so fill it in here or in the gear popover.
 
 The copy is a read-only mirror, as with [GitHub maps](open-from-github.md): nothing is written back.

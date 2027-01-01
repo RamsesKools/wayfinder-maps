@@ -9,12 +9,13 @@ import {drawBadge} from "./drawstarmap.js";
 import {w2s} from "./draw.js";
 import {startLabel} from "./endpoints.js";
 
-var TICKET = {w: 204, h: 56}, START = {w: 204, h: 56}, GOAL_W = 250;
+var TICKET = {w: 220, h: 56}, START = {w: 220, h: 56}, GOAL_W = 250;
 var GOAL_HEAD = 46, FOG_HEAD = 24, FOG_ROW = 32;
 var MORPH = 0.6; // seconds a live update takes
-var NUM_ONLY = 0.75; // below this zoom titles are too small to read
+var NUM_ONLY = 0.54; // below this zoom titles are too small to read
 var TIP = 14, RADIUS = 10; // hexagon point depth and corner radius
 var SANS = "ui-sans-serif,system-ui,sans-serif", MONO = "ui-monospace,SFMono-Regular,Menlo,monospace";
+var TITLE_FONT = "14px " + SANS;
 
 // arrangeFlow lays the open map out as a flowchart and moves the tickets onto their boxes.
 // A live update morphs there from what is on screen, anything else is there at once.
@@ -126,12 +127,12 @@ function drawTitle(n, c, x, y) {
     ctx.fillText(label, x, y + 8);
     return;
   }
-  ctx.font = "12px " + SANS;
-  var lines = wrap(n.title, TICKET.w - 2 * TIP - 8), top = y - (lines.length * 15 + 14) / 2 + 9;
+  ctx.font = TITLE_FONT;
+  var lines = wrap(n.title, TICKET.w - 2 * TIP - 8), top = y - (lines.length * 16 + 14) / 2 + 9;
   ctx.font = "600 12px " + MONO; ctx.fillStyle = hexA(c.core, 0.8);
   ctx.fillText(label + " " + (n.type || ""), x, top);
-  ctx.font = "12px " + SANS; ctx.fillStyle = color;
-  lines.forEach(function(line, i) { ctx.fillText(line, x, top + 17 + i * 15); });
+  ctx.font = TITLE_FONT; ctx.fillStyle = color;
+  lines.forEach(function(line, i) { ctx.fillText(line, x, top + 17 + i * 16); });
 }
 
 // --- routes -----------------------------------------------------------------

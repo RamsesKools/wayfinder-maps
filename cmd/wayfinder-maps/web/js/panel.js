@@ -190,18 +190,6 @@ export function closePanel() {
 document.querySelector("#panel .x").onclick = closePanel;
 pfold.onclick = function() { if (!panelShown()) return; setFolded(!folded); if (S.selected) place(S.selected); };
 
-// The native window drops target=_blank navigations (window.open yields null),
-// so hand the URL to the server, which opens the default browser.
-export function openExternal(url) {
-  if (!isWebURL(url)) return;
-  var w = window.open(url, "_blank");
-  if (w) { w.opener = null; return; }
-  fetch("/api/open", {method: "POST", headers: {"X-Wayfinder": "1"}, body: url}).catch(function() {});
-}
-document.getElementById("panel").addEventListener("click", function(ev) {
-  var a = ev.target.closest ? ev.target.closest("a[target='_blank']") : null;
-  if (a && isWebURL(a.href)) { ev.preventDefault(); openExternal(a.href); }
-});
 // Cross-ticket links in the rendered body jump the star-map to that node.
 document.querySelector("#panel .md").addEventListener("click", function(ev) {
   var a = ev.target.closest ? ev.target.closest("[data-goto]") : null;

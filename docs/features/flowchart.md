@@ -35,7 +35,7 @@ The same button switches the [star map](settings.md#theme) too.
 - The goal is one box listing everything not yet specified, with the ticket that will clear each item, which you can [click through to](start-and-goal.md#click-through-the-fog).
 - Tickets without any blocking link sit together in a dashed [box of their own](#tickets-without-dependencies).
 
-Below 75% zoom, boxes show only their ticket number, and the start and goal boxes just say START and GOAL.
+Below 54% zoom, boxes show only their ticket number, and the start and goal boxes just say START and GOAL.
 
 ## Directions
 

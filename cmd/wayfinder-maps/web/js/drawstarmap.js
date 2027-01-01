@@ -196,18 +196,21 @@ function drawLabels(a) {
   if (S.cam.s < 0.22 || a <= 0.002) return; // very far out: no text at all
   var numOnly = S.cam.s < TITLE_ZOOM;       // far out: ticket number only
   var fs = clamp(11 * Math.pow(S.cam.s, 0.3), 8, 13); // subtle shrink as you zoom out
-  ctx.textAlign = "center"; ctx.font = fs.toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
+  var SANS = "px ui-sans-serif,system-ui,sans-serif";
+  var numFont = fs.toFixed(1) + SANS, titleFont = (fs + 1.5).toFixed(1) + SANS;
+  ctx.textAlign = "left";
   var P = palette(S.light);
   // Greedy declutter: each label prefers to sit just under its star, but if that
   // box would collide with one already placed it is nudged down (then up) until
   // it clears. Deterministic order (nodes are number-sorted) keeps it stable.
-  var placed = [], h = fs + 2, step = h + 2, tries = [0, step, -step, 2 * step, -2 * step, 3 * step];
+  var placed = [], h = fs + 3.5, step = h + 2, tries = [0, step, -step, 2 * step, -2 * step, 3 * step];
   S.nodes.forEach(function(n) {
     if (n.ha < 0.002) return;
     var s = w2s(n), c = col(n);
-    var label = pad2(n.num);
-    if (!numOnly) { var t = n.title.length > 30 ? n.title.slice(0, 29) + "…" : n.title; label += "  " + t; }
-    var w = ctx.measureText(label).width, cx = s.x, cy = s.y + c.r * S.cam.s + fs + (S.light ? 7 : 3), fy = cy;
+    var label = pad2(n.num), title = "";
+    if (!numOnly) { title = n.title.length > 30 ? n.title.slice(0, 29) + "…" : n.title; label += "  "; }
+    ctx.font = numFont; var nw = ctx.measureText(label).width;
+    ctx.font = titleFont; var w = nw + ctx.measureText(title).width, cx = s.x, cy = s.y + c.r * S.cam.s + fs + (S.light ? 7 : 3), fy = cy;
     for (var ti = 0; ti < tries.length; ti++) {
       var ty = cy + tries[ti], ok = true;
       for (var pi = 0; pi < placed.length; pi++) {
@@ -220,7 +223,8 @@ function drawLabels(a) {
     var la = a * n.fa * n.ha;
     if (la <= 0.002) return;
     ctx.fillStyle = hexA(P.label[n.status] || P.text, la);
-    mapText(ctx, S.light, label, cx, fy, la);
+    ctx.font = numFont; mapText(ctx, S.light, label, cx - w / 2, fy, la);
+    if (title) { ctx.font = titleFont; mapText(ctx, S.light, title, cx - w / 2 + nw, fy, la); }
   });
   ctx.shadowBlur = 0;
 }

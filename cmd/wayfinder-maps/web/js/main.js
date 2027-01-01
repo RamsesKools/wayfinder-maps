@@ -13,6 +13,7 @@ import {mountStyle, mountTheme} from "./stylebtn.js";
 import {mountSettings, applyZoomMode} from "./settings.js";
 import {mountExport} from "./exportmenu.js";
 import {DEFAULT, isDir, isFlowDir} from "./direction.js";
+import {mountLinks} from "./links.js";
 import {isStatic, loadPrefs, localStore, overrides, watchLook} from "./static.js";
 import {FOCUS_MODES} from "./focus.js";
 
@@ -73,6 +74,7 @@ var syncThemeBtn = mountTheme(document.getElementById("themebtn"), function(them
 function syncStyle() { syncStyleBtn(); syncThemeBtn(); syncCompass(); applyZoomMode(); }
 var syncSettings = mountSettings(setStable, resetLayout);
 mountExport();
+mountLinks(document);
 S.override = overrides(location.search);
 
 // An address override wins over the saved value.
@@ -92,7 +94,7 @@ function bootServer() {
   fetch("/api/settings").then(function(r) { return r.json(); }).then(function(st) {
     S.dir = ov(S.override.dir, isDir(st.direction) ? st.direction : DEFAULT); S.style = st.style === "flowchart" ? "flowchart" : "starmap"; S.theme = st.theme === "light" ? "light" : "dark";
     S.flowDir = ov(S.override.flowDir, isFlowDir(st.flowDir) ? st.flowDir : DEFAULT);
-    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; S.exportDir = typeof st.exportDir === "string" ? st.exportDir : ""; S.azureConfigDir = typeof st.azureConfigDir === "string" ? st.azureConfigDir : ""; S.splashTracker = st.splashTracker === "azure-devops" ? "azure-devops" : "github"; syncSettings();
+    S.freeze = ov(S.override.freeze, st.freezeNodes === true); S.zoomPref = st.zoomButtons === true; syncStyle(); S.focus = FOCUS_MODES.indexOf(st.focus) >= 0 ? st.focus : "full"; S.categoryFocus = st.focusCategory !== false; S.updateCheck = st.updateCheck !== false; S.autoRefresh = st.autoRefresh !== false; S.stableLayout = st.stableLayout === true; S.ghAccount = typeof st.ghAccount === "string" ? st.ghAccount : ""; S.exportDir = typeof st.exportDir === "string" ? st.exportDir : ""; S.azureConfigDir = typeof st.azureConfigDir === "string" ? st.azureConfigDir : ""; S.azureExtensionDir = typeof st.azureExtensionDir === "string" ? st.azureExtensionDir : ""; S.splashTracker = st.splashTracker === "azure-devops" ? "azure-devops" : "github"; syncSettings();
   }).catch(function() {}).then(function() { return fetch("/api/initial"); }).then(function(r) { return r.json(); }).then(function(init) {
     var at = resume.boot(init);
     watchRun(init.run, {fetch: function(url) { return fetch(url); }, every: setInterval.bind(window), reload: function() { location.reload(); }});

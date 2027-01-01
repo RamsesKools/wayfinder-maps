@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -38,6 +39,8 @@ type settings struct {
 	ExportDir string `json:"exportDir"`
 	// AzureConfigDir is where az keeps its login, when not the default folder.
 	AzureConfigDir string `json:"azureConfigDir"`
+	// AzureExtensionDir is where az keeps its extensions, when not the default folder.
+	AzureExtensionDir string `json:"azureExtensionDir"`
 	// SplashTracker is the tracker last chosen on the splash.
 	SplashTracker string `json:"splashTracker"`
 }
@@ -58,18 +61,21 @@ type settingsPatch struct {
 	FlowDir       *string `json:"flowDir"`
 	ExportDir     *string `json:"exportDir"`
 
-	AzureConfigDir *string `json:"azureConfigDir"`
-	SplashTracker  *string `json:"splashTracker"`
+	AzureConfigDir    *string `json:"azureConfigDir"`
+	AzureExtensionDir *string `json:"azureExtensionDir"`
+	SplashTracker     *string `json:"splashTracker"`
 }
 
-// apply merges the patch into s, reporting false for an empty or invalid one.
-func (p settingsPatch) apply(s *settings) bool {
-	if p.Direction == nil && p.FreezeNodes == nil && p.UpdateCheck == nil && p.GHAccount == nil && p.ZoomButtons == nil && p.AutoRefresh == nil && p.Focus == nil && p.FocusCategory == nil && p.Style == nil && p.Theme == nil && p.StableLayout == nil && p.FlowDir == nil && p.ExportDir == nil && p.AzureConfigDir == nil && p.SplashTracker == nil {
-		return false
+var errInvalidSetting = errors.New("a valid direction (N, NE, E, SE, S, SW, W, NW or none), freezeNodes, updateCheck, ghAccount, zoomButtons, autoRefresh, stableLayout, style or splashTracker is required")
+
+// apply merges the patch into s. The error of a refused text field is shown next to it.
+func (p settingsPatch) apply(s *settings) error {
+	if p == (settingsPatch{}) {
+		return errInvalidSetting
 	}
 	if p.Direction != nil {
 		if !validDirection(*p.Direction) {
-			return false
+			return errInvalidSetting
 		}
 		s.Direction = *p.Direction
 	}
@@ -87,7 +93,7 @@ func (p settingsPatch) apply(s *settings) bool {
 	}
 	if p.Focus != nil {
 		if !validFocus(*p.Focus) {
-			return false
+			return errInvalidSetting
 		}
 		s.Focus = *p.Focus
 	}
@@ -96,13 +102,13 @@ func (p settingsPatch) apply(s *settings) bool {
 	}
 	if p.Style != nil {
 		if !validStyle(*p.Style) {
-			return false
+			return errInvalidSetting
 		}
 		s.Style = *p.Style
 	}
 	if p.Theme != nil {
 		if !validTheme(*p.Theme) {
-			return false
+			return errInvalidSetting
 		}
 		s.Theme = *p.Theme
 	}
@@ -111,38 +117,50 @@ func (p settingsPatch) apply(s *settings) bool {
 	}
 	if p.FlowDir != nil {
 		if !validFlowDir(*p.FlowDir) {
-			return false
+			return errInvalidSetting
 		}
 		s.FlowDir = *p.FlowDir
 	}
 	if p.GHAccount != nil {
 		a := strings.TrimSpace(*p.GHAccount)
 		if !validAccount(a) {
-			return false
+			return errors.New("Not a GitHub login: use letters, digits and hyphens, without @")
 		}
 		s.GHAccount = a
 	}
 	if p.ExportDir != nil {
 		d := strings.TrimSpace(*p.ExportDir)
-		if !validFolder(d) || !folderMayExist(d) {
-			return false
+		if err := checkFolder(d); err != nil {
+			return err
 		}
 		s.ExportDir = d
 	}
-	if p.AzureConfigDir != nil {
-		d := strings.TrimSpace(*p.AzureConfigDir)
-		if !validAzureDir(d) || !folderMayExist(d) {
-			return false
+	for _, f := range []struct{ from, to *string }{
+		{p.AzureConfigDir, &s.AzureConfigDir},
+		{p.AzureExtensionDir, &s.AzureExtensionDir},
+	} {
+		if f.from == nil {
+			continue
 		}
-		s.AzureConfigDir = d
+		d := strings.TrimSpace(*f.from)
+		if isNetworkShare(d) {
+			return errors.New("Network shares are not allowed, az runs code from this folder. Use a local folder")
+		}
+		if err := checkFolder(d); err != nil {
+			return err
+		}
+		if isHomeOrRoot(d) {
+			return errors.New("az writes its files into this folder, pick a folder of its own")
+		}
+		*f.to = d
 	}
 	if p.SplashTracker != nil {
 		if !validTracker(*p.SplashTracker) {
-			return false
+			return errInvalidSetting
 		}
 		s.SplashTracker = *p.SplashTracker
 	}
-	return true
+	return nil
 }
 
 // validFolder reports whether d is empty, absolute or under the home folder.
@@ -150,21 +168,37 @@ func validFolder(d string) bool {
 	return d == "" || d == "~" || strings.HasPrefix(filepath.ToSlash(d), "~/") || filepath.IsAbs(d)
 }
 
-// validAzureDir also refuses a network share, from which az would run code.
-func validAzureDir(d string) bool {
-	return validFolder(d) && !strings.HasPrefix(d, `\\`) && !strings.HasPrefix(d, "//")
+func isNetworkShare(d string) bool { return strings.HasPrefix(d, `\\`) || strings.HasPrefix(d, "//") }
+
+// isHomeOrRoot reports whether d is the home folder or a filesystem root.
+func isHomeOrRoot(d string) bool {
+	if d == "" {
+		return false
+	}
+	c := filepath.Clean(expandHome(d))
+	home, err := os.UserHomeDir()
+	return filepath.Dir(c) == c || (err == nil && c == filepath.Clean(home))
 }
 
-// folderMayExist is false for a folder that is not there; macOS can deny the look, which passes.
-func folderMayExist(d string) bool {
+// validAzureDir also refuses a network share, from which az would run code.
+func validAzureDir(d string) bool { return validFolder(d) && !isNetworkShare(d) }
+
+// checkFolder says what is wrong with d and how to fix it; macOS can deny the look, which passes.
+func checkFolder(d string) error {
+	if !validFolder(d) {
+		return errors.New("Use a full path or one starting with ~/")
+	}
 	if d == "" {
-		return true
+		return nil
 	}
 	info, err := os.Stat(expandHome(d))
-	if err != nil {
-		return !os.IsNotExist(err)
+	switch {
+	case os.IsNotExist(err):
+		return errors.New("Folder does not exist, create it first")
+	case err == nil && !info.IsDir():
+		return errors.New("That is a file, pick a folder")
 	}
-	return info.IsDir()
+	return nil
 }
 
 var accountRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
@@ -259,6 +293,9 @@ func loadSettings() settings {
 		}
 		if validAzureDir(got.AzureConfigDir) {
 			s.AzureConfigDir = got.AzureConfigDir
+		}
+		if validAzureDir(got.AzureExtensionDir) {
+			s.AzureExtensionDir = got.AzureExtensionDir
 		}
 		if validTracker(got.SplashTracker) {
 			s.SplashTracker = got.SplashTracker

@@ -30,8 +30,23 @@ test("server-only UI is marked data-server-only", () => {
   for (const id of ["backbtn", "pullctl", "pullstat", "updinfo", "splash", "maplist"]) {
     assert.match(html, new RegExp(`<[^>]*\\bid="${id}"[^>]*\\bdata-server-only\\b|<[^>]*\\bdata-server-only\\b[^>]*\\bid="${id}"`), `#${id} is not marked data-server-only`);
   }
-  for (const input of ["stablelayout", "ghaccount", "azuredir", "autorefresh", "updatecheck", "expdir"]) {
+  for (const input of ["stablelayout", "autorefresh", "updatecheck", "expdir"]) {
     assert.match(html, new RegExp(`<div class="setrow"[^>]*\\bdata-server-only\\b[^>]*><label class="setname" for="${input}"`), `the ${input} settings row is not marked data-server-only`);
+  }
+});
+
+test("the text settings need a server and have a place to say why a value was refused", () => {
+  for (const input of ["ghaccount", "azuredir", "azureext"]) {
+    assert.match(html, new RegExp(`<div class="setrow field"[^>]*\\bdata-server-only\\b[^>]*><label class="setname" for="${input}"`), `the ${input} settings row is not marked data-server-only`);
+    assert.match(html, new RegExp(`id="${input}note" role="status"`));
+  }
+});
+
+test("the Azure DevOps settings are their own group, folded by default", () => {
+  const group = html.match(/<details class="setgroup" data-group="azure"[^>]*>/)[0];
+  assert.doesNotMatch(group, /\bopen\b/);
+  for (const key of ["view", "map", "github", "updates"]) {
+    assert.match(html, new RegExp(`<details class="setgroup" data-group="${key}"[^>]* open>`), `${key} is folded`);
   }
 });
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {gateFor, mapLabel, preselect, orgListed, filterRepos, stepIndex, GH_INSTALL_URL, AZ_INSTALL_URL} from "../web/js/pick.js";
+import {gateFor, mapLabel, preselect, orgListed, filterRepos, stepIndex, pickAccount, GH_INSTALL_URL, AZ_INSTALL_URL} from "../web/js/pick.js";
 import {readEvents} from "../web/js/sse.js";
 
 const gh = st => gateFor("github", st), az = st => gateFor("azure-devops", st);
@@ -88,5 +88,15 @@ test("stepIndex walks the rows and wraps around", () => {
 
 test("gateFor prefixes az commands with the folders in use", () => {
   const g = az({installed: true, extension: true, loggedIn: false, configDir: "/c", extensionDir: "/e"});
-  assert.match(g.hint, /`AZURE_CONFIG_DIR="\/c" AZURE_EXTENSION_DIR="\/e" az login/);
+  assert.match(g.hint, /`AZURE_CONFIG_DIR="\/c" az login/);
+  assert.doesNotMatch(g.hint, /AZURE_EXTENSION_DIR/);
+  const e = az({installed: true, extension: false, loggedIn: false, configDir: "/c", extensionDir: "/e"});
+  assert.match(e.hint, /`AZURE_CONFIG_DIR="\/c" AZURE_EXTENSION_DIR="\/e" az extension add/);
+});
+
+test("the splash acts as the account picked there, else the setting, else the active one", () => {
+  const accounts = ["alice", "Bob", "carol"];
+  assert.equal(pickAccount(accounts, "carol", "bob", "alice"), "carol");
+  assert.equal(pickAccount(accounts, "", "bob", "alice"), "Bob");
+  assert.equal(pickAccount(accounts, "gone", "", "alice"), "alice");
 });

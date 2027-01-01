@@ -75,7 +75,11 @@ func (d *doctorDeps) skillsState(dir string) (version string, outdated, edited b
 	if err != nil {
 		return
 	}
-	plan, err := skillinstall.NewPlan(dir, core, false)
+	wanted, err := skillinstall.WithInstalled(cat, core, dir)
+	if err != nil {
+		return
+	}
+	plan, err := skillinstall.NewPlan(dir, wanted, false)
 	if err != nil {
 		return
 	}

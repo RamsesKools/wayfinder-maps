@@ -89,8 +89,7 @@ const LIGHT = {
   }
 };
 
-// The splash and the map list have no light look.
-export function isLight(theme, screen) { return theme === "light" && screen === "map"; }
+export function isLight(theme) { return theme === "light"; }
 
 export function palette(light) { return light ? LIGHT : DARK; }
 

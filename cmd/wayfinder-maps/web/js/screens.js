@@ -13,6 +13,8 @@ import {tracker} from "./tracker.js";
 import {mergeNode} from "./merge.js";
 import {refreshPicker} from "./picker.js";
 import {savePrefs, localStore} from "./static.js";
+import {placeRefresh, setRefreshBusy} from "./settings.js";
+import {why} from "./why.js";
 import {isLight} from "./theme.js";
 import {createResume, sessionStore} from "./resume.js";
 import {arrangeFlow} from "./drawflow.js";
@@ -42,8 +44,13 @@ function arrange(warm) {
 
 // There is something to reset only while the stable layout holds a ticket past its depth.
 function syncReset() {
-  var off = !(S.stableLayout && S.drawn === "flowchart" && S.flow && S.flow.drifted);
-  document.getElementById("resetlayout").setAttribute("aria-disabled", off);
+  var btn = document.getElementById("resetlayout");
+  var reason = S.screen !== "map" ? "Reset layout is disabled until a map is opened."
+    : S.style !== "flowchart" ? "Only the flowchart has a layout to reset."
+    : !S.stableLayout ? "Turn on Stable layout first."
+    : !(S.flow && S.flow.drifted) ? "Nothing to reset: every ticket is at its depth." : "";
+  btn.setAttribute("aria-disabled", !!reason);
+  why(btn, btn, reason);
 }
 
 // Switching the stable layout off brings a drifted flowchart back at once.
@@ -81,13 +88,26 @@ export function setStyle(style) {
   if (style === S.style) return;
   S.style = style;
   save({style: style});
+  syncBackdrop();
+  syncReset();
   redraw();
 }
 
 function applyTheme() {
-  S.light = isLight(S.theme, S.screen);
+  S.light = isLight(S.theme);
   document.documentElement.classList.toggle("light", S.light);
   if (S.screen === "map") keepLook();
+  syncBackdrop();
+}
+
+// starfield.js follows these attributes, the docs site's own: it draws while a scheme is set.
+function syncBackdrop() {
+  var on = S.screen !== "map", data = document.body.dataset;
+  var scheme = on ? (S.light ? "default" : "slate") : undefined;
+  document.body.classList.toggle("backdrop", on);
+  document.documentElement.dataset.wfStyle = S.style;
+  if (data.mdColorScheme === scheme) return;
+  if (on) data.mdColorScheme = scheme; else delete data.mdColorScheme;
 }
 
 // The loading skeleton draws the next load in this look.
@@ -163,7 +183,8 @@ var pulls = createPulls({
     var btn = document.getElementById("pullbtn");
     // A disabled button drops focus, and the popover only hears Escape while focus is inside it.
     if (b && document.activeElement === btn && btn.closest("#setpop")) document.getElementById("setbtn").focus();
-    btn.disabled = b;
+    setRefreshBusy(b);
+    if (!b) placeRefresh(); // the map may have changed meanwhile
   },
   live: function(effort) { return S.currentEffort === effort; },
   refresh: refreshMap,
@@ -174,7 +195,7 @@ var pulls = createPulls({
 // streams progress as SSE (POST, so fetch rather than EventSource), then shows
 // the result.
 export function pullMap() {
-  if (!S.currentEffort || document.getElementById("pullbtn").disabled) return;
+  if (!S.currentEffort || pulls.pulling(S.currentEffort)) return;
   pulls.run(S.currentEffort, false);
 }
 
@@ -193,19 +214,17 @@ export function startAutoRefresh() {
 }
 
 // showPullButton reveals the refresh control (button, source and gh account) only
-// for mirrored maps, and drops the gh account or az folder setting on one that never reads it.
+// for mirrored maps.
 function showPullButton(eff) {
   var ctl = document.getElementById("pullctl"), acct = document.getElementById("pullacct");
-  var ghRow = document.getElementById("ghaccountrow"), azRow = document.getElementById("azuredirrow");
-  ctl.hidden = true; acct.hidden = true; ghRow.hidden = false; azRow.hidden = false; pulls.reset(); S.pullable = null;
+  pulls.reset(); S.pullable = null; placeRefresh();
   fetch("/api/source?effort=" + encodeURIComponent(eff)).then(function(r) { return r.json(); }).then(function(s) {
     if (S.currentEffort !== eff || !s.pullable) return;
     S.pullable = eff;
     if (!document.getElementById("projtag").textContent) document.getElementById("projtag").textContent = s.repo;
     var from = s.repo + "#" + s.map;
     ctl.hidden = false;
-    ghRow.hidden = !tracker(s.backend).usesGh;
-    azRow.hidden = tracker(s.backend).usesGh;
+    setRefreshBusy(pulls.pulling(eff));
     document.getElementById("pullbtn").textContent = "\u21bb Refresh from " + tracker(s.backend).name;
     document.getElementById("pullsrc").textContent = from;
     document.getElementById("pullbtn").title = "Refresh " + from + (s.account ? " as " + s.account : "");
@@ -258,12 +277,31 @@ export function leaveMap(next) {
   startFade(S.mapAlpha, 0, 1.8, unmountMap); // stars dissolve behind it
 }
 
+// The style, theme and settings buttons sit in the top bar on a map, else in the screen's own corner.
+function placeControls(screen) {
+  var bar = document.getElementById("mapctls"), help = document.getElementById("help");
+  var style = document.getElementById("stylebtn"), theme = document.getElementById("themebtn"), settings = document.getElementById("settings");
+  if (screen === "map") {
+    bar.insertBefore(style, help); bar.insertBefore(theme, help); bar.appendChild(settings);
+  } else {
+    var corner = document.querySelector("#" + screen + " .screenctls");
+    corner.appendChild(style); corner.appendChild(theme); corner.appendChild(settings);
+    document.getElementById("exportpop").hidden = true;
+  }
+  var exp = document.getElementById("exportbtn");
+  exp.disabled = screen !== "map";
+  why(exp, exp, exp.disabled ? "Export is disabled until a map is opened." : "");
+  placeRefresh();
+  syncReset();
+}
+
 function setScreen(s) {
   S.screen = s;
   applyTheme();
   document.body.classList.remove("loading");
   document.getElementById("splash").style.display = s === "splash" ? "flex" : "none";
   document.getElementById("maplist").style.display = s === "maplist" ? "flex" : "none";
+  placeControls(s);
   document.getElementById("hud").style.display = s === "map" ? "flex" : "none";
   document.getElementById("topbar").style.display = s === "map" ? "flex" : "none";
   if (s !== "map") closePanel();

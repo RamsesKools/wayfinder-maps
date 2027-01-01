@@ -2,10 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isLight, palette } from "../web/js/theme.js";
 
-test("only the map screen goes light", () => {
-  assert.equal(isLight("light", "map"), true);
-  assert.equal(isLight("dark", "map"), false);
-  assert.equal(isLight("light", "splash"), false);
+test("the theme decides the look of every screen", () => {
+  assert.equal(isLight("light"), true);
+  assert.equal(isLight("dark"), false);
 });
 
 test("both palettes define the same colours", () => {

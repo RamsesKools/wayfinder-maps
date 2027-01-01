@@ -216,3 +216,27 @@ func TestNewerBinaryUpdatesCleanSkillsAndKeepsLockOwnership(t *testing.T) {
 		t.Fatalf("lock version %s", lock.Version)
 	}
 }
+
+func TestPlainInstallUpgradesInstalledOptionalSkills(t *testing.T) {
+	dir := t.TempDir()
+	do(t, t.TempDir(), "", false, "--dir", dir, "--with-optional")
+	old := testFS[".optional/to-spec/SKILL.md"]
+	testFS[".optional/to-spec/SKILL.md"] = &fstest.MapFile{Data: []byte("---\nname: to-spec\n---\nnew\n")}
+	t.Cleanup(func() { testFS[".optional/to-spec/SKILL.md"] = old })
+	skill := filepath.Join(dir, "wayfinder-to-spec", "SKILL.md")
+
+	only := do(t, t.TempDir(), "", false, "--dir", dir, "--only", "grill-me")
+	if b, _ := os.ReadFile(skill); only.rc != 0 || strings.Contains(string(b), "new") {
+		t.Fatalf("--only touched another skill: %s%s", only.out, only.err)
+	}
+	r := do(t, t.TempDir(), "", false, "--dir", dir)
+	if b, _ := os.ReadFile(skill); r.rc != 0 || !strings.Contains(string(b), "new") {
+		t.Fatalf("optional skill not upgraded: %s%s", r.out, r.err)
+	}
+
+	os.RemoveAll(filepath.Join(dir, "wayfinder-to-spec"))
+	do(t, t.TempDir(), "", false, "--dir", dir)
+	if has(dir, "wayfinder-to-spec") {
+		t.Fatal("removed optional skill came back")
+	}
+}

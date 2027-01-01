@@ -314,10 +314,15 @@ func (d *doctorDeps) checkAZ(r *report, c checkup) (mirror.Backend, bool) {
 	} else {
 		env = azureEnv()
 	}
-	folders := ""
+	// Only az extension needs the extensions folder; a login needs the config folder alone.
+	folders, login := "", ""
 	for _, kv := range env {
 		name, dir, _ := strings.Cut(kv, "=")
-		folders += name + "=" + shellQuote(dir) + " "
+		set := name + "=" + shellQuote(dir) + " "
+		folders += set
+		if name == azpull.ConfigDirVar {
+			login += set
+		}
 	}
 	// Connect fails on the map itself, and then env is not the one it would use.
 	if connectErr != nil {
@@ -340,7 +345,7 @@ func (d *doctorDeps) checkAZ(r *report, c checkup) (mirror.Backend, bool) {
 		if st.LoggedIn {
 			r.ok(strings.TrimSpace("az signed in " + st.Account))
 		} else {
-			r.problem(needed, "az is signed out", "Run: "+folders+"az login --allow-no-subscriptions")
+			r.problem(needed, "az is signed out", "Run: "+login+"az login --allow-no-subscriptions")
 		}
 	}
 	if _, err := d.LookPath("jq"); err != nil {

@@ -151,7 +151,13 @@ func installSkill(args []string, d installDeps, stdout, stderr io.Writer) int {
 	var plans []*skillinstall.Plan
 	blocked := false
 	for _, t := range targets {
-		p, err := skillinstall.NewPlan(t.Dir, selected, *force)
+		skills := selected
+		if len(only) == 0 {
+			if skills, err = skillinstall.WithInstalled(cat, selected, t.Dir); err != nil {
+				return fail("%v", err)
+			}
+		}
+		p, err := skillinstall.NewPlan(t.Dir, skills, *force)
 		if err != nil {
 			return fail("%v", err)
 		}

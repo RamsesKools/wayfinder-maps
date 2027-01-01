@@ -158,6 +158,7 @@ wayfinder-maps install-skill     # skills dirs that follow the lock are upgraded
 ![install-skill upgrading one skill and refusing a locally edited one](images/install-skill-update.png)
 
 - Only skills whose content changed are shown as `update`; the rest stay `unchanged`, and a dir with no changes is not rewritten.
+- An [optional skill](#installing-the-skills) you installed is upgraded too, without `--with-optional`; `--only` limits the run to the named skills.
 - An upgrade replaces the whole skill dir, so files removed upstream disappear, and the lock records the new `version`.
 - A skill you edited locally (or a stray file in a managed skill dir) blocks the run with exit 2 and no changes in any dir.
   Re-run with `--force` to take upstream's version, or move your edits elsewhere first.
