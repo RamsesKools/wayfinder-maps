@@ -85,7 +85,18 @@ nav .ph{display:block;font-size:12px;font-weight:700;padding:16px 10px 6px}nav .
 .card .pt{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:3px 7px;border:1.5px solid transparent;transition:.2s;background:none;text-align:left}.card .pt.hot,.card .pt:hover{border-color:var(--ink);background:var(--surface)}
 .card .big{font-size:22px;font-weight:700;line-height:1.2;margin:8px 7px 4px}.pin{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--page);font-size:12px;font-weight:700;flex:none}
 .legend{list-style:none;margin:0;padding:0}.legend li{display:flex;gap:10px;padding:7px 8px;border-radius:10px;font-size:15px}.legend li.hot{background:var(--sunk)}.legend .pin{margin-top:2px}
-.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px}.types div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35;background:var(--surface)}.types b{display:block;font:600 14px ui-monospace,Menlo,monospace}.types .auto{background:var(--sunk);border-color:transparent}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px}.types .ttl{font:600 14px ui-monospace,Menlo,monospace}.types .auto{background:var(--sunk);border-color:transparent}
+/* cards that open */
+.types,.flow{align-items:start}
+.op{margin:0;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:14px;line-height:1.35}
+.op>summary{list-style:none;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 30px 10px 12px;color:var(--ink);position:relative;border-radius:12px}
+.op>summary::-webkit-details-marker{display:none}.op>summary::after{content:"";position:absolute;right:13px;top:14px;width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.op[open]>summary::after{transform:translateY(4px) rotate(225deg)}.op:not([open]):hover,.op[open],.types .auto[open]{border-color:var(--ink)}.op[open]{grid-column:1/-1}
+.op .ttl{display:block;font-size:16px}.op.big-i{border-radius:16px;font-size:15px}.op.big-i>summary{padding:16px 34px 16px 18px;gap:6px}.op.big-i svg.i{margin-bottom:4px}.op.big-i>summary .ttl{font-size:18px}
+.op .in{display:grid;gap:16px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;padding:14px 18px 18px;border-top:1px solid var(--line)}.op .in>*{min-width:0}.side{display:grid;gap:12px}.side>*{min-width:0}
+.kv{display:grid;grid-template-columns:minmax(0,112px) minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px;line-height:1.45;max-width:70ch}.kv dt{color:var(--mute);font-size:14px}.kv dd{margin:0}
+@media(max-width:560px){.kv{grid-template-columns:minmax(0,1fr);gap:0}.kv dd{margin-bottom:10px}.op .in{padding:12px 14px 14px}}
+.pl{margin:6px 0 0;padding-left:18px;font-size:15px}.pl li{margin-bottom:4px}#t-close td,#t-close th{vertical-align:top}
 /* bars, chart */
 .bars{display:grid;grid-template-columns:max-content 1fr;gap:9px 12px;align-items:center;font-size:14.5px}.bars .b{display:flex;align-items:center;gap:8px}.bars i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--c,var(--a));min-width:3px}.bars em{font-style:normal;font-variant-numeric:tabular-nums}
 .bars .b:hover i{filter:brightness(1.12)}
@@ -169,7 +180,7 @@ footer{margin-top:90px;border-top:1px solid var(--line);padding-top:26px;font-si
 <section id="bead" data-nav="One bead"><h2>One bead up close</h2>
 <div class="fig split"><div class="card" id="f-card"></div><ol class="legend" id="f-legend"></ol></div>
 <h3>Types</h3><div class="types" id="f-types"></div>
-<p class="cap">Gray ones come from workflows.</p></section>
+<p class="cap">Open a card for more. From task to milestone, <code>bd ready</code> and <code>bd close</code> treat them the same. Gray ones are mostly made by bd itself.</p></section>
 
 <section id="links" data-nav="Links"><h2>Four links hold work back. The rest are notes.</h2>
 <div class="fig"><div class="split"><div><p class="mute">Holds work back</p><div class="chips" id="l-hard"></div></div><div><p class="mute">Just a note</p><div class="chips" id="l-soft"></div></div></div>
@@ -182,12 +193,34 @@ footer{margin-top:90px;border-top:1px solid var(--line);padding-top:26px;font-si
 <p class="cap">Real <code>bd</code> gave the same lists when we closed the same beads.</p></section>
 
 <section id="flows" data-nav="Workflows"><h2>Reusable workflows</h2>
+<p>Some work has the same steps every time. Write them down once, and bd makes the beads for each run.</p>
+<div class="fig"><div id="f-four"></div><p class="cap">One workflow, <code>ship-feature</code>, and what its first step is called at each stage. In daily use you go from formula to molecule in one command, and the proto never gets saved.</p></div>
 <div class="flow" id="f-phase"></div>
+<p class="cap">Open a card for its purpose, where it lives and real output.</p>
+<h3 id="word-molecule">"Molecule" means two things</h3>
+<div class="cols" id="f-word" style="--min:210px"></div>
 <h3>One run, step by step</h3>
 <div class="fig"><div id="m-bar"></div><div class="flow" id="f-toml" style="--w:130px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:18px"></div><div id="f-mol"></div><p class="say" id="m-say" style="margin-top:16px"></p><pre class="term" id="m-term"></pre></div>
 <h3>Gates wait for the outside world</h3>
 <div class="flow" id="f-gates"></div>
-<p class="cap">Nothing polls. Run <code>bd gate check</code> by hand, from cron or in a hook.</p></section>
+<p class="cap">Open a card for how it passes, how it gets its id and where it gets stuck. bd accepts any other word as a type too, but <code>bd gate check</code> skips those.</p></section>
+
+<section id="waits" data-nav="Gates in practice"><h2>A gate waits by itself. Someone else has to check it.</h2>
+<div class="fig"><div id="f-wait"></div></div>
+<div class="cols" id="f-who" style="--min:240px"></div>
+<h3 id="human-gates">Who can approve a human gate? Anyone, agents too</h3>
+<div class="split"><div><p>"Human" only means that <code>bd gate check</code> skips it. Nothing checks who resolves it. Here an agent approved its own design.</p><p>bd does log a name, but it is whatever the caller says: <code>--actor</code>, <code>BEADS_ACTOR</code> or the git user. To really stop an agent, block the commands in the agent's own permission settings.</p></div><pre class="term" id="f-agent"></pre></div>
+<div class="fig"><div style="overflow-x:auto"><table id="t-close" style="width:100%"></table></div></div>
+<h3>What a person can use</h3>
+<div class="flow" id="f-act"></div>
+<h3>After the wait, how does an agent find out?</h3>
+<div class="flow" id="f-after"></div>
+<h3 id="red-ci">When CI fails</h3>
+<div class="fig"><div id="c-bar"></div><div id="f-ci"></div><p class="say" id="c-say" style="margin-top:16px"></p><pre class="term" id="c-term"></pre></div>
+<div class="cols" id="f-split" style="--min:260px"></div>
+<h3>Other ways to handle a retry</h3>
+<div class="flow" id="f-retry"></div>
+<p class="note">We did not test against real GitHub. For CI and PR gates, a local script answered in place of <code>gh</code>. The <code>bd</code> output is real, the CI runs are not.</p></section>
 
 <section id="day" data-nav="A day"><h2>A typical day</h2>
 <div class="fig split"><div><div id="f-loop"></div></div><div><div id="d-bar"></div><p class="say" id="d-say"></p><pre class="term" id="d-term"></pre></div></div>
@@ -561,6 +594,16 @@ darkMode.onchange = look;
   });
 }
 
+/* Cards that open: a native details element, so keyboard and find-in-page work */
+const card = (id, cls, head, ...body) => h('details', { class: 'op ' + cls, id }, h('summary', null, head), h('div', { class: 'in' }, body.filter(Boolean).map(b => Array.isArray(b) ? h('div', { class: 'side' }, b) : b)));
+// rows of [label, text or node, ...]
+const kv = rows => h('dl', { class: 'kv' }, rows.map(([k, ...v]) => [h('dt', null, typeof k === 'string' ? rich(k) : k), h('dd', null, v.map(x => typeof x === 'string' ? rich(x) : x))]));
+// pairs of [command, output]; no command means a file
+const term = (...runs) => h('pre', { class: 'term' }, runs.map(([c, out], i) => [i ? '\n' : '', c ? h('b', null, '$ ' + c) : '', c && out ? '\n' : '', out || '']));
+function reveal(hash) { const d = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))); if (d && d.matches('details')) { d.open = true; d.scrollIntoView(); } }
+addEventListener('hashchange', () => reveal(location.hash));
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash) reveal(a.hash); });
+
 /* Anatomy */
 {
   const parts = [
@@ -578,8 +621,58 @@ darkMode.onchange = look;
     h('div', { class: 'row' }, pt(3, icon('prog'), 'in progress, agent-2'), pt(4, '5 minutes')),
     h('div', { style: 'margin-top:6px' }, pt(5, 'discovered from ', h('code', null, '8bg.2'))));
   put($('#f-legend'), parts.map(([n, t], i) => h('li', { 'data-p': i, onmouseenter: () => hot(i) }, h('span', { class: 'pin' }, i + 1), h('span', null, h('b', null, n + '. '), rich(t)))));
-  const types = [['task', 'Plain work, the default'], ['bug', 'Something broke'], ['feature', 'Something new'], ['chore', 'Upkeep'], ['story', 'What a user wants'], ['spike', 'Timeboxed digging'], ['decision', 'A choice to remember'], ['epic', 'A parent of many'], ['milestone', 'A marker, no work'], ['molecule', 'One workflow run', 1], ['gate', 'A wait', 1], ['yours', 'Set `types.custom`']];
-  put($('#f-types'), types.map(([n, t, auto]) => h('div', { class: auto ? 'auto' : '' }, h('b', null, n), rich(t))));
+  const open = 'Listed once nothing blocks it.', by = 'By hand, with `bd close`. Refused while a child is open.';
+  const plain = (what, use, lint, ...x) => [['What', what], ['Use it when', use], ['In `bd ready`', open], ['Closing', by], ...x, ['`bd lint` wants', lint]];
+  const types = [
+    ['task', 'Plain work, the default', plain('One piece of work with a clear end.', 'Nothing else fits.', 'Acceptance Criteria'), term(['bd create "Add up quantities"', 'Created issue: pantry-qj2'])],
+    ['bug', 'Something broke', plain('Something that should work and doesn\'t.', 'You hit a fault, often in the middle of other work. Link it to where you found it.', 'Steps to Reproduce, Acceptance Criteria', ['Good to know', '`bd list` and `bd ready` tag it with [bug].']), term(['bd create "Cups round to zero" -t bug -p 0 --deps discovered-from:pantry-qj2', 'Created issue: pantry-0wr'])],
+    ['feature', 'Something new', plain('Something users can do afterwards and couldn\'t before.', 'It is new. Split it into child tasks if it gets big: any type can be a parent.', 'Acceptance Criteria'), term(['bd create "Share list by QR code" -t feature', 'Created issue: pantry-b8d'])],
+    ['chore', 'Upkeep', plain('Work that users won\'t notice.', 'Upgrades, cleanup, tooling.', 'nothing'), term(['bd create "Upgrade web framework" -t chore', 'Created issue: pantry-ayv'])],
+    ['story', 'What a user wants', plain('A wish in the user\'s words.', 'You plan from the user\'s side. Otherwise `feature` does the same.', 'Acceptance Criteria'), term(['bd create "Shopping list screen" -t story -d "As a cook I tick items off in the shop"', 'Created issue: pantry-yo8'])],
+    ['spike', 'Timeboxed digging', plain('A short investigation. The result is an answer, not code.', 'You can\'t estimate or choose yet.', 'Goal, Findings', ['Good to know', 'Beads doesn\'t watch the timebox. Put the answer in the close reason.']), term(['bd create "Can we parse free-text ingredients?" -t spike', 'Created issue: pantry-gig'], ['bd close pantry-gig --reason "Yes, 9 in 10 lines with a small grammar"', null])],
+    ['decision', 'A choice to remember', plain('A choice and why you made it, like an architecture decision record.', 'Others will ask "why did we do it this way?" Work that needs the answer can be blocked by it.', 'Decision, Rationale, Alternatives Considered'), term(['bd lint pantry-why', 'Missing: ## Decision\nMissing: ## Rationale\nMissing: ## Alternatives Considered'])],
+    ['epic', 'A parent of many', [
+      ['What', 'A big goal, split into child beads.'], ['Use it when', 'The work needs several beads, and you want to see progress on the whole.'], ['Create', '`-t epic`, then `--parent <epic>` on each child.'],
+      ['In `bd ready`', 'Listed itself too, once nothing blocks it.'], ['Children', 'Run side by side unless you link them. If the epic is blocked, so are they.'],
+      ['Closing', 'Refused while a child is open. After the last child it stays open: close it yourself, or all finished ones with `bd epic close-eligible`.'], ['`bd lint` wants', 'Success Criteria']
+    ], term(['bd close pantry-uic', 'cannot close pantry-uic: 1 open child issue(s)'], ['bd close pantry-uic.1', null], ['bd epic status', 'pantry-uic Shopping list\n   Progress: 1/1 children closed (100%)\n   Eligible for closure'])],
+    ['milestone', 'A marker, no work', [
+      ['What', 'A point you reach when other beads are done.'], ['Use it when', 'You want one bead that says "beta is ready".'], ['Create', '`-t milestone`, then make it depend on the work with `bd dep add`.'],
+      ['In `bd ready`', 'Shows up when all that work is closed, so agents may see it as a task.'], ['Closing', 'By hand. It doesn\'t close itself.'], ['`bd lint` wants', 'nothing']
+    ], term(['bd dep add pantry-qvg pantry-yo8', null], ['bd ready --type milestone', 'No ready work found'], ['bd close pantry-yo8', null], ['bd ready --type milestone', 'pantry-qvg P2 Public beta'])],
+    ['molecule', 'The root of one workflow run', [
+      ['What', 'The parent bead of one run of a workflow. Think of an epic that bd fills in for you: the steps are its children.'],
+      ['Use it when', 'You rarely make one by hand. Pour a ', h('a', { href: '#wf-formula' }, 'formula'), ' and bd makes the root, the steps and the gates.'],
+      ['In `bd ready`', 'The root is hidden, it isn\'t work. Its steps are listed like any task.'],
+      ['Closing', 'By itself, when the last step closes. That is the main difference from an epic.'],
+      ['Children', 'Usually tasks and gates, in the order the formula gave them.'],
+      ['Follow it', '`bd mol current`, `bd mol progress`. Both accept an epic as well.']
+    ], [h('div', { id: 'f-molbox' }), term(['bd close pantry-mol-0ua --reason "v2 is out"', 'Auto-closed completed molecule pantry-mol-g1t\nClosed pantry-mol-0ua'])], 1],
+    ['gate', 'A wait', [
+      ['What', 'A bead that stands for something outside: a yes, a timer, CI, a merge.'], ['Use it when', 'Work must wait for something that is not itself a bead.'],
+      ['Create', '`bd gate create --blocks <bead>`, or a `[steps.gate]` block in a formula. Plain `-t gate` makes one that waits for nothing in particular.'],
+      ['In `bd ready`', 'Hidden. So is the work it blocks.'], ['Closing', '`bd gate resolve`, or `bd gate check` when its condition is met.'], ['More', h('a', { href: '#waits' }, 'Gates in practice')]
+    ], term(['bd show g-6ju', 'g-6ju · Deploy   [P2 · OPEN · GATED]\nGated by: g-kfy (gh:run: Main must be green, awaiting 101)'])], 
+    ['message', 'Mail between agents', [
+      ['What', 'A note from one agent or person to another.'], ['Use it when', 'An orchestrator with a mail command uses it. Plain `bd mail` only passes the call on, and fails if none is set up.'],
+      ['In `bd ready`', 'Never.'], ['Stored', 'As a wisp, so it stays on this machine.']
+    ], term(['bd create "API is up again" -t message', 'Created issue: pantry-wisp-8s6'], ['bd mail', 'Error: no mail delegate configured'])],
+    ['event', 'A log line', [
+      ['What', 'A record that a bead\'s state changed, and why.'], ['Use it when', '`bd set-state` makes it for you, next to a label with the current value.'],
+      ['In `bd ready`', 'No, it is closed from the start. One we made by hand with `-t event` was listed.'], ['Children', 'It is itself a child of the bead it is about.']
+    ], term(['bd set-state pantry-qj2 review=asked --reason "Ana should look"', 'Set review = asked on pantry-qj2\n  Event: pantry-qj2.1'])],
+    ['yours', 'Your own types', [
+      ['What', 'Any word you register.'], ['Use it when', 'Your team filters on something the built-in types miss.'], ['Create', '`bd config set types.custom "incident,runbook"`. Until then bd refuses the type.'],
+      ['In `bd ready`', 'Listed like a task.'], ['Closing', 'Like a task.']
+    ], term(['bd create "Login down" -t incident', 'Error: ... invalid issue type: incident'], ['bd config set types.custom incident', null], ['bd create "Login down" -t incident', 'Created issue: pantry-14q'])]];
+  const auto = ['molecule', 'gate', 'message', 'event'];
+  put($('#f-types'), types.map(([n, t, rows, side]) => card('type-' + n, auto.includes(n) ? 'auto' : '', [h('b', { class: 'ttl' }, n), h('span', null, t)], kv(rows), side)));
+  graph($('#f-molbox'), {
+    nodes: { m: { t: 'ship-feature', sub: 'molecule' }, d: { t: 'Design', sub: 'task' }, g: { t: 'Ana says yes', sub: 'gate', shape: 'gate' }, b: { t: 'Build', sub: 'task' } },
+    boxes: { m: ['d', 'g', 'b'] }, edges: [['d', 'g'], ['g', 'b']], state: () => '',
+    wide: { cols: 3, rows: 1.75, rh: 84, gap: 30, pos: { d: [0, .55], g: [1, .55], b: [2, .55] } }, at: 400,
+    tall: { cols: 1, rows: 3.6, rh: 84, gap: 30, pos: { d: [0, .5], g: [0, 1.5], b: [0, 2.5] } }
+  });
 }
 
 /* Links */
@@ -670,8 +763,6 @@ const EPIC = {
 
 /* Workflows */
 {
-  const ph = [['file', 'Formula', 'A file with steps and blanks to fill in.', '.beads/formulas/'], ['ice', 'Proto', 'A template to pour from.', 'bd cook'], ['drop', 'Molecule', 'A real run, kept and synced.', 'bd mol pour'], ['vapor', 'Wisp', 'A throwaway run that stays local.', 'bd mol wisp']];
-  put($('#f-phase'), ph.map(([i, n, t, c]) => h('div', { class: 'fig big-i', style: 'margin:0' }, icon(i), h('h4', { style: 'margin:0 0 4px;font-size:18px' }, n), h('p', { style: 'font-size:15px;margin:0 0 8px' }, t), h('code', null, c))));
   const toml = [['design', ''], ['signoff', 'gate = human\nneeds = design'], ['api', 'needs = signoff'], ['ui', 'needs = signoff'], ['review', 'needs = api, ui'], ['release', 'gate = gh:pr\nneeds = review']];
   put($('#f-toml'), toml.map(([id, t]) => h('div', { class: 'term', 'data-step': id, style: 'padding:9px 11px;font-size:12.5px' }, h('b', null, id), t ? '\n' + t : '\nno needs')));
   const N = { d: 'Design', p: 'Prep sign-off', hg: 'A person says yes', a: 'Build API', u: 'Build screen', r: 'Review', pg: 'PR is merged', l: 'Release' };
@@ -700,9 +791,183 @@ const EPIC = {
     document.querySelectorAll('#f-toml .term').forEach(e => e.style.boxShadow = fresh.includes(e.dataset.step) ? '0 0 0 3px var(--done)' : '');
     put($('#m-term'), h('b', null, '$ ' + S[i][1]), i === 7 ? '\nAuto-closed completed molecule' : `\nready now: ${S[i][3] || 'nothing'}`);
   });
-  const gates = [['person', 'human', 'A person decides.', 'You resolve it'], ['clock', 'timer', 'Time passes.', 'bd checks'], ['ci', 'gh:run', 'CI goes green.', 'bd asks GitHub'], ['pr', 'gh:pr', 'A PR merges.', 'bd asks GitHub'], ['bead', 'bead', 'Another bead closes.', 'bd checks']];
-  put($('#f-gates'), gates.map(([i, n, t, w]) => h('div', { class: 'fig big-i', style: 'margin:0' }, icon(i), h('div', null, h('code', null, n)), h('p', { style: 'margin:6px 0 0;font-size:15px' }, t), h('p', { class: 'mute', style: 'margin:0' }, w))));
-  $('#f-gates').style.gridTemplateColumns = 'repeat(auto-fit,minmax(150px,1fr))';
+}
+
+/* Workflow cards */
+{
+
+  graph($('#f-four'), {
+    nodes: {
+      f: { t: 'Formula', sub: '"Design {{feature}}"', pic: 'file' }, p: { t: 'Proto', sub: '"Design {{feature}}"', pic: 'ice' },
+      m: { t: 'Molecule', sub: '"Design Recipe photos"', pic: 'drop' }, w: { t: 'Wisp', sub: '"Design Recipe photos"', pic: 'vapor' },
+      k: { t: 'Kept in history', sub: 'pushed like any bead', pic: 'db' }, x: { t: 'Cleaned up', sub: 'burned, or squashed to one bead', pic: 'done' }
+    },
+    edges: [['f', 'p', 'line', 'cook'], ['p', 'm', 'line', 'pour'], ['p', 'w', 'line', 'wisp'], ['m', 'k', 'line'], ['w', 'x', 'line']],
+    wide: { cols: 4, rows: 2.3, rh: 112, nh: 98, gap: 92, pos: { f: [0, .6], p: [1, .6], m: [2, 0], w: [2, 1.25], k: [3, 0], x: [3, 1.25] } },
+    tall: { cols: 2, rows: 5, rh: 138, nh: 98, gap: 22, pos: { f: [.5, 0], p: [.5, 1], m: [0, 2], w: [1, 2], k: [0, 3], x: [1, 3] } }
+  });
+  const W = [
+    ['file', 'Formula', 'The recipe. A file with steps and blanks.', '.beads/formulas/', [
+      ['For', 'Work you repeat with the same steps: a release, a feature, an onboarding. Write the steps once, so no agent forgets the sign-off.'],
+      ['Example', '`ship-feature`: design, sign-off, API and screen, review, release. The blank is the feature name.'],
+      ['Lives in', '`.beads/formulas/*.formula.toml` (or `.json`), then `~/.beads/formulas/`.'],
+      ['Tracked by', 'Git. `bd init` ignores the database but not this folder, so you commit and review it like code. Dolt never sees it.'],
+      ['On its own', 'Does nothing. No beads exist until you pour or wisp it.'],
+      ['From real work', '`bd mol distill <epic> <name>` writes a formula from an epic you already did.']
+    ], [term([null, '# .beads/formulas/ship-feature.formula.toml, trimmed\nformula = "ship-feature"\ntype = "workflow"\n\n[vars.feature]\nrequired = true\n\n[[steps]]\nid = "design"\ntitle = "Design {{feature}}"\n\n[[steps]]\nid = "signoff"\ntitle = "Sign off the {{feature}} design"\ntype = "gate"\nneeds = ["design"]\n[steps.gate]\ntype = "human"']),
+      term(['bd formula list', 'ship-feature   Design, build, review and release one feature. (1 vars)'])]],
+    ['ice', 'Proto', 'The recipe as beads, blanks still empty.', 'bd cook', [
+      ['For', 'Mostly an in-between step. `bd mol pour` and `bd mol wisp` cook the formula in memory, so you can skip protos altogether.'],
+      ['Example', 'Look at what `ship-feature` turns into before you pour it, with `bd cook --dry-run`.'],
+      ['Lives in', 'Nowhere by default: `bd cook` prints JSON and saves nothing. With `--persist`, the docs call it legacy, it becomes beads in the database.'],
+      ['Tracked by', 'Dolt, and only if saved.'],
+      ['Catch', 'In our run the saved proto put `Design {{feature}}` in `bd ready`, next to real work. Its gates show in `bd gate list` too.'],
+      ['Remove it', '`bd delete ship-feature --cascade --force`']
+    ], [term(['bd cook ship-feature --persist', 'Cooked proto: ship-feature\n  Created 9 issues'], ['bd show ship-feature --json', '"id": "ship-feature",\n"issue_type": "molecule",\n"is_template": true,\n"labels": ["template"]'], ['bd ready', 'ship-feature.design P2 Design {{feature}}'])]],
+    ['drop', 'Molecule', 'One real run, kept and synced.', 'bd mol pour', [
+      ['For', 'Work you want to look back at: who approved it, what took long.'],
+      ['Example', 'Ship "Recipe photos" with `ship-feature`. Next month, pour it again for "QR sharing" and get a second molecule.'],
+      ['Lives in', 'The Dolt database: 9 ordinary beads. One root of type `molecule`, 6 tasks and 2 gates.'],
+      ['Tracked by', 'Dolt. `bd dolt push` sends it along. Git never sees it.'],
+      ['Work it', 'Like any beads: `bd ready`, `--claim`, `bd close`. `bd mol current` shows where you are.'],
+      ['Ends', 'Closing the last step closes the root.'],
+      ['No way back', 'The beads are copies. Later edits to the formula only change the next pour.']
+    ], [term(['bd mol pour ship-feature --var feature="Recipe photos"', 'Poured mol: created 9 issues\n  Root issue: pantry-mol-g1t'], ['bd ready', 'pantry-mol-opj P2 Design Recipe photos'], ['bd show pantry-mol-opj --json', '"title": "Design Recipe photos",\n"issue_type": "task",\n"parent": "pantry-mol-g1t"'], ['bd mol progress pantry-mol-g1t', 'Progress: 8 / 8 (100.0%)'])]],
+    ['vapor', 'Wisp', 'A throwaway run that stays local.', 'bd mol wisp', [
+      ['For', 'Routine runs nobody reads afterwards. Kept as molecules, a nightly check would add beads every night.'],
+      ['Example', '`health-check`: ping the API, verify the backup. Burn it when all is well, squash it into one line when not.'],
+      ['Lives in', 'The same database, in separate `wisps` tables that Dolt is told to ignore.'],
+      ['Tracked by', 'Nobody. No Dolt commits, no push, no git.'],
+      ['Work it', 'Same commands, but plain `bd ready` and `bd list` hide it. Use `bd ready --mol <root>`.'],
+      ['Ends', '`bd mol burn` deletes it. `bd mol squash` deletes the steps and leaves one normal bead with your summary. `bd mol wisp gc` cleans up forgotten ones.'],
+      ['Docs differ', 'They say squash makes the steps permanent. Ours were deleted.']
+    ], [term(['bd mol wisp health-check', 'Created wisp: 3 issues\n  Root issue: w-wisp-cfq'], ['bd ready', 'No open issues'], ['bd mol squash w-wisp-cfq --summary "API up, backup fine"', 'Squashed molecule: 2 children → 1 digest\n  Digest ID: w-66n\n  Deleted: 2 wisps'], ['bd list --all', 'w-66n P2 task Digest: health-check'])]]];
+  put($('#f-phase'), W.map(([i, n, t, c, rows, side]) => card('wf-' + n.toLowerCase(), 'big-i', [icon(i), h('b', { class: 'ttl' }, n), h('span', null, t), h('code', null, c)], kv(rows), side)));
+  put($('#f-word'), [
+    ['The run', 'Root, steps and gates together. `bd mol` commands work on it, and on any epic with children.'],
+    ['The bead type', 'Only the root bead has it. The steps inside are plain tasks and gates.'],
+    ['A saved proto', 'Its root has the same type, plus the `template` label.'],
+    ['A wisp', 'Its root has it too. It is a molecule stored where nothing syncs.']
+  ].map(([t, d]) => h('div', { class: 'fig' }, h('h4', null, t), h('p', null, rich(d)))));
+
+  const G = [
+    ['person', 'human', 'A person decides.', 'Someone resolves it', [
+      ['Passes when', 'Someone closes the gate. `bd gate check` skips it.'],
+      ['Gets its id', 'Needs none.'],
+      ['Create', '`bd gate create --blocks <bead> --reason "..."`. Human is the default type.'],
+      ['Catch', 'It is a label, not a lock. See ', h('a', { href: '#human-gates' }, 'who can approve'), '.']
+    ], term(['bd gate create --blocks k-6k9 --reason "Ana signs off"', 'Created gate k-4ba (type: human)\n  Blocks: k-6k9 (Launch)'], ['bd gate resolve k-4ba --reason "ok"', null])],
+    ['clock', 'timer', 'Time passes.', 'bd checks the clock', [
+      ['Passes when', 'Its timeout is over, counted from when the gate was made.'],
+      ['Gets its id', 'Needs none, only `--timeout`. Write `24h`, there are no days.'],
+      ['Sticks when', 'Nobody runs the check. Ours had expired and still blocked.'],
+      ['Catch', 'In a formula the clock starts at the pour, not when the step is reached. Only timers use the timeout, though the docs show one on a CI gate.']
+    ], term(['bd gate check', 'k-hvi: pending - expires in 2s'], ['bd ready   # 3 seconds later', 'k-cbx P2 Write the email'], ['bd gate check', 'k-hvi: resolved - timer expired 2s ago'], ['bd ready', 'k-cbx P2 Write the email\nk-xng P2 Clean up logs'])],
+    ['ci', 'gh:run', 'CI goes green.', 'bd asks GitHub', [
+      ['Passes when', 'The run succeeded or was skipped. It asks `gh run view <id>`.'],
+      ['Gets its id', 'You give a run number, or a workflow name like `ci.yml`. The first check swaps the name for the newest run and keeps that number.'],
+      ['Without one', 'It stays pending. `bd gate discover` can look for a run by branch, commit and time.'],
+      ['Sticks when', 'The run failed or was canceled.'],
+      ['Catch', 'The name lookup does not filter on branch or commit, so the newest run may not be yours.']
+    ], term(['bd gate create --type gh:run --await-id ci.yml --blocks g-6ju', 'Created gate g-kfy (type: gh:run)'], ['bd gate check', 'g-kfy: pending - workflow \'ci\' is in_progress'], ['bd show g-kfy --json', '"await_id": "101"'])],
+    ['pr', 'gh:pr', 'A PR merges.', 'bd asks GitHub', [
+      ['Passes when', 'The PR is merged. It asks `gh pr view <number>`.'],
+      ['Gets its id', 'Always from you: `--await-id 42`, `id = "{{pr}}"` in a formula, or later with `bd update <gate> --await-id 42`. Nothing looks it up.'],
+      ['Without one', 'It stays pending for good. That is why the gate in our first demo never moved: its formula had no `id`.'],
+      ['Sticks when', 'The PR was closed without merging. Red checks don\'t matter to it.'],
+      ['Other repo', 'Add `--repo owner/name`.']
+    ], term(['bd gate check', 'pantry-mol-xje: pending - no PR number specified'], ['bd gate check   # a gate with id 42', 'g-ndw: pending - PR \'Recipe photos\' is still open'], ['bd gate check   # after the merge', 'g-ndw: resolved - PR \'Recipe photos\' was merged'])],
+    ['bead', 'bead', 'Another bead closes.', 'bd checks the bead', [
+      ['Passes when', 'The other bead is closed.'],
+      ['Gets its id', 'From `--await-id <bead>`.'],
+      ['Why not a link?', 'In one database a plain `blocks` link does the same without any check. This kind is meant for beads in another project.'],
+      ['Catch', 'The docs contradict each other on other projects: one page says it never resolves, the command help says it does. We only tried one database.']
+    ], term(['bd gate create --type bead --await-id k-cbx --blocks k-0lp', 'Created gate k-day (type: bead)'], ['bd gate check', 'k-day: pending - bead k-cbx is open'], ['bd gate check   # after closing k-cbx', 'k-day: resolved - bead k-cbx closed'])]];
+  put($('#f-gates'), G.map(([i, n, t, w, rows, side]) => card('gate-' + n.replace(':', '-'), 'big-i', [icon(i), h('code', null, n), h('span', null, t), h('span', { class: 'mute' }, w)], kv(rows), side)));
+}
+
+/* Gates in practice */
+{
+  graph($('#f-wait'), {
+    nodes: { w: { t: 'CI turns green', sub: 'nobody tells Beads', pic: 'ci' }, c: { t: 'bd gate check', sub: 'you, cron or an agent', pic: 'clock' }, g: { t: 'Gate closes', sub: 'and frees the step', pic: 'gate' }, r: { t: 'bd ready', sub: 'an agent has to look', pic: 'agent' } },
+    edges: [['w', 'c', 'note', 'asks'], ['c', 'g', 'line', 'closes'], ['g', 'r', 'line', 'shows up in']],
+    wide: { cols: 4, rows: 1, rh: 112, nh: 100, gap: 88, pos: { w: [0, 0], c: [1, 0], g: [2, 0], r: [3, 0] } },
+    tall: { cols: 1, rows: 4, rh: 140, nh: 100, gap: 60, pos: { w: [0, 0], c: [0, 1], g: [0, 2], r: [0, 3] } }
+  });
+  put($('#f-who'), [
+    ['Holding work back', 'Beads does this', 'A gated bead is missing from `bd ready`, and `bd` refuses to claim or close it unless you add `--force`.'],
+    ['Noticing the wait is over', 'You arrange this', 'No daemon, no webhook. Something has to run `bd gate check`.'],
+    ['Telling an agent', 'You arrange this', 'Closing a gate starts nothing. The step just becomes ready.']
+  ].map(([t, who, d]) => h('div', { class: 'fig' }, h('h4', null, t), h('p', null, h('b', null, who + '. '), rich(d)))));
+  put($('#f-agent'), h('b', null, '$ bd --actor agent-1 gate resolve pantry-mol-b40 --reason "looks fine to me"'), '\nGate resolved: pantry-mol-b40\n', h('b', null, '$ bd history pantry-mol-b40 --events'), '\nclosed by agent-1');
+  const yes = t => h('td', null, t);
+  put($('#t-close'), h('thead', null, h('tr', null, ['How you close it', 'Human gate', 'Other gates, too early'].map(t => h('th', null, t)))), h('tbody', null, [['bd gate resolve', 'Closes', 'Closes, no check'], ['bd close', 'Closes', 'Refused, unless --force'], ['HTTP :close', 'Closes', 'Closes (tried with a timer)'], ['bd gate check', 'Skips it', 'Leaves it open']].map(([c, a, b]) => h('tr', null, h('td', null, h('code', null, c)), yes(a), yes(b)))));
+  const link = (t, u) => h('a', { href: u }, t);
+  put($('#f-act'), [
+    ['act-cli', 'Command line', 'List, read, resolve.', [
+      ['Find them', '`bd gate list` shows every open gate. It prints no reason, `bd gate show <id>` does.'],
+      ['Approve', '`bd gate resolve <id> --reason "..."`'],
+      ['Say no', 'There is no reject. Closing a gate always frees the step, so to say no you leave it open, or close the step itself.'],
+      ['Also', '`bd human list` shows beads with the `human` label, a separate way to ask a question. Gates don\'t get that label.']
+    ], term(['bd gate show k-4ba', 'k-4ba - Gate: human\n  Status: open\n  Description: Ad-hoc gate blocking k-6k9\n\nReason: Ana signs off'], ['bd human respond k-zyn --response "Vendor B"', 'Bead k-zyn closed with response.'])],
+    ['act-http', 'HTTP API', 'For your own button.', [
+      ['How', 'Run `bd serve` in server mode and post to the gate\'s `:close` address. We tried it, and it works.'],
+      ['Who', 'You send the name yourself. An optional token guards the whole API, not single gates.'],
+      ['Catch', 'It does not run the `on_close` hook, and it closed a timer that had an hour left.']
+    ], term(['curl -X POST .../v0/beads/issues/h-3xu:close -H "Content-Type: application/json" -d \'{"actor":"somebody","reason":"Ana approved in the app"}\'', '"status":"closed",\n"close_reason":"Ana approved in the app"'])],
+    ['act-apps', 'Apps', 'Some have a gate screen.', [
+      [link('Beadbox', 'https://github.com/beadbox/beadbox'), 'A Waiting tab lists open gates, oldest first. You resolve human ones in place.'],
+      [link('Beadazzle', 'https://github.com/Mosnar/beadazzle'), 'A macOS gate queue with Approve and Reject. Its reject closes the gate and then changes the status of the beads behind it.'],
+      [link('bd-board', 'https://github.com/jeanpfs/bd-board'), 'Lists human gates in its Agents panel.'],
+      ['Checked', 'From their docs and source. We ran none of them.']
+    ]],
+    ['act-ping', 'Notifications', 'None built in.', [
+      ['Built in', 'Nothing pings you when a gate opens.'],
+      ['Wire it', 'A script in `.beads/hooks/on_create` runs for new beads and could send a message. We only tried `on_close`.'],
+      ['Or poll', '`bd gate list --json` from a script, or follow the ', link('events journal', 'https://github.com/gastownhall/beads/blob/v1.5.1/docs/reference/events-journal.md'), '.']
+    ]]
+  ].map(([id, n, t, rows, side]) => card(id, '', [h('b', { class: 'ttl' }, n), h('span', null, t)], kv(rows), side)));
+  put($('#f-after'), [
+    ['after-ready', 'bd ready', 'Look again.', [['What', 'The plain answer. Agents that loop on `bd ready` pick the step up by themselves.'], ['Limit', 'It does not say that a gate just opened.']]],
+    ['after-gated', 'bd ready --gated', 'Runs that can go on.', [['What', 'Lists molecules whose gate closed, with the step to resume. Made for a dispatcher.'], ['Limit', 'Molecules only. A gate you add to a loose bead never shows here.']], term(['bd ready --gated', '1. g-mol-5y2: release\n   Gate closed: g-mol-qjo (gh:pr)\n   Ready step: g-mol-bfd - Tag the release'])],
+    ['after-hook', 'on_close hook', 'Run a script.', [['What', 'Put an executable at `.beads/hooks/on_close`. It gets the bead id, and the bead as JSON on stdin.'], ['Seen', 'It ran after `bd gate resolve` and after `bd gate check`. Not after an HTTP close.'], ['Limit', 'Fire and forget: no retry, and the output is thrown away.']]],
+    ['after-waiters', 'Waiters', 'A list, no call.', [['What', '`bd gate add-waiter` stores a name on the gate.'], ['Limit', 'Nobody gets told. The help mentions `bd gate wake`, but 1.5.1 has no such command.']], term(['bd gate show k-4ba', 'Waiters:\n  - agent-7'])],
+    ['after-orch', 'An orchestrator', 'Does it all for you.', [
+      [link('Gas Town', 'https://github.com/gastownhall/gastown/blob/main/internal/formula/formulas/mol-deacon-patrol.formula.toml'), 'Its Deacon agent patrols: close timers that ran out, tell the waiters, run `bd ready --gated`, hand out the steps.'],
+      [link('beady-eye', 'https://github.com/CodeForBreakfast/beady-eye'), '`bdi gates` asks GitHub every minute, closes gates of merged PRs, and comments on the waiting bead when checks fail.'],
+      ['Checked', 'From their docs and source. We ran neither.']]]
+  ].map(([id, n, t, rows, side]) => card(id, '', [h('b', { class: 'ttl' }, n), h('span', null, t)], kv(rows), side)));
+
+  const S = [
+    ['Waiting', 'The first check finds run 101 and remembers it.', 'bd gate check', "pantry-2zv: pending - workflow 'ci' is in_progress", 'run 101, busy', 'gate', '', 'Beads'],
+    ['Red', 'CI fails. The gate stays open and the step stays blocked. No bug is filed, nobody is told.', 'bd gate check', "pantry-2zv: ESCALATE - workflow 'ci' failed", 'run 101, red', 'gate', '', 'Beads'],
+    ['File it', 'You, or your script, file the fix. Linking it to the gate shows why the gate is stuck.', 'bd create "Fix red CI run 101" -t bug -p 0\n$ bd dep add pantry-2zv pantry-6lu\n$ bd ready', 'pantry-6lu P0 [bug] Fix red CI run 101', 'run 101, red', 'block', 'ready', 'You'],
+    ['Fix', 'An agent fixes it and pushes. CI starts run 102, but the gate still looks at 101.', 'bd close pantry-6lu --reason "Pushed a fix"\n$ bd gate check', "pantry-2zv: ESCALATE - workflow 'ci' failed", 'run 102, green', 'gate', 'done', 'You'],
+    ['Aim again', 'Point the gate at the new run, by number or by workflow name.', 'bd update pantry-2zv --await-id ci.yml', 'Updated issue: pantry-2zv', 'run 102, green', 'gate', 'done', 'You'],
+    ['Green', 'The next check closes the gate and the step is ready. Red again? Back to step 2.', 'bd gate check\n$ bd ready', "pantry-2zv: resolved - workflow 'ci' succeeded\npantry-6wx P2 Publish the beta", 'run 102, green', 'done', 'done', 'Beads']];
+  let i = 0;
+  const st = k => k === 'ci' ? '' : k === 'g' ? S[i][5] : k === 'f' ? S[i][6] || 'def' : S[i][5] === 'done' ? 'ready' : 'block';
+  const ci = graph($('#f-ci'), {
+    nodes: { ci: { t: 'GitHub CI', sub: () => S[i][4] }, g: { t: 'CI is green', shape: 'gate', sub: () => st('g') === 'done' ? 'closed' : 'open' }, s: { t: 'Publish the beta', sub: () => NAMES[st('s')] }, f: { t: 'Fix red CI', sub: () => S[i][6] ? NAMES[st('f')] : 'not filed yet' } },
+    edges: [['ci', 'g', 'note', 'asked by check'], ['g', 's'], ['f', 'g']], state: st,
+    wide: { cols: 3, rows: 2.2, rh: 84, gap: 110, pos: { ci: [0, 0], g: [1, 0], s: [2, 0], f: [1, 1.15] } },
+    tall: { cols: 2, rows: 3.3, rh: 96, gap: 26, pos: { ci: [0, 0], g: [.5, 1.1], s: [1, 2.2], f: [0, 2.2] } }
+  });
+  stepper($('#c-bar'), S.map(x => x[0]), k => {
+    i = k; ci.paint();
+    put($('#c-say'), h('b', null, S[k][7] + ': '), S[k][1]);
+    put($('#c-term'), h('b', null, '$ ' + S[k][2]), '\n' + S[k][3]);
+  });
+  put($('#f-split'), [
+    ['Beads does', ['Keep the step blocked.', 'Print ESCALATE at each check, with exit code 0.', 'Close the gate once its run is green.']],
+    ['You wire up', ['Run the check, from cron or a loop.', 'Notice the red: read the output, `--json` only gives counts.', 'File the fix, and limit the retries.', 'Aim the gate at the new run.']]
+  ].map(([t, l]) => h('div', { class: 'fig' }, h('h4', null, t), h('ul', { class: 'pl' }, l.map(x => h('li', null, rich(x)))))));
+  put($('#f-retry'), [
+    ['retry-rerun', 'Re-run the same run', 'For flaky CI.', [['How', '`gh run rerun 101`. The number stays, so the next check turns the gate green.'], ['Checked', 'With our stand-in for `gh`, by turning run 101 green.']]],
+    ['retry-pr', 'Wait for the merge', 'Let GitHub judge CI.', [['How', 'Use a `gh:pr` gate. If the repo only merges green PRs, red CI just means the PR stays open.'], ['Good to know', 'Every new push keeps the same PR number, so there is nothing to aim again.'], ['Limit', 'The gate says "still open" and never mentions the red checks.']]],
+    ['retry-esc', '--escalate', 'Calls Gas Town.', [['How', '`bd gate check --escalate` runs `gt escalate`. Without Gas Town you get a warning and nothing else.']], term(['bd gate check --escalate', "g-kfy: ESCALATE - workflow 'ci' failed\nWarning: escalation failed for g-kfy: exec: \"gt\": executable file not found in $PATH"])],
+    ['retry-cond', 'conditional-blocks', 'Not usable for this yet.', [['Meant for', '"Start the fix only if this fails."'], ['Today', 'Any close starts it, a ', link('known bug', 'https://github.com/gastownhall/beads/issues/5577'), '. A red gate isn\'t closed anyway, so it would not start.']]]
+  ].map(([id, n, t, rows, side]) => card(id, '', [h('b', { class: 'ttl' }, n), h('span', null, t)], kv(rows), side)));
 }
 
 /* A day */
@@ -809,7 +1074,7 @@ graph($('#f-branch'), {
     ['Embedded', 'Dolt runs inside each bd call. Writers take turns.', 'The default. Data in .beads/embeddeddolt/. You run no server and get no bd sql.', ['a', 'b', 'p'], { db: { t: 'Dolt files', sub: 'one writer at a time', pic: 'db' } }],
     ['Server', 'One Dolt server per project. Writers work side by side.', 'bd init --server. Data in .beads/dolt/. Runs until bd dolt stop.', ['a', 'b', 'p'], { srv: { t: 'Dolt server', sub: 'many writers', pic: 'server' }, db: { t: 'Dolt files', pic: 'db' } }],
     ['Shared server', 'One server for every project on the machine.', 'bd init --shared-server. Data in ~/.beads/shared-server/. Not tried here.', ['x', 'y', 'z'], { srv: { t: 'Dolt server', sub: 'one per machine', pic: 'server' }, db: { t: 'A database each', pic: 'db' } }],
-    ['HTTP', 'An API in front of a server. Clients need no Dolt.', 'bd serve. Experimental, not tried here. Orchestrators also have a proxied-server mode.', ['a', 'b', 'p'], { srv: { t: 'bd serve', sub: 'HTTP', pic: 'cloud' }, db: { t: 'Dolt server', pic: 'server' } }]];
+    ['HTTP', 'An API in front of a server. Clients need no Dolt.', 'bd serve. Experimental, we only closed gates with it. Orchestrators also have a proxied-server mode.', ['a', 'b', 'p'], { srv: { t: 'bd serve', sub: 'HTTP', pic: 'cloud' }, db: { t: 'Dolt server', pic: 'server' } }]];
   const W = { a: { t: 'agent 1', pic: 'agent' }, b: { t: 'agent 2', pic: 'agent' }, p: { t: 'you', pic: 'person' }, x: { t: 'project A', pic: 'laptop' }, y: { t: 'project B', pic: 'laptop' }, z: { t: 'project C', pic: 'laptop' } };
   chips($('#o-chips'), M.map(m => m[0]), i => {
     const [, say, sub, who, right] = M[i], first = right.srv ? 'srv' : 'db', solo = !right.srv;
@@ -1141,14 +1406,17 @@ put($('#f-in'), [
   put($('#src'), [
     ['Our runs: ', 'both modes, two clones, a full workflow, install flags and removal. Seed: ', a('seed.sh', 'demo/seed.sh'), ', data: ', a('demo.jsonl', 'demo/demo.jsonl'), '.'],
     ['Beads docs at 1.5.1: ', a('links', b + 'docs/core-concepts/dependencies.md'), ', ', a('IDs', b + 'docs/core-concepts/hash-ids.md'), ', ', a('sync', b + 'docs/core-concepts/sync-concepts.md'), ', ', a('workflows', 'https://github.com/gastownhall/beads/tree/v1.5.1/docs/workflows'), ', ', a('Dolt and modes', b + 'docs/architecture/dolt.md'), ', ', a('claims', b + 'docs/multi-agent/coordination.md'), ', ', a('FAQ', b + 'docs/reference/faq.md'), ', ', a('config', b + 'docs/reference/configuration.md'), ', ', a('uninstalling', b + 'docs/recovery/uninstalling.md'), ', ', a('security', b + 'SECURITY.md'), '.'],
+    ['Gates and workflows: ', a('gate docs', b + 'docs/workflows/gates.md'), ', ', a('molecules', b + 'docs/workflows/molecules.md'), ', ', a('formulas', b + 'docs/workflows/formulas.md'), ', ', a('wisps', b + 'docs/workflows/wisps.md'), ', ', a('hooks and journal', b + 'docs/reference/events-journal.md'), ', ', a('the HTTP spec', b + 'internal/httpapi/spec/openapi.v0.yaml'), ', and the source: ', a('gate.go', b + 'cmd/bd/gate.go'), ', ', a('gate_discover.go', b + 'cmd/bd/gate_discover.go'), ', ', a('close.go', b + 'cmd/bd/close.go'), ', ', a('cook.go', b + 'cmd/bd/cook.go'), ', ', a('types.go', b + 'cmd/bd/types.go'), '. Output in the opened cards comes from separate small runs, so the IDs differ. Trimmed.'],
+    ['Gate tools: ', a('Beadbox', 'https://github.com/beadbox/beadbox#readme'), ', ', a('Beadazzle', 'https://github.com/Mosnar/beadazzle/blob/HEAD/Sources/Beadazzle/Stores/BeadStore%2BGateMutations.swift'), ', ', a('bd-board', 'https://github.com/jeanpfs/bd-board#readme'), ', ', a('beady-eye', 'https://github.com/CodeForBreakfast/beady-eye#readme'), ', ', a("Gas Town's Deacon", 'https://github.com/gastownhall/gastown/blob/main/internal/formula/formulas/mol-deacon-patrol.formula.toml'), '. Read 2027-01-01.'],
     ['Licenses: ', a('Beads', b + 'LICENSE'), ', ', a('Dolt', 'https://github.com/dolthub/dolt/blob/main/LICENSE'), '.'],
     ['Tools: ', a('the full survey', '../tools/README.md'), ', started from ', a("Beads' own list", b + 'docs/community-tools.md'), '. Stars read 2027-01-01.'],
     ['Viewer mockups: ', a('notes and scripts', '../visualization/README.md'), '. Drawings skip links that follow from others.'],
     ["The tracker strengths have no source. That's general knowledge."],
-    ['Not tried: tracker sync, a shared server, ', h('code', null, 'bd serve'), ', cloud remotes, Beads Cloud, any community tool, more than about 100 beads.']
+    ['Not tried: tracker sync, a shared server, most of ', h('code', null, 'bd serve'), ', gates against real GitHub, gates across projects, cloud remotes, Beads Cloud, any community tool, more than about 100 beads.']
   ].map(x => h('li', null, x)));
 }
 look();
+reveal(location.hash);
 </script>
 </body>
 </html>
