@@ -94,7 +94,7 @@ nav .ph{display:block;font-size:12px;font-weight:700;padding:16px 10px 6px}nav .
 .op[open]>summary::after{transform:translateY(4px) rotate(225deg)}.op:not([open]):hover,.op[open],.types .auto[open]{border-color:var(--ink)}.op[open]{grid-column:1/-1}
 .op .ttl{display:block;font-size:16px}.op.big-i{border-radius:16px;font-size:15px}.op.big-i>summary{padding:16px 34px 16px 18px;gap:6px}.op.big-i svg.i{margin-bottom:4px}.op.big-i>summary .ttl{font-size:18px}
 .op .in{display:grid;gap:16px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;padding:14px 18px 18px;border-top:1px solid var(--line)}.op .in>*{min-width:0}.side{display:grid;gap:12px}.side>*{min-width:0}
-.kv{display:grid;grid-template-columns:minmax(0,112px) minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px;line-height:1.45;max-width:70ch}.kv dt{color:var(--mute);font-size:14px}.kv dd{margin:0}
+.kv{display:grid;grid-template-columns:minmax(0,112px) minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px;line-height:1.45;max-width:70ch}.kv dt{color:var(--mute);font-size:14px;overflow-wrap:anywhere}.kv dd{margin:0}
 @media(max-width:560px){.kv{grid-template-columns:minmax(0,1fr);gap:0}.kv dd{margin-bottom:10px}.op .in{padding:12px 14px 14px}}
 .pl{margin:6px 0 0;padding-left:18px;font-size:15px}.pl li{margin-bottom:4px}#t-close td,#t-close th{vertical-align:top}
 /* bars, chart */
@@ -236,27 +236,40 @@ footer{margin-top:90px;border-top:1px solid var(--line);padding-top:26px;font-si
 <h3>Beads has branches too</h3>
 <div class="fig"><div id="f-branch"></div><p class="cap"><code>bd</code> 1.5.1 can't switch branches. That takes the <code>dolt</code> CLI.</p></div></section>
 
-<section id="modes" data-nav="Modes"><h2>Embedded mode takes turns, a server doesn't</h2>
+<section id="modes" data-nav="Modes"><h2>Many agents work in both modes. Embedded makes them queue.</h2>
 <div class="fig"><div class="chips" id="o-chips"></div><div id="f-mode" style="margin:16px 0"></div><p class="say" id="o-say"></p><p class="mute" id="o-sub" style="margin:0"></p></div>
+<div id="f-queue"></div>
 <h3>20 writers at once: 7.6 s embedded, 1.0 s server</h3>
 <div class="fig"><div id="f-chart"></div><p class="cap">Parallel <code>bd create</code> calls, median of 3 runs on one laptop. None failed.</p><details><summary>Numbers</summary><table id="t-chart"></table></details></div>
-<h3>Who hosts what</h3><div class="cols" id="f-host" style="--min:280px"></div></section>
+<h3>Who hosts what</h3><div class="cols" id="f-host" style="--min:280px"></div>
+<h3 id="team-share">A team: a copy each, or one server?</h3><div class="cols" id="f-share" style="--min:320px"></div></section>
 
 <section id="trackers" data-nav="Other trackers"><h2>Next to GitHub Issues, Azure DevOps, Jira and Linear</h2>
 <div class="zones" id="f-zones"></div>
 <h3>Using both</h3>
-<div class="fig"><div class="chips" id="a-chips"></div><div id="f-along" style="margin:16px 0"></div><p class="say" id="a-say" style="margin:0"></p></div>
-<p class="cap"><code>bd github</code>, <code>jira</code>, <code>ado</code> and <code>linear</code> sync on demand, and the newest edit wins (we didn't try it). Keep tokens in environment variables. Don't trust imported text. The columns are our reading.</p></section>
+<div class="fig"><div class="chips" id="a-chips"></div><div id="f-along" style="margin:16px 0"></div><p class="say" id="a-say"></p><div id="a-kv"></div></div>
+<h3>How the sync works</h3>
+<div class="flow" id="f-sync-how" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"></div>
+<p class="cap">We ran <code>bd github sync</code> against a small fake GitHub on our own machine. Real GitHub, Azure DevOps, Jira and Linear were not tried. The three columns at the top are our reading.</p></section>
 
-<section id="free" data-nav="Free use"><h2>Free software, paid hosting</h2>
-<div class="cols" id="f-price" style="--min:300px"></div>
-<p class="cap">Prices from 2027-01-01. The CLIs have no quota. Beads creator Steve Yegge <a href="https://gascity.com/about/">advises Gas City</a> and <a href="https://yegge.ai/gastown.html">writes</a> that donating Beads to the Agentic AI Foundation is underway.</p>
+<section id="free" data-nav="Free use"><h2>Free to use, for companies too</h2>
+<div class="cols" id="f-lic" style="--min:300px"></div>
+<p class="cap">We read both license files: the standard texts, with no extra terms. Our reading, not legal advice.</p>
+<h3>What the paid offers do</h3>
+<p>You never need these to run Beads. They sell hosting, team features or support.</p>
+<div class="flow" id="f-paid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"></div>
+<p class="cap">Prices read on 2027-01-01. We bought and tried none of them. Beads creator Steve Yegge <a href="https://gascity.com/about/">advises Gas City</a> and <a href="https://yegge.ai/gastown.html">writes</a> that donating Beads to the Agentic AI Foundation is underway.</p>
 <h3>What leaves your machine</h3>
 <div class="fig"><div id="f-leak"></div><div class="row" style="gap:12px 26px;margin-top:14px"><label class="sw"><input type="checkbox" id="k-bd"><code>BD_DISABLE_METRICS=1</code></label><label class="sw"><input type="checkbox" id="k-dolt"><code>DOLT_DISABLE_EVENT_FLUSH=1</code></label></div><p class="cap">Both are on by default. <code>SECURITY.md</code> says bd sends nothing, but <code>bd metrics</code> says it does.</p></div></section>
 
 <section id="install" data-nav="Install"><h2>What it installs, and how to remove it</h2>
 <div class="split"><div class="fig" style="margin:0"><p><b>Disk space, MB</b></p><div class="bars" id="f-size"></div><p class="cap">Homebrew on macOS. Embedded mode doesn't need the Dolt CLI.</p></div>
 <div class="fig" style="margin:0"><p><b>Files <code>bd init</code> commits: <span id="i-n"></span></b></p><div class="row" id="i-sw" style="gap:10px 18px;margin-bottom:12px"></div><div class="tree" id="f-files"></div><p class="cap" id="i-cap"></p></div></div>
+<h3 id="init-parts">What those files do</h3>
+<div class="flow" id="f-parts" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"></div>
+<h3 id="setup">What <code>bd setup &lt;agent&gt;</code> adds</h3>
+<p><code>bd init</code> already ran it for Claude Code, Codex and Cursor. Other agents need it once.</p>
+<div class="flow" id="f-setup" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"></div>
 <h3>Remove it</h3>
 <div class="fig"><ol class="do" id="f-rm"></ol></div>
 <p class="note">Skip <code>bd admin reset</code>. Embedded mode refuses it, and in server mode the Dolt server kept running every time.</p></section>
@@ -1071,8 +1084,8 @@ graph($('#f-branch'), {
 /* Modes */
 {
   const M = [
-    ['Embedded', 'Dolt runs inside each bd call. Writers take turns.', 'The default. Data in .beads/embeddeddolt/. You run no server and get no bd sql.', ['a', 'b', 'p'], { db: { t: 'Dolt files', sub: 'one writer at a time', pic: 'db' } }],
-    ['Server', 'One Dolt server per project. Writers work side by side.', 'bd init --server. Data in .beads/dolt/. Runs until bd dolt stop.', ['a', 'b', 'p'], { srv: { t: 'Dolt server', sub: 'many writers', pic: 'server' }, db: { t: 'Dolt files', pic: 'db' } }],
+    ['Embedded', 'Any number of agents can run bd. Their calls queue up.', 'The default. Each bd call opens the files in .beads/embeddeddolt/ itself. If another call has them open, it waits and retries until they are free. No server, and no bd sql.', ['a', 'b', 'p'], { db: { t: 'Dolt files', sub: 'one call at a time', pic: 'db' } }],
+    ['Server', 'One Dolt server per project. Calls run side by side.', 'bd init --server. Data in .beads/dolt/. Runs until bd dolt stop.', ['a', 'b', 'p'], { srv: { t: 'Dolt server', sub: 'many writers', pic: 'server' }, db: { t: 'Dolt files', pic: 'db' } }],
     ['Shared server', 'One server for every project on the machine.', 'bd init --shared-server. Data in ~/.beads/shared-server/. Not tried here.', ['x', 'y', 'z'], { srv: { t: 'Dolt server', sub: 'one per machine', pic: 'server' }, db: { t: 'A database each', pic: 'db' } }],
     ['HTTP', 'An API in front of a server. Clients need no Dolt.', 'bd serve. Experimental, we only closed gates with it. Orchestrators also have a proxied-server mode.', ['a', 'b', 'p'], { srv: { t: 'bd serve', sub: 'HTTP', pic: 'cloud' }, db: { t: 'Dolt server', pic: 'server' } }]];
   const W = { a: { t: 'agent 1', pic: 'agent' }, b: { t: 'agent 2', pic: 'agent' }, p: { t: 'you', pic: 'person' }, x: { t: 'project A', pic: 'laptop' }, y: { t: 'project B', pic: 'laptop' }, z: { t: 'project C', pic: 'laptop' } };
@@ -1100,6 +1113,11 @@ graph($('#f-branch'), {
     $('#o-say').textContent = say; $('#o-sub').textContent = sub;
   });
 }
+
+put($('#f-queue'), card('queue', '', [h('b', { class: 'ttl' }, 'Six agents, one bead'), h('span', { class: 'mute' }, 'Embedded mode, all six calls at the same moment')],
+  term(['bd update pan-77a --claim   # six at once', 'agent-3: Updated issue: pan-77a\nagent-4: Error updating pan-77a: issue already claimed by agent-3\nagent-5: Error updating pan-77a: issue already claimed by agent-3\n(the same for agents 1, 2 and 6)'],
+    ['bd ready --claim   # six at once, three beads left', 'agent-5: Claimed issue: pan-btl\nagent-6: Claimed issue: pan-e9i\nagent-1: Claimed issue: pan-yov\nagents 2, 3, 4: No ready work to claim']),
+  kv([['The wait', 'Lasts one `bd` call, not a whole session. An agent holds nothing while it thinks or writes code.'], ['Retries', 'They back off to about 5 seconds apart and have no time limit of their own.'], ['Claims', 'One winner. The others get a clear refusal.'], ['The cost', 'Time, when many calls land at once. See the chart.'], ['If it goes wrong', 'The docs list "database is locked" as a symptom and point to server mode. We never saw it.']])));
 
 /* Chart */
 {
@@ -1136,38 +1154,105 @@ graph($('#f-branch'), {
     ['You, one laptop', 'bd init', 'Back up with `bd backup`.', [L(90, 48, 52), ['db', 160, 48, 34]], [[118, 48, 142, 48]]],
     ['You, more laptops', 'bd dolt push / pull', 'New laptop: `bd bootstrap`.', [L(38, 48), ['cloud', 120, 48, 44], L(202, 48)], [[62, 48, 92, 48], [148, 48, 178, 48]]],
     ['Many agents, one laptop', 'bd init --server', 'They share one live database.', [A(40, 18), A(40, 50), A(40, 82), ['server', 130, 50], ['db', 202, 50, 34]], [[60, 20, 106, 46], [60, 50, 106, 50], [60, 80, 106, 54], [154, 50, 182, 50]]],
-    ['Team, taking turns', 'bd dolt push / pull', 'Everyone keeps a copy. The remote is a git host, DoltHub or a bucket.', [L(40, 22), L(40, 76), ['cloud', 120, 50, 46], L(202, 22), L(202, 76)], [[64, 26, 96, 42], [64, 74, 96, 58], [144, 42, 178, 26], [144, 58, 178, 74]]],
-    ['Team, live', 'bd init --server --server-host <ip>', 'You run the server, TLS, password and backups.', [L(40, 18, 30), L(40, 50, 30), L(40, 82, 30), ['server', 190, 50, 50]], [[62, 20, 160, 44], [62, 50, 160, 50], [62, 80, 160, 56]]],
+    ['Team, a copy each', 'bd dolt push / pull', 'Copies drift apart until you sync, and claims only count in your own copy. The remote is a git host, DoltHub or a bucket.', [L(40, 22), L(40, 76), ['cloud', 120, 50, 46], L(202, 22), L(202, 76)], [[64, 26, 96, 42], [64, 74, 96, 58], [144, 42, 178, 26], [144, 58, 178, 74]]],
+    ['Team, one shared server', 'bd init --server --server-host <ip>', 'Everyone sees the same beads right away. You run the server, TLS, password and backups.', [L(40, 18, 30), L(40, 50, 30), L(40, 82, 30), ['server', 190, 50, 50]], [[62, 20, 160, 44], [62, 50, 160, 50], [62, 80, 160, 56]]],
     ['Team, hosted for you', 'Beads Cloud', 'Run by Gas City. Early access.', [L(40, 18, 30), L(40, 50, 30), L(40, 82, 30), ['cloud', 190, 50, 64]], [[62, 20, 152, 44], [62, 50, 152, 50], [62, 80, 152, 56]]]];
   put($('#f-host'), H.map(([t, c, d, it, ln]) => h('div', { class: 'fig' }, mini(240, 100, it, ln), h('h4', null, t), h('p', null, h('code', null, c)), h('p', { style: 'margin-top:5px' }, rich(d)))));
+}
+
+/* A copy each, or one server */
+{
+  const L = (x, y) => ['laptop', x, y, 32], D = (x, y) => ['db', x, y, 26];
+  put($('#f-share'), [
+    ['A copy each', mini(240, 100, [L(24, 50), D(62, 50), ['cloud', 120, 50, 42], D(178, 50), L(216, 50)], [[78, 50, 94, 50, 1], [146, 50, 162, 50, 1]]), [
+      ['You see a change', 'After they push and you pull.'],
+      ['Claims', 'Only count in your own copy. Two people can take the same bead.'],
+      ['Same field, two edits', 'The newest write won in [our demo](#state). A clash on a tracker link stopped the pull instead.'],
+      ['No network', 'Keeps working.'],
+      ['Fits', 'Work split up front, and everyone syncs often.'],
+      ["Doesn't fit", 'People or agents picking from one live ready list.'],
+      ['Good to know', 'Pushing after every write is off by default. The docs warn that pushes racing to one git remote can damage its history.']]],
+    ['One shared server', mini(240, 100, [L(40, 24), L(40, 76), ['server', 130, 50, 46], D(202, 50)], [[62, 28, 104, 44], [62, 72, 104, 56], [156, 50, 186, 50]]), [
+      ['You see a change', 'Right away.'],
+      ['Claims', 'Count for everyone. The first one wins.'],
+      ['Same field, two edits', 'Nothing to merge, there is only one copy.'],
+      ['No network', 'No beads.'],
+      ['Fits', 'Many people or agents on one ready list.'],
+      ["Doesn't fit", 'Working offline, or nobody to look after a server.'],
+      ['Good to know', 'We ran a server on one machine only, never across a network.']]]
+  ].map(([t, pic, rows]) => h('div', { class: 'fig' }, pic, h('h4', { style: 'margin-bottom:12px;font-size:18px' }, t), kv(rows.map(([k, v]) => { const m = v.match(/^(.*)\[(.+)\]\((.+)\)(.*)$/); return m ? [k, m[1], h('a', { href: m[3] }, m[2]), m[4]] : [k, v]; })))));
 }
 
 /* Trackers */
 {
   const ext = (t, u) => h('a', { href: u }, t);
   const Z = [
-    ['Leans Beads', 'var(--a)', ['Agents do most of the work', 'Lots of tiny linked tasks', 'Works offline', 'Ready work is worked out for you', 'Workflows are files in the repo', 'Diff, branch and merge']],
-    ['Both do it', '', ['Parents and children', h('span', null, 'Blocking links (', ext('GitHub', 'https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-issue-dependencies'), ', ', ext('Azure', 'https://learn.microsoft.com/en-us/azure/devops/boards/queries/link-type-reference'), ', ', ext('Jira', 'https://support.atlassian.com/jira-software-cloud/docs/link-issues/'), ')'), 'Priorities, labels, comments', 'Command line or API']],
-    ['Leans tracker', 'var(--b)', ['People outside the dev team join', 'Opens in any browser', 'Accounts and permissions', 'Notifications', 'Boards, sprints, roadmaps', 'Ready-made reports']]];
+    ['What Beads adds', 'var(--a)', ['A ready list, worked out for you', 'Claims that expire if an agent dies', 'Cheap tiny tasks, linked to each other', 'Works offline, as a local copy', 'Workflows are files in the repo', 'Diff, branch and merge']],
+    ['What both have', '', ['Parents and children', h('span', null, 'Blocking links (', ext('GitHub', 'https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-issue-dependencies'), ', ', ext('Azure', 'https://learn.microsoft.com/en-us/azure/devops/boards/queries/link-type-reference'), ', ', ext('Jira', 'https://support.atlassian.com/jira-software-cloud/docs/link-issues/'), ')'), 'Priorities, labels, comments', 'Command line or API']],
+    ['What a tracker adds', 'var(--b)', ['A place for people outside the dev team', 'Opens in any browser', 'Accounts and permissions', 'Notifications', 'Boards, sprints, roadmaps', 'Ready-made reports']]];
   put($('#f-zones'), Z.map(([t, z, l]) => h('div', { class: 'zone', style: z && `--z:${z}` }, h('h4', null, t), l.map(x => h('div', null, x)))));
+  const tr = { t: 'Tracker', sub: 'GitHub, Azure, Jira, Linear', pic: 'ticket' }, go = (id, t) => h('a', { href: '#' + id }, t);
   const A = [
-    ['Solo', 'The issue says what. Beads holds the steps. `--external-ref gh-142` ties them together.', { t: { t: 'Issue 142', sub: 'the what', pic: 'ticket' }, b: { t: 'Your beads', sub: 'the steps', pic: 'bead' }, a: { t: 'Your agent', pic: 'agent' } }, [['t', 'b', 'line'], ['b', 'a', 'line']], { t: [0, 0], b: [1, 0], a: [2, 0] }, 1, { t: [0, 0], b: [0, 1], a: [0, 2] }],
-    ['Team', 'The tracker holds the plan. Each developer breaks it down in Beads.', { t: { t: 'Shared tracker', sub: 'the plan', pic: 'ticket' }, b: { t: "Ana's beads", pic: 'bead' }, c: { t: "Ben's beads", pic: 'bead' }, a: { t: 'Agent', pic: 'agent' }, d: { t: 'Agent', pic: 'agent' } }, [['t', 'b', 'line', '', 1], ['t', 'c', 'line', '', 1], ['b', 'a', 'line'], ['c', 'd', 'line']], { t: [0, .5], b: [1, 0], c: [1, 1], a: [2, 0], d: [2, 1] }, 2],
-    ['Company', 'Plans and reports stay in the tracker. Each repo runs its own Beads.', { t: { t: 'Company tracker', sub: 'roadmap, reports', pic: 'ticket' }, b: { t: 'Repo A beads', pic: 'bead' }, c: { t: 'Repo B beads', pic: 'bead' }, d: { t: 'No Beads', sub: 'works in the tracker', pic: 'person' } }, [['t', 'b', 'line', '', 1], ['t', 'c', 'line', '', 1], ['t', 'd', 'line', '', 1]], { t: [.5, 1], b: [1.7, 0], c: [1.7, 1], d: [1.7, 2] }, 3]];
-  const tall = [{ t: [.25, 0, 1.5], b: [.25, 1, 1.5], a: [.25, 2, 1.5] }, { t: [.25, 0, 1.5], b: [0, 1], c: [1, 1], a: [0, 2], d: [1, 2] }, { t: [.25, 0, 1.5], b: [0, 1], c: [1, 1], d: [1, 2] }];
+    ['Just you', 'The issue says what. Your beads hold the steps.',
+      { nodes: { t: { t: 'Issue 142', sub: 'the what', pic: 'ticket' }, b: { t: 'Your beads', sub: 'the steps', pic: 'bead' }, a: { t: 'Your agent', pic: 'agent' } }, edges: [['t', 'b', 'line', 'a link'], ['b', 'a', 'line']],
+        wide: { cols: 3, rows: 1, pos: { t: [0, 0], b: [1, 0], a: [2, 0] } }, tall: { cols: 1, rows: 3, pos: { t: [0, 0], b: [0, 1], a: [0, 2] } } },
+      [['The beads live', 'In one database, on your laptop.'], ['Who syncs', 'Nobody has to. `--external-ref <issue URL>` is only a link.'], ['Watch out', 'Use the full URL. A later sync did not recognize `gh-142` and wanted to create a new issue.']]],
+    ['Team, a copy each', 'One person syncs with the tracker. The rest get it through the git remote.',
+      { nodes: { t: tr, b: { t: "Ana's copy", sub: 'runs the tracker sync', pic: 'db' }, r: { t: 'Git remote', sub: 'passes beads on', pic: 'cloud' }, c: { t: "Ben's copy", sub: 'no tracker sync', pic: 'db' } }, edges: [['t', 'b', 'line', 'sync', 1], ['b', 'r', 'line', 'push, pull', 1], ['r', 'c', 'line', 'push, pull', 1]],
+        wide: { cols: 4, rows: 1, gap: 104, pos: { t: [0, 0], b: [1, 0], r: [2, 0], c: [3, 0] } }, tall: { cols: 1, rows: 4, pos: { t: [0, 0], b: [0, 1], r: [0, 2], c: [0, 3] } } },
+      [['The beads live', 'In a full copy on every laptop.'], ['Who syncs', 'Ana, by hand or on a timer she sets up. Then she runs `bd dolt push`, and Ben runs `bd dolt pull`.'], ['Watch out', "If Ben syncs with the tracker too, before pulling Ana's beads, one bead becomes two issues. ", go('sync-wrong', 'See our test')]]],
+    ['Team, one server', 'One database for everyone, and one job that syncs it with the tracker.',
+      { nodes: { t: tr, v: { t: 'Beads server', sub: 'one shared database', pic: 'server' }, b: { t: 'Ana and agents', pic: 'person' }, c: { t: 'Ben and agents', pic: 'person' } }, edges: [['t', 'v', 'line', 'sync', 1], ['v', 'b', 'line', '', 1], ['v', 'c', 'line', '', 1]],
+        wide: { cols: 3, rows: 2, gap: 110, pos: { t: [0, .5], v: [1, .5], b: [2, 0], c: [2, 1] } }, tall: { cols: 2, rows: 3, gap: 20, pos: { t: [.25, 0, 1.5], v: [.25, 1, 1.5], b: [0, 2], c: [1, 2] } } },
+      [['The beads live', 'On one server that everyone connects to. No push or pull between people.'], ['Who syncs', 'One scheduled job, or one person. Everybody sees the result right away.'], ['Watch out', 'Two syncs at the same moment still made every new issue twice. Only `bd linear sync` takes a lock, and only inside one `.beads` folder.']]],
+    ['Company, many repos', 'Each repo has its own Beads. The tracker is where they meet.',
+      { nodes: { t: { t: 'Company tracker', sub: 'plans and reports', pic: 'ticket' }, b: { t: 'Repo A beads', sub: 'a copy each', pic: 'db' }, c: { t: 'Repo B beads', sub: 'one server', pic: 'server' }, d: { t: 'Other teams', sub: 'no Beads', pic: 'person' } }, edges: [['t', 'b', 'line', 'sync A', 1], ['t', 'c', 'line', 'sync B', 1], ['t', 'd', 'line', '', 1]],
+        wide: { cols: 3, rows: 3, gap: 80, pos: { t: [.2, 1], b: [1.8, 0], c: [1.8, 1], d: [1.8, 2] } }, tall: { cols: 2, rows: 3, gap: 20, pos: { b: [0, 0], c: [1, 0], t: [.25, 1, 1.5], d: [.25, 2, 1.5] } } },
+      [['The beads live', 'Per repo. Each one picks a copy each or a server.'], ['Who syncs', 'One sync per repo.'], ['Watch out', 'A plain sync pushes every bead, tiny steps too, and pulls every issue of the project it points at. Narrow it: `--parent` and `--issues` for what you push, `--area-path` and `--types` on Azure DevOps, `jira.push_prefix` on Jira.']]]];
   chips($('#a-chips'), A.map(a => a[0]), i => {
-    const [, say, nodes, edges, pos, rows] = A[i];
-    if (i === 2) tall[2] = { b: [0, 0], c: [1, 0], t: [.25, 1, 1.5], d: [.25, 2, 1.5] };
-    graph($('#f-along'), { nodes, edges, wide: { cols: 3, rows, rh: 94, nh: 82, gap: 70, pos }, tall: { cols: 2, rows: 3, rh: 116, nh: 84, gap: 20, pos: tall[i] } });
-    put($('#a-say'), rich(say));
+    const [, say, g, rows] = A[i];
+    Object.assign(g.wide, { rh: 104, nh: 92, gap: g.wide.gap || 70 }); Object.assign(g.tall, { rh: 126, nh: 92, gap: g.tall.gap || 40 });
+    graph($('#f-along'), { at: 700, ...g });
+    put($('#a-say'), rich(say)); put($('#a-kv'), kv(rows));
   });
+  const head = (pic, t, sub) => [icon(pic), h('b', { class: 'ttl' }, t), h('span', { class: 'mute' }, sub)];
+  put($('#f-sync-how'),
+    card('sync-what', 'big-i', head('ticket', 'What crosses over', 'The issue, without its claim or comments'),
+      kv([['Both ways', 'Title, description, type, priority, status and labels.'], ['On GitHub', 'Type, priority and status turn into labels like `type::task` and `status::in_progress`.'], ['Assignee', 'Comes in from the tracker. `bd` never sends it out, so a claim stays invisible there.'], ['Blocking links', 'Sent to GitHub and Azure DevOps as their own link types. Linear links come in with `--relations`.'], ['Stays behind', 'Comments, in both directions.'], ['Fewer levels', 'P3 and P4 are one priority in Azure DevOps. A P4 comes back as P3.']]),
+      term(['bd update p-sct --claim   # agent-1', 'Updated issue: p-sct'], ['bd github sync', 'Pushed 1 issues'], [null, '\nGitHub issue 1, afterwards:\n  labels    type::task, priority::medium, status::in_progress\n  assignee  nobody'])),
+    card('sync-who', 'big-i', head('person', 'Who runs the sync', 'You do. Nothing starts it for you'),
+      kv([['Starts when', 'Someone runs `bd github sync`, or `ado`, `jira` or `linear`. No Beads hook calls it, and the tracker does not call Beads.'], ['Order', 'Pull first, then push.'], ['One way only', '`--pull-only` or `--push-only`. On Jira and Linear it is `--pull` or `--push`.'], ['Look first', '`--dry-run` shows what would change.'], ['Needs', 'A token for the tracker, best kept in an environment variable. Linear also takes an app login for scheduled jobs.'], ['Imported text', 'Agents read it. Treat it as written by a stranger.']]),
+      term(['bd github sync --dry-run', 'Dry run mode - no changes will be made\n  [dry-run] Would create in GitHub: Steps\n  [dry-run] Would update in GitHub: Linked'])),
+    card('sync-clash', 'big-i', head('pr', 'Both sides changed', 'The newest version of the whole issue wins'),
+      kv([['By default', 'The side edited last wins, for the whole issue and not per field.'], ['Pick a side', '`--prefer-local` keeps the bead. `--prefer-github`, `-ado`, `-jira` or `-linear` keeps the tracker.'], ['Only one side changed', 'That side is copied over.']]),
+      term([null, 'bead title       "Bead title"\nthen on GitHub   "Tracker title"\n'], ['bd github sync', 'Pulled 1 issues (0 created, 1 updated)'], [null, '\nboth now say     "Tracker title"'])),
+    card('sync-wrong', 'big-i', head('block', 'What went wrong', 'Double issues, a lost claim, a stuck pull'), [
+      h('b', null, 'Two copies both synced: two issues'),
+      term(['bd github sync   # Ana, then Ben', 'GH 1  Add login\nGH 2  Add login']),
+      h('p', null, 'Both copies had the same unlinked bead, so each made an issue. Next, sharing beads stopped too:'),
+      term(['bd dolt pull   # Ben', 'Error: merge origin/main: merge conflicts in issues require\noperator resolution; merge aborted and working set restored']),
+      h('p', null, 'When Ana synced and pushed first, Ben got the link and no double appeared.')], [
+      h('b', null, 'One server, two syncs at once: doubles again'),
+      term(['bd github sync & bd github sync', 'Pushed 3 issues\nPushed 3 issues'], [null, '\n3 new beads, 6 new issues']),
+      h('p', null, 'One after the other went fine.'),
+      h('b', null, 'A pull wiped a claim'),
+      term([null, 'agent-1 claims p-sct, we sync\nsomeone edits the title on GitHub, we sync again\n\nbefore  in_progress  agent-1\nafter   in_progress  nobody']),
+      h('p', null, 'GitHub had no assignee, and the pull copied that over.')]));
 }
 
 /* Money and metrics */
 {
-  const P = [['Gas City, Inc.', 'https://gascity.com/beads-team-server', [['Beads', 'MIT license', 1], ['Beads Cloud', 'From $40 per user a month. Free up to 3 users and 3 projects. Early access.'], ['Enterprise', 'Ask them.']]],
-    ['DoltHub, Inc.', 'https://www.dolthub.com/pricing', [['Dolt', 'Apache 2.0 license', 1], ['DoltHub', 'Public data free. Private: 100 MB free, 5 GB for $5 a month.'], ['Hosted Dolt', 'From $50 a month.'], ['DoltLab Enterprise', '$5,000 a month. Basic is free.']]]];
-  put($('#f-price'), P.map(([n, u, l]) => h('div', { class: 'fig' }, h('h4', { style: 'margin-bottom:12px' }, h('a', { href: u }, n)), h('div', { class: 'stack' }, l.map(([t, d, free]) => h('div', { class: free ? 'free' : '' }, h('b', null, t + (free ? ', free' : '')), d))))));
+  const ok = t => h('div', { style: 'display:flex;gap:9px;margin-top:8px;font-size:15px' }, icon('done'), h('span', null, rich(t)));
+  put($('#f-lic'), [
+    ['Beads', 'MIT license', 'https://github.com/gastownhall/beads/blob/v1.5.1/LICENSE', ['Use it at work, with any number of people and agents', 'Run it on your own servers', 'Change it and sell what you build'], 'If you pass Beads on, keep its license text. There is no warranty.'],
+    ['Dolt', 'Apache 2.0 license', 'https://github.com/dolthub/dolt/blob/main/LICENSE', ['The same freedoms as Beads', 'Includes the server, for a shared team database', 'Adds a patent license from its contributors'], 'If you pass Dolt on, keep the license and notices and mark the files you changed. There is no warranty.']
+  ].map(([n, l, u, yes, but]) => h('div', { class: 'fig' }, h('h4', { style: 'font-size:22px' }, n + ': $0'), h('p', { class: 'mute' }, h('a', { href: u }, l)), yes.map(ok), h('p', { style: 'margin-top:14px;color:var(--mute);font-size:14px' }, but))));
+  const pay = (id, pic, t, price, what, rows, u) => card(id, 'big-i', [icon(pic), h('b', { class: 'ttl' }, t), h('b', null, price), h('span', { class: 'mute' }, what)], kv([...rows, ['Source', h('a', { href: u }, u.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))]]));
+  put($('#f-paid'),
+    pay('pay-cloud', 'bead', 'Beads Cloud', 'From $40 per user a month', 'Shared beads for a team, run by Gas City', [['You get', 'One shared set of beads, a history of agent runs, cost reports, and control over who may do what.'], ['Price', 'Free up to 3 users and 3 projects. Teams start at $40 per user a month. Enterprise: ask them. AI model usage is extra.'], ['Runs where', 'With them, or inside your own cloud network.'], ['Status', 'Early access, by request. A bigger product, Beads Factory, is planned for early 2027 with no price yet.'], ['Free instead', 'Your own Dolt server, or a copy each. That shares the beads, without the extras above.']], 'https://gascity.com/beads-cloud/'),
+    pay('pay-hub', 'cloud', 'DoltHub', 'Free for public data', 'GitHub, but for Dolt databases', [['You get', 'A place to push beads to and pull them from, with a website, permissions and pull requests.'], ['Price', 'Public: free. Private: first 100 MB free, 5 GB for $5 a month, then $1 per extra GB.'], ['Free instead', 'The git host you already use. `bd dolt push` works with it.']], 'https://www.dolthub.com/pricing'),
+    pay('pay-hosted', 'server', 'Hosted Dolt', 'From $50 a month', 'A Dolt server that DoltHub runs for you', [['You get', 'A Dolt database server in the cloud. You connect to it, they keep it running.'], ['Price', 'By the hour, by size. 2 CPUs and 4 GB: $50 a month. 4 CPUs and 16 GB: $1,460. Disk is $0.48 per GB a month, plus network traffic.'], ['With Beads', 'The bd docs explain how to log in to it. Not tried.'], ['Free instead', 'Run the same Dolt server on a machine of your own.']], 'https://hosted.doltdb.com/pricing'),
+    pay('pay-lab', 'laptop', 'DoltLab', 'Basic is free', 'DoltHub on your own network', [['You get', 'The DoltHub website, installed on your own servers.'], ['Price', 'Basic: free. Enterprise: $5,000 a month.'], ['Free instead', 'Basic, or any private git host as the remote.']], 'https://www.dolthub.com/pricing'));
   const g = graph($('#f-leak'), {
     nodes: { b: { t: 'bd', pic: 'bead' }, d: { t: 'Dolt', pic: 'db' }, g: { t: 'Gas City', sub: 'gastownhall-eventsapi.com', pic: 'cloud' }, h: { t: 'DoltHub', sub: 'doltremoteapi.dolthub.com', pic: 'cloud' } },
     edges: [['b', 'g', 'line', 'command name, version, OS, hashed ID'], ['d', 'h', 'line', 'usage metrics']],
@@ -1191,6 +1276,60 @@ graph($('#f-branch'), {
     $('#i-cap').textContent = on.s ? 'No commit. .beads/ is there, but git ignores it.' : 'bd init commits these itself, without the database. It also makes ~/.beads and ~/.dolt.';
   };
   put($('#i-sw'), sw.map(([k, n]) => h('label', { class: 'sw' }, h('input', { type: 'checkbox', onchange: e => { on[k] = e.target.checked; draw(); } }), h('code', null, n)))); draw();
+  const head = (pic, t, sub) => [icon(pic), h('b', { class: 'ttl' }, t), h('span', { class: 'mute' }, sub)], file = (name, text) => h('div', null, h('p', { class: 'mute', style: 'margin:0 0 5px' }, h('code', null, name)), h('pre', { class: 'term' }, text));
+  put($('#f-parts'),
+    card('agent-hooks', 'big-i', head('agent', 'Agent hooks', 'Remind the agent that Beads is here'), [
+      h('p', null, 'A hook is a command that the agent app runs by itself at a set moment. These all lead to ', h('code', null, 'bd prime'), ', which prints about 110 lines of instructions into the chat.'),
+      kv([['A session starts', 'Claude Code, Codex and Cursor get the full text.'], ['The chat gets too long', 'The app shortens it, and the instructions can get lost. So they are sent again: Claude Code counts this as a new start, Codex waits for your next message, Cursor for the next tool call.'], ['Skipped', 'If the folder has no Beads project.']]),
+      h('p', { class: 'mute' }, 'The files are in the ', h('a', { href: '#setup-claude' }, 'Claude Code'), ', ', h('a', { href: '#setup-codex' }, 'Codex'), ' and ', h('a', { href: '#setup-cursor' }, 'Cursor'), ' cards below.')],
+      file('bd prime, a few of its lines', "# Beads Workflow Context\n\n## Core Rules\n- **Default**: Use beads for ALL task tracking\n  (`bd create`, `bd ready`, `bd close`)\n- **Prohibited**: Do NOT use TodoWrite, TaskCreate, or\n  markdown files for task tracking\n- **Workflow**: Create beads issue BEFORE writing code,\n  mark in_progress when starting\n\n### Finding Work\n- `bd ready` - Show issues ready to work (no blockers)")),
+    card('agent-skill', 'big-i', head('file', 'A skill', 'A how-to the agent opens when it needs it'),
+      kv([['File', '`.agents/skills/beads/SKILL.md`, 80 lines. A small `openai.yaml` next to it holds its name for Codex.'], ['Read when', 'The agent sees only the description at first. It opens the rest when a task matches.'], ['It says', 'Run `bd prime`, find work, claim it, close it. No TODO files.'], ['Who reads it', 'Codex and Cursor. Claude Code gets its instructions from the hook and `CLAUDE.md`.']]),
+      file('.agents/skills/beads/SKILL.md, shortened', '---\nname: beads\ndescription: Use when working in a repository that uses\n  bd or Beads for durable project task tracking, ...\n---\n# Beads\n## First Step\nbd prime\n## Core CLI Workflow\nbd ready\nbd show <id>\nbd update <id> --claim\nbd close <id> --reason="Completed"')),
+    card('agent-rules', 'big-i', head('ticket', 'Rules in your own files', 'A marked block in AGENTS.md and CLAUDE.md'),
+      kv([['Read when', 'At the start of every session, by the agent app itself. No hook needed.'], ['Your text', 'Stays. Beads adds its block below it, between two markers, and only updates what is in between.'], ['No such file yet', 'Then `bd init` makes one, with a few empty headings for you to fill in.'], ['Twice in AGENTS.md', 'One block for every agent, one for Codex.'], ['Commits and pushes', 'By default the rules tell the agent not to commit or push unless you ask.']]),
+      file('CLAUDE.md, shortened', '<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal ... -->\n## Beads Issue Tracker\n\nThis project uses **bd (beads)** for issue tracking.\nRun `bd prime` to see full workflow context and commands.\n\nbd ready                # Find available work\nbd update <id> --claim  # Claim work\nbd close <id>           # Complete work\n...\n<!-- END BEADS INTEGRATION -->')),
+    card('git-hooks', 'big-i', head('pr', 'Git hooks', 'Five scripts that do little by default'), [
+      h('p', null, 'Git runs these itself. Each calls ', h('code', null, 'bd hooks run <name>'), '. None of them pushes your beads.'),
+      kv([['pre-commit', 'Before a commit. Writes the beads to `issues.jsonl`, but only if you turned on `export.auto`.'], ['prepare-commit-msg', 'While git prepares the message. Adds `Executed-By: agent-7` if `BD_ACTOR` is set.'], ['pre-push', 'Before a push. Does nothing of its own.'], ['post-merge', 'After a merge or pull. Reads `issues.jsonl` back in, only if the file exists and there is no Dolt remote.'], ['post-checkout', 'After switching branches. The same as post-merge.']])], [
+      kv([['Your own hooks', 'Kept. Our old `pre-commit` still ran.'], ['How git finds them', '`bd init` points `core.hooksPath` at `.beads/hooks`. That setting stays on your machine, so a fresh clone has the files but no active hooks until `bd hooks install`.'], ['If a hook hangs', 'It stops after 300 seconds.']]),
+      term(['BD_ACTOR=agent-7 git commit -m "Add f"', 'my own pre-commit ran\n[main 664f82e] Add f'], ['git log -1 --format=%B', 'Add f\n\nExecuted-By: agent-7'])]));
+  const did = '`bd init` already did this. Running it again changed nothing.', not = 'Not part of `bd init`. Run it yourself.';
+  const su = (id, t, sub, auto, ...body) => card('setup-' + id, auto ? 's-done' : '', [h('b', { class: 'ttl' }, t), h('span', { class: 'mute' }, sub), h('span', { class: 'row', style: 'font-size:13px;gap:5px' }, icon(auto ? 'done' : 'block'), auto ? 'done by bd init' : 'run it yourself')], ...body);
+  const cmd = (e, c) => `"${e}": ${c}`;
+  put($('#f-setup'),
+    su('claude', 'Claude Code', 'One hook and CLAUDE.md', 1,
+      kv([['Command', '`bd setup claude`'], ['Compared to init', did], ['Writes', '`.claude/settings.json` and the block in `CLAUDE.md`.'], ['SessionStart', 'Fires on a new, resumed or cleared session, and after the chat is shortened. Runs `bd prime`.'], ['For all projects', '`--global` writes to your home folder instead. Not tried.'], ['Or the plugin', 'The Beads plugin for Claude Code brings its own hook. Setup then skips this one.']]),
+      file('.claude/settings.json', '{\n  "hooks": {\n    "SessionStart": [{\n      "matcher": "",\n      "hooks": [{\n        "type": "command",\n        "command": "bd prime --hook-json"\n      }]\n    }]\n  }\n}')),
+    su('codex', 'Codex', 'Four hooks, the skill and AGENTS.md', 1,
+      kv([['Command', '`bd setup codex`'], ['Compared to init', did], ['Writes', '`.codex/hooks.json`, `.codex/config.toml`, the skill, and a block in `AGENTS.md`.'], ['SessionStart', 'Sends the `bd prime` text.'], ['PreCompact', 'Checks that `bd prime` works, and warns if not.'], ['PostCompact', 'Leaves a note that the text is gone.'], ['UserPromptSubmit', 'If there is a note, sends the text once more. Otherwise nothing.']]),
+      file('.codex/hooks.json, shortened', cmd('SessionStart', 'bd codex-hook SessionStart') + '\n' + cmd('PreCompact', 'bd codex-hook PreCompact') + '\n' + cmd('PostCompact', 'bd codex-hook PostCompact') + '\n' + cmd('UserPromptSubmit', 'bd codex-hook UserPromptSubmit') + '\n\n# .codex/config.toml\n[features]\nhooks = true')),
+    su('cursor', 'Cursor', 'Three hooks, the skill and a rules file', 1,
+      kv([['Command', '`bd setup cursor`'], ['Compared to init', did], ['Writes', '`.cursor/hooks.json`, `.cursor/rules/beads.mdc` and the skill.'], ['sessionStart', 'Sends the `bd prime` text.'], ['preCompact', 'Leaves a note and tells you the text will come back.'], ['postToolUse', 'After every tool call. If there is a note, sends the text once. Otherwise nothing.'], ['Rules file', 'Always on. Short rules and a command list.']]),
+      file('.cursor/hooks.json, shortened', cmd('sessionStart', 'bd cursor-hook sessionStart') + '\n' + cmd('preCompact', 'bd cursor-hook preCompact') + '\n' + cmd('postToolUse', 'bd cursor-hook postToolUse') + '\n\n# .cursor/rules/beads.mdc\n---\nalwaysApply: true\n---\n- Track ALL work in bd\n- Use `bd ready` to find available work')),
+    su('gemini', 'Gemini CLI', 'One hook, in your home folder', 0,
+      kv([['Command', '`bd setup gemini`'], ['Compared to init', not], ['Writes', '`~/.gemini/settings.json` and `~/.gemini/GEMINI.md`, so it covers all your projects.'], ['Only this project', 'Add `--project`.'], ['SessionStart', 'Runs `bd prime`, the same hook as Claude Code.']]),
+      term(['bd setup gemini', 'Installing Gemini CLI hooks globally...\nRegistered SessionStart hook\nCreated new GEMINI.md with beads integration'])),
+    su('copilot', 'GitHub Copilot CLI', 'A plugin file and instructions', 0,
+      kv([['Command', '`bd setup copilot`'], ['Compared to init', not], ['Writes', '`.copilot-plugin/plugin.json` and `.github/copilot-instructions.md`.'], ['SessionStart, PreCompact', 'Run `bd prime`, once the plugin is installed in Copilot.']]),
+      file('.github/copilot-instructions.md, a few lines', '- Use `bd ready` to find unblocked work\n- Use `bd update <id> --claim` before starting\n- Do not commit, push, or run Dolt remote sync\n  unless explicitly authorized')),
+    su('mux', 'Mux', 'Scripts, one of which pushes', 0,
+      kv([['Command', '`bd setup mux`'], ['Compared to init', not], ['Writes', 'A long block in `AGENTS.md`, plus three scripts in `.mux/`.'], ['init', 'Runs `bd prime` and throws the output away.'], ['tool_post', 'Runs `bd dolt push` after every file edit. No other recipe pushes by itself.'], ['tool_env', 'Adds `~/bin` to the path.']]),
+      file('.mux/tool_post, shortened', 'if [ "$MUX_TOOL" = "file_edit_replace_string" ] ||\n   [ "$MUX_TOOL" = "file_edit_insert" ]; then\n  bd dolt push >/dev/null 2>&1 || true\nfi')),
+    su('agents', 'Factory, OpenCode', 'A long block in AGENTS.md', 0,
+      kv([['Command', '`bd setup factory` or `opencode`'], ['Compared to init', 'Init adds the short block. These write the long one, about 150 lines.'], ['Hooks', 'None. The agent reads `AGENTS.md` at the start, so the block holds the full command list.']]),
+      term(['bd setup factory', 'Created new AGENTS.md with beads integration\nFactory Droid will automatically read AGENTS.md\non session start.'])),
+    su('rules', 'Windsurf, Cody, Kilo Code, Kiro', 'One rules file each', 0,
+      kv([['Command', '`bd setup windsurf`, `cody`, `kilocode` or `kiro`'], ['Compared to init', not], ['Writes', 'One file, with the same text for all four.'], ['Hooks', 'None.']]),
+      file('Where it goes', '.windsurf/rules/beads.md\n.cody/rules/beads.md\n.kilocode/rules/beads.md\n.kiro/steering/beads.md')),
+    su('aider', 'Aider', 'A config that loads a rules file', 0,
+      kv([['Command', '`bd setup aider`'], ['Compared to init', not], ['Writes', '`.aider.conf.yml`, `.aider/BEADS.md` for the agent and `.aider/README.md` for you.'], ['Hooks', 'None. Aider suggests a command and you run it with `/run`.']]),
+      file('.aider.conf.yml', 'read:\n  - .aider/BEADS.md')),
+    su('junie', 'Junie', 'Guidelines and a broken MCP file', 0,
+      kv([['Command', '`bd setup junie`'], ['Compared to init', not], ['Writes', '`.junie/guidelines.md` and `.junie/mcp/mcp.json`.'], ['Broken in 1.5.1', 'The MCP file starts `bd mcp`, which does not exist. The docs say to point it at `beads-mcp` instead.']]),
+      term(['bd mcp', 'Error: unknown command "mcp" for "bd"'])),
+    su('own', 'Another agent', 'Your own recipe', 0,
+      kv([['Command', '`bd setup --add myagent .myagent/rules.md`'], ['Writes', 'The Beads rules to a path you pick, and remembers the recipe in `.beads/recipes.toml`. Not tried.'], ['For any recipe', '`--check` tells you if it is installed, `--remove` takes it out.']])));
   const R = [['Keep a copy if you want one.', 'bd backup init <folder>\nbd backup sync'], ['Unhook the agents and git.', 'bd setup claude --remove\nbd setup codex --remove\nbd setup cursor --remove\nbd hooks uninstall'], ['Stop the server if you use one, then delete the data.', 'bd dolt stop\nrm -rf .beads .beads.gate.lock'], ['Tidy by hand: the BEADS block in AGENTS.md, .codex/config.toml, the .gitignore lines, and CLAUDE.md if Beads made it.'], ["Clean the machine. We didn't run this one. Keep ~/.dolt if you use Dolt elsewhere.", 'brew uninstall beads dolt && brew autoremove\nrm -rf ~/.beads ~/.config/bd ~/.dolt']];
   put($('#f-rm'), R.map(([t, c]) => h('li', null, t, c ? h('pre', { class: 'term' }, c) : null)));
 }
@@ -1408,11 +1547,15 @@ put($('#f-in'), [
     ['Beads docs at 1.5.1: ', a('links', b + 'docs/core-concepts/dependencies.md'), ', ', a('IDs', b + 'docs/core-concepts/hash-ids.md'), ', ', a('sync', b + 'docs/core-concepts/sync-concepts.md'), ', ', a('workflows', 'https://github.com/gastownhall/beads/tree/v1.5.1/docs/workflows'), ', ', a('Dolt and modes', b + 'docs/architecture/dolt.md'), ', ', a('claims', b + 'docs/multi-agent/coordination.md'), ', ', a('FAQ', b + 'docs/reference/faq.md'), ', ', a('config', b + 'docs/reference/configuration.md'), ', ', a('uninstalling', b + 'docs/recovery/uninstalling.md'), ', ', a('security', b + 'SECURITY.md'), '.'],
     ['Gates and workflows: ', a('gate docs', b + 'docs/workflows/gates.md'), ', ', a('molecules', b + 'docs/workflows/molecules.md'), ', ', a('formulas', b + 'docs/workflows/formulas.md'), ', ', a('wisps', b + 'docs/workflows/wisps.md'), ', ', a('hooks and journal', b + 'docs/reference/events-journal.md'), ', ', a('the HTTP spec', b + 'internal/httpapi/spec/openapi.v0.yaml'), ', and the source: ', a('gate.go', b + 'cmd/bd/gate.go'), ', ', a('gate_discover.go', b + 'cmd/bd/gate_discover.go'), ', ', a('close.go', b + 'cmd/bd/close.go'), ', ', a('cook.go', b + 'cmd/bd/cook.go'), ', ', a('types.go', b + 'cmd/bd/types.go'), '. Output in the opened cards comes from separate small runs, so the IDs differ. Trimmed.'],
     ['Gate tools: ', a('Beadbox', 'https://github.com/beadbox/beadbox#readme'), ', ', a('Beadazzle', 'https://github.com/Mosnar/beadazzle/blob/HEAD/Sources/Beadazzle/Stores/BeadStore%2BGateMutations.swift'), ', ', a('bd-board', 'https://github.com/jeanpfs/bd-board#readme'), ', ', a('beady-eye', 'https://github.com/CodeForBreakfast/beady-eye#readme'), ', ', a("Gas Town's Deacon", 'https://github.com/gastownhall/gastown/blob/main/internal/formula/formulas/mol-deacon-patrol.formula.toml'), '. Read 2027-01-01.'],
+    ['Turns and teams: ', a('open.go', b + 'internal/storage/embeddeddolt/open.go'), ', ', a('auto-push', b + 'docs/reference/configuration.md'), ', ', a('lock errors', b + 'docs/architecture/dolt.md'), '. Six parallel claims and six parallel takes from the ready list, one run each.'],
+    ['Tracker sync: ', a('engine.go', b + 'internal/tracker/engine.go'), ', field mappings for ', a('GitHub', b + 'internal/github/mapping.go'), ', ', a('Azure DevOps', b + 'internal/ado/mapping.go'), ', ', a('Jira', b + 'internal/jira/fieldmapper.go'), ' and ', a('Linear', b + 'internal/linear/fieldmapper.go'), ', ', a('the Azure DevOps guide', b + 'docs/integrations/azure-devops.md'), ', and ', h('code', null, 'bd <tracker> sync --help'), '. Our fake GitHub answered only the issue calls. One run per case.'],
+    ['Hooks and setup: ', a('hooks.go', b + 'cmd/bd/hooks.go'), ', ', a('codex_hook.go', b + 'cmd/bd/codex_hook.go'), ', ', a('cursor_hook.go', b + 'cmd/bd/cursor_hook.go'), ', ', a('recipes.go', b + 'internal/recipes/recipes.go'), ', ', a('the setup guide', b + 'docs/getting-started/ide-setup.md'), ', ', a('Junie', b + 'docs/integrations/junie.md'), '. We ran ', h('code', null, 'bd init'), ' and all 14 recipes in throwaway repos and called the hooks by hand. No agent app was started.'],
+    ['Prices: ', a('Gas City', 'https://gascity.com/beads-cloud/'), ', ', a('its FAQ', 'https://gascity.com/guide/software-factory-faq/'), ', ', a('DoltHub', 'https://www.dolthub.com/pricing'), ', ', a('Hosted Dolt', 'https://hosted.doltdb.com/pricing'), '. Read 2027-01-01.'],
     ['Licenses: ', a('Beads', b + 'LICENSE'), ', ', a('Dolt', 'https://github.com/dolthub/dolt/blob/main/LICENSE'), '.'],
     ['Tools: ', a('the full survey', '../tools/README.md'), ', started from ', a("Beads' own list", b + 'docs/community-tools.md'), '. Stars read 2027-01-01.'],
     ['Viewer mockups: ', a('notes and scripts', '../visualization/README.md'), '. Drawings skip links that follow from others.'],
-    ["The tracker strengths have no source. That's general knowledge."],
-    ['Not tried: tracker sync, a shared server, most of ', h('code', null, 'bd serve'), ', gates against real GitHub, gates across projects, cloud remotes, Beads Cloud, any community tool, more than about 100 beads.']
+    ["What a tracker adds has no source. That's general knowledge."],
+    ['Not tried: sync with a real tracker, a server across a network, ', h('code', null, '--shared-server'), ', ', h('code', null, 'bd setup --global'), ', most of ', h('code', null, 'bd serve'), ', gates against real GitHub, gates across projects, cloud remotes, any paid offer, any community tool, more than about 100 beads.']
   ].map(x => h('li', null, x)));
 }
 look();
